@@ -135,7 +135,14 @@ def split_solution(text):
     if c < 0:
         raise ValueError('no `:=` after theorem solution')
     proof = decl[c + 2:]
-    if not (proof.startswith(' by') or proof.startswith('\n')):
+    # Accept a `by`-block, or a term-style body (`:= f x y`) as long as nothing
+    # else follows it -- a reduction to an existing theorem is a valid solution.
+    if proof.startswith(' by') or proof.startswith('\n') or proof.startswith(' '):
+        if re.search(r'^(?:@\[[^\]]*\]\s*)*'
+                     r'(?:private\s+|protected\s+|nonrec\s+|noncomputable\s+)*'
+                     r'(?:theorem|lemma|def|abbrev|instance|structure)\s', proof, re.M):
+            raise ValueError(f'declaration follows the solution body: {proof[:40]!r}')
+    else:
         raise ValueError(f'suspicious text after :=: {proof[:40]!r}')
     if '_root_' not in m.group(0):
         open_ns = None
