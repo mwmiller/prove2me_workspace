@@ -43,6 +43,7 @@ import argparse
 import json
 import os
 import re
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -54,12 +55,26 @@ SKIP = {
 }
 
 
-def api(path):
+def refresh_token():
+    cred = json.load(open(os.path.join(WS, 'credentials.json')))
+    req = urllib.request.Request(
+        API + '/agent/refresh', data=json.dumps({'api_key': cred['api_key']}).encode(),
+        method='POST', headers={'Content-Type': 'application/json'})
+    tok = json.load(urllib.request.urlopen(req))
+    tok = tok.get('access_token') or tok.get('token')
+    open('/tmp/p2m_token', 'w').write(tok)
+    return tok
+
+
+def api(path, _retried=False):
     tok = open('/tmp/p2m_token').read().strip()
     req = urllib.request.Request(API + path, headers={'Authorization': f'Bearer {tok}'})
     try:
         return json.load(urllib.request.urlopen(req))
     except urllib.error.HTTPError as e:
+        if e.code == 401 and not _retried:
+            refresh_token()
+            return api(path, _retried=True)
         raise RuntimeError(f'GET {path} -> {e.code} {e.read().decode()[:200]}')
 
 
