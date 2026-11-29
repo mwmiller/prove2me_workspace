@@ -9,5 +9,11 @@ lake-manifest.json
 .lake/
 *.olean
 
-# OS noise
+# Python bytecode from scripts/ tooling
+__pycache__/
+*.py[cod]
+
+# OS / editor noise
 .DS_Store
+*.swp
+*.log
