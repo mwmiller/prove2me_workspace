@@ -1,0 +1,1394 @@
+import Mathlib
+import Definitions.Def_HeckeSevenEighths
+import Definitions.Def_OAIHecke78B017
+import Theorems.Thm_OAI_SevenEighths_HeckePrimeDyadic_polynomial_finite_shift
+import Theorems.Thm_OAI_SmoothMobiusCorrection_prime_norm_two_le
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.PrimeExtraction
+namespace OAI
+
+noncomputable section
+
+open scoped BigOperators
+open MulChar AddChar
+open scoped BigOperators
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open MeasureTheory Real
+open scoped FourierTransform SchwartzMap
+open Finset Complex
+open scoped Classical
+open scoped Classical
+open Filter Real Asymptotics
+open ActualEisensteinCubic
+open Filter
+open ActualEisensteinCubic ShortDraftLatticeCount
+open ActualEisensteinCubic ShortDraftLatticeCount
+open Filter
+open scoped Topology
+open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
+open MulChar AddChar
+open Filter Asymptotics
+open scoped LSeries.notation ArithmeticFunction.Moebius
+open Filter
+open MulChar AddChar
+open MulChar AddChar
+open scoped LSeries.notation ArithmeticFunction.Moebius
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics
+
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+
+namespace FiniteSFactor
+
+-- Proof mirrored from accepted submission 92843cc0-3a58-4b4f-bb26-5cb82094c2f6 (by dbenbenn).
+open scoped Classical
+
+open scoped Classical
+
+end FiniteSFactor
+
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Mellin.ReflectedKernel
+namespace OAI
+
+noncomputable section
+
+open scoped BigOperators
+open MulChar AddChar
+open scoped BigOperators
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open MeasureTheory Real
+open scoped FourierTransform SchwartzMap
+open Finset Complex
+open scoped Classical
+open scoped Classical
+open Filter Real Asymptotics
+open ActualEisensteinCubic
+open Filter
+open ActualEisensteinCubic ShortDraftLatticeCount
+open ActualEisensteinCubic ShortDraftLatticeCount
+open Filter
+open scoped Topology
+open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
+open MulChar AddChar
+open Filter Asymptotics
+open scoped LSeries.notation ArithmeticFunction.Moebius
+open Filter
+open MulChar AddChar
+open MulChar AddChar
+open scoped LSeries.notation ArithmeticFunction.Moebius
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Filter Asymptotics
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics Ideal NumberField
+open Filter
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open MeasureTheory Real
+open scoped ContDiff FourierTransform SchwartzMap
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open MeasureTheory Set
+open scoped BigOperators
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open ActualEisensteinCubic UniqueFactorizationMonoid
+
+namespace CubicReflectionKernel
+
+open scoped Classical FourierTransform SchwartzMap ContDiff Topology
+open MeasureTheory Filter Asymptotics
+
+end CubicReflectionKernel
+
+open scoped Classical FourierTransform SchwartzMap ContDiff Topology
+open MeasureTheory Filter
+namespace CubicReflectionKernel
+
+open scoped Classical FourierTransform SchwartzMap ContDiff Topology
+open MeasureTheory Filter Asymptotics
+
+end CubicReflectionKernel
+
+open scoped BigOperators Classical
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.QuadraticSieve.MainTermDifference
+namespace OAI
+
+noncomputable section
+
+open scoped BigOperators
+open MulChar AddChar
+open scoped BigOperators
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open MeasureTheory Real
+open scoped FourierTransform SchwartzMap
+open Finset Complex
+open scoped Classical
+open scoped Classical
+open Filter Real Asymptotics
+open ActualEisensteinCubic
+open Filter
+open ActualEisensteinCubic ShortDraftLatticeCount
+open ActualEisensteinCubic ShortDraftLatticeCount
+open Filter
+open scoped Topology
+open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
+open MulChar AddChar
+open Filter Asymptotics
+open scoped LSeries.notation ArithmeticFunction.Moebius
+open Filter
+open MulChar AddChar
+open MulChar AddChar
+open scoped LSeries.notation ArithmeticFunction.Moebius
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Filter Asymptotics
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics Ideal NumberField
+open Filter
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open MeasureTheory Real
+open scoped ContDiff FourierTransform SchwartzMap
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open MeasureTheory Set
+open scoped BigOperators
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open ActualEisensteinCubic UniqueFactorizationMonoid
+
+open scoped BigOperators Classical
+
+open scoped Classical FourierTransform SchwartzMap ContDiff Topology
+open MeasureTheory Filter
+
+open scoped Classical FourierTransform SchwartzMap ContDiff Topology
+open MeasureTheory Filter Set
+namespace CubicReflectionKernel
+
+end CubicReflectionKernel
+
+open scoped Classical FourierTransform SchwartzMap ContDiff Topology
+open MeasureTheory Filter Set
+namespace CubicReflectionKernel
+
+theorem weighted_two_to_cauchy {C B : ℝ} (hB : 0 ≤ B) (t : ℝ)
+    (h : (1 + |t|) ^ 2 * B ≤ C) : B ≤ C / (1 + t ^ 2) := by
+  apply (le_div_iff₀ (by positivity : 0 < 1 + t ^ 2)).mpr
+  have hpow : 1 + t ^ 2 ≤ (1 + |t|) ^ 2 := by nlinarith [abs_nonneg t, sq_abs t]
+  exact (mul_le_mul_of_nonneg_left hpow hB).trans (by simpa only [mul_comm] using h)
+
+end CubicReflectionKernel
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.CubicSieve.RayExpansion
+namespace OAI
+
+noncomputable section
+
+open scoped BigOperators
+open MulChar AddChar
+open scoped BigOperators
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open MeasureTheory Real
+open scoped FourierTransform SchwartzMap
+open Finset Complex
+open scoped Classical
+open scoped Classical
+open Filter Real Asymptotics
+open ActualEisensteinCubic
+open Filter
+open ActualEisensteinCubic ShortDraftLatticeCount
+open ActualEisensteinCubic ShortDraftLatticeCount
+open Filter
+open scoped Topology
+open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
+open MulChar AddChar
+open Filter Asymptotics
+open scoped LSeries.notation ArithmeticFunction.Moebius
+open Filter
+open MulChar AddChar
+open MulChar AddChar
+open scoped LSeries.notation ArithmeticFunction.Moebius
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Filter Asymptotics
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics Ideal NumberField
+open Filter
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open MeasureTheory Real
+open scoped ContDiff FourierTransform SchwartzMap
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open MeasureTheory Set
+open scoped BigOperators
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open ActualEisensteinCubic UniqueFactorizationMonoid
+
+open scoped BigOperators Classical
+
+open scoped BigOperators Classical
+namespace QuadraticDivisorSplit
+
+open IdealMobiusDivisorSum
+
+end QuadraticDivisorSplit
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.MobiusEulerCorrection
+namespace OAI
+
+noncomputable section
+
+namespace SmoothMobiusCorrection
+
+open scoped BigOperators
+open MulChar AddChar
+open scoped BigOperators
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open MeasureTheory Real
+open scoped FourierTransform SchwartzMap
+open Finset Complex
+open scoped Classical
+open scoped Classical
+open Filter Real Asymptotics
+open ActualEisensteinCubic
+open Filter
+open ActualEisensteinCubic ShortDraftLatticeCount
+open ActualEisensteinCubic ShortDraftLatticeCount
+open Filter
+open scoped Topology
+open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
+open MulChar AddChar
+open Filter Asymptotics
+open scoped LSeries.notation ArithmeticFunction.Moebius
+open Filter
+open MulChar AddChar
+open MulChar AddChar
+open scoped LSeries.notation ArithmeticFunction.Moebius
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Filter Asymptotics
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics Ideal NumberField
+open Filter
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open MeasureTheory Real
+open scoped ContDiff FourierTransform SchwartzMap
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open MeasureTheory Set
+open scoped BigOperators
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open ActualEisensteinCubic UniqueFactorizationMonoid
+open scoped BigOperators
+open scoped BigOperators
+open scoped BigOperators Classical SchwartzMap
+open scoped BigOperators Classical
+
+open scoped BigOperators Classical
+
+open ActualEisensteinCubic
+
+open scoped BigOperators Classical
+open ActualEisensteinCubic
+open ShortDraftHeckeBridge hiding O
+
+end SmoothMobiusCorrection
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Eisenstein.SourceMellinInversion
+namespace OAI
+
+noncomputable section
+
+open scoped BigOperators
+open MulChar AddChar
+open scoped BigOperators
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open MeasureTheory Real
+open scoped FourierTransform SchwartzMap
+open Finset Complex
+open scoped Classical
+open scoped Classical
+open Filter Real Asymptotics
+open ActualEisensteinCubic
+open Filter
+open ActualEisensteinCubic ShortDraftLatticeCount
+open ActualEisensteinCubic ShortDraftLatticeCount
+open Filter
+open scoped Topology
+open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
+open MulChar AddChar
+open Filter Asymptotics
+open scoped LSeries.notation ArithmeticFunction.Moebius
+open Filter
+open MulChar AddChar
+open MulChar AddChar
+open scoped LSeries.notation ArithmeticFunction.Moebius
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
+open Filter Asymptotics
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics Ideal NumberField
+open Filter
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open Filter Asymptotics MeasureTheory
+open scoped Topology
+open MeasureTheory Real
+open scoped ContDiff FourierTransform SchwartzMap
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped BigOperators Classical
+open scoped BigOperators Classical SchwartzMap ContDiff
+open MeasureTheory Set
+open scoped BigOperators
+open scoped BigOperators Classical
+open scoped BigOperators Classical
+open ActualEisensteinCubic UniqueFactorizationMonoid
+open scoped BigOperators
+open scoped BigOperators
+open scoped BigOperators Classical SchwartzMap
+open scoped BigOperators Classical
+
+namespace CompletedGauss
+
+section
+open Filter MeasureTheory
+open scoped Classical BigOperators Topology FourierTransform SchwartzMap ContDiff
+
+end
+
+open Filter MeasureTheory
+open scoped Classical BigOperators Topology ContDiff
+
+end CompletedGauss
+
+open Filter MeasureTheory
+open scoped Classical BigOperators Topology
+
+open scoped BigOperators Classical
+open Finset AddChar MulChar EisensteinEmbedding
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.Theta
+namespace OAI
+
+noncomputable section
+open Filter Asymptotics Set MeasureTheory
+open scoped Topology BigOperators
+namespace SevenEighths.HeckeTheta
+open EisensteinTheta
+
+theorem regularizedCompleted_differentiableAt {N : ℕ} [NeZero N]
+    (w : Fin N × Fin N → ℂ) {s : ℂ} (hs₀ : s ≠ 0) :
+    DifferentiableAt ℂ (regularizedCompleted w) s := by
+  exact (((differentiableAt_id.sub_const 1).mul
+    (((pair w).differentiable_Λ₀ s).sub
+      ((differentiableAt_id.inv hs₀).mul_const (pair w).f₀))).add_const (pair w).g₀)
+
+theorem regularizedLatticeL_differentiableAt {N : ℕ} [NeZero N]
+    (w : Fin N × Fin N → ℂ) {s : ℂ} (hs₀ : s ≠ 0) :
+    DifferentiableAt ℂ (regularizedLatticeL w) s := by
+  exact (((differentiable_id.const_cpow (Or.inl
+    (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))).differentiableAt).mul
+      (Complex.differentiable_one_div_Gamma s)).mul
+        (regularizedCompleted_differentiableAt w hs₀)
+
+end SevenEighths.HeckeTheta
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.Family
+namespace OAI
+
+noncomputable section
+open scoped BigOperators
+namespace SevenEighths.HeckeFamily
+
+end SevenEighths.HeckeFamily
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.CharacterAnalytic
+namespace OAI
+
+noncomputable section
+open scoped BigOperators
+namespace SevenEighths.HeckeCharacterAnalytic
+
+end SevenEighths.HeckeCharacterAnalytic
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.IdealBridge
+namespace OAI
+
+noncomputable section
+open scoped BigOperators Classical
+namespace SevenEighths.HeckeFamily
+
+end SevenEighths.HeckeFamily
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.IdealEuler
+namespace OAI
+
+namespace SevenEighths.IdealEuler
+
+open ActualEisensteinCubic UniqueFactorizationMonoid
+open CompletedGauss (MulFiber mulFiber_moebius_sum)
+open SmoothMobiusCorrection (PrimeIdeal)
+open scoped BigOperators Classical
+
+noncomputable section
+
+end
+
+end SevenEighths.IdealEuler
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.ZeroSupremum
+namespace OAI
+
+noncomputable section
+namespace SevenEighths.HeckeZeroSupremum
+open HeckeFamily
+
+theorem zeroRealParts_le_one {x : ℝ} (hx : x ∈ zeroRealParts) : x ≤ 1 := by
+  obtain ⟨χ, s, _, _, hz, rfl⟩ := hx
+  by_contra h
+  exact LFunction_ne_zero_of_one_lt_re χ (lt_of_not_ge h) hz
+
+theorem zeroSet_bddAbove : BddAbove zeroSetWithSentinel := by
+  refine ⟨1, ?_⟩
+  intro x hx
+  rcases Set.mem_insert_iff.mp hx with rfl | hx
+  · norm_num
+  · exact zeroRealParts_le_one hx
+
+theorem zeroSet_nonempty : zeroSetWithSentinel.Nonempty :=
+  Set.insert_nonempty _ _
+
+theorem half_le_beta : (1 / 2 : ℝ) ≤ beta :=
+  le_csSup zeroSet_bddAbove (Set.mem_insert _ _)
+
+theorem beta_le_one : beta ≤ 1 := by
+  apply csSup_le zeroSet_nonempty
+  intro x hx
+  rcases Set.mem_insert_iff.mp hx with rfl | hx
+  · norm_num
+  · exact zeroRealParts_le_one hx
+
+theorem zero_re_le_beta (χ : Character) {s : ℂ} (hs : 0 < s.re)
+    (hpole : s ≠ 1 ∨ χ.residue ≠ 1) (hz : LFunction χ s = 0) :
+    s.re ≤ beta :=
+  le_csSup zeroSet_bddAbove (Set.mem_insert_of_mem _ ⟨χ, s, hs, hpole, hz, rfl⟩)
+
+theorem LFunction_ne_zero_of_beta_lt (χ : Character) {s : ℂ}
+    (hs : beta < s.re) (hpole : s ≠ 1 ∨ χ.residue ≠ 1) :
+    LFunction χ s ≠ 0 := by
+  intro hz
+  have hpos : 0 < s.re := lt_trans (by linarith [half_le_beta]) hs
+  exact (not_lt_of_ge (zero_re_le_beta χ hpos hpole hz)) hs
+
+end SevenEighths.HeckeZeroSupremum
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.Reciprocal
+namespace OAI
+
+noncomputable section
+open scoped Classical BigOperators
+namespace SevenEighths.HeckeReciprocal
+open HeckeFamily HeckeCharacterAnalytic HeckeCoordinates
+
+theorem regularizedL_differentiableAt (χ : Character) {s : ℂ} (h0 : s ≠ 0) :
+    DifferentiableAt ℂ (regularizedL χ) s :=
+  (HeckeTheta.regularizedLatticeL_differentiableAt _ h0).div_const 6
+
+theorem regularizedL_ne_zero (χ : Character) (hχ : χ.residue = 1) {s : ℂ}
+    (hs : HeckeZeroSupremum.beta < s.re) : regularizedL χ s ≠ 0 := by
+  by_cases h1 : s = 1
+  · subst s
+    exact regularizedL_ne_zero_at_one χ hχ
+  have h0 : s ≠ 0 := by
+    intro h
+    simp only [h, Complex.zero_re] at hs
+    linarith [HeckeZeroSupremum.half_le_beta]
+  rw [regularizedL_eq χ h0 h1]
+  exact mul_ne_zero (sub_ne_zero.mpr h1)
+    (HeckeZeroSupremum.LFunction_ne_zero_of_beta_lt χ hs (Or.inl h1))
+
+theorem reciprocal_differentiableAt (χ : Character) {s : ℂ}
+    (hs : HeckeZeroSupremum.beta < s.re) : DifferentiableAt ℂ (reciprocal χ) s := by
+  have h0 : s ≠ 0 := by
+    intro h
+    simp only [h, Complex.zero_re] at hs
+    linarith [HeckeZeroSupremum.half_le_beta]
+  by_cases hχ : χ.residue = 1
+  · have heq : reciprocal χ = fun z => (z - 1) / regularizedL χ z := by
+      funext z
+      simp [reciprocal, hχ]
+    rw [heq]
+    exact (differentiableAt_id.sub_const 1).div
+      (regularizedL_differentiableAt χ h0) (regularizedL_ne_zero χ hχ hs)
+  · have heq : reciprocal χ = fun z => (LFunction χ z)⁻¹ := by
+      funext z
+      simp [reciprocal, hχ]
+    rw [heq]
+    exact (LFunction_differentiableAt χ h0 (Or.inr hχ)).inv
+      (HeckeZeroSupremum.LFunction_ne_zero_of_beta_lt χ hs (Or.inr hχ))
+
+end SevenEighths.HeckeReciprocal
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.ReciprocalBound
+namespace OAI
+
+noncomputable section
+open scoped BigOperators
+namespace SevenEighths.HeckeReciprocalBound
+open HeckeFamily
+
+theorem normWeight_le_of_re_ge {σ : ℝ} {s : ℂ} (hs : σ ≤ s.re) (I : Ideal O) :
+    ‖CubicEisenstein.fullIdealWeight s I‖ ≤
+      ‖CubicEisenstein.fullIdealWeight (σ : ℂ) I‖ := by
+  by_cases hI : I = 0
+  · simp [hI, CubicEisenstein.fullIdealWeight]
+  · have hN : (1 : ℝ) ≤ Ideal.absNorm I := by
+      have hpos : 0 < Ideal.absNorm I := Nat.pos_of_ne_zero ((Ideal.absNorm_ne_zero_iff I).mpr (Ring.HasFiniteQuotients.finiteQuotient hI))
+      exact_mod_cast hpos
+    simp only [CubicEisenstein.fullIdealWeight, hI, ite_false]
+    have hn : (0 : ℝ) < Ideal.absNorm I := lt_of_lt_of_le zero_lt_one hN
+    rw [show (Ideal.absNorm I : ℂ) = ((Ideal.absNorm I : ℝ) : ℂ) by simp,
+      Complex.norm_cpow_eq_rpow_re_of_pos hn,
+      Complex.norm_cpow_eq_rpow_re_of_pos hn]
+    simp only [Complex.neg_re, Complex.ofReal_re]
+    exact Real.rpow_le_rpow_of_exponent_le hN (neg_le_neg hs)
+
+theorem reciprocal_norm_le (χ : Character) {σ : ℝ} (hσ : 1 < σ)
+    {s : ℂ} (hs : σ ≤ s.re) : ‖HeckeReciprocal.reciprocal χ s‖ ≤ bound σ := by
+  have hs1 : 1 < s.re := hσ.trans_le hs
+  have hs0 : s ≠ 0 := by intro h; norm_num [h] at hs1
+  have hsp : s ≠ 1 := by intro h; norm_num [h] at hs1
+  rw [HeckeReciprocal.reciprocal_eq_inv χ hs0 hsp, LFunction_eq_series χ hs1,
+    ← IdealEuler.inverseSeries_eq_inv _ (idealCoeff_norm_le_one χ) s hs1]
+  have hsum := IdealEuler.inverse_summable_norm (idealCoeff χ)
+    (idealCoeff_norm_le_one χ) s hs1
+  apply (norm_tsum_le_tsum_norm hsum).trans
+  apply Summable.tsum_le_tsum _ hsum
+    (CubicEisenstein.fullIdealWeight_summable_norm (σ : ℂ) (by simpa using hσ))
+  intro I
+  change ‖(UniqueFactorizationMonoid.moebius I : ℂ) *
+    (idealCoeff χ I * CubicEisenstein.fullIdealWeight s I)‖ ≤ _
+  rw [norm_mul, norm_mul]
+  calc
+    _ ≤ ‖CubicEisenstein.fullIdealWeight s I‖ := by
+      apply (mul_le_of_le_one_left (by positivity)
+        (CubicEisenstein.norm_ideal_moebius_le_one I)).trans
+      exact mul_le_of_le_one_left (norm_nonneg _) (idealCoeff_norm_le_one χ I)
+    _ ≤ _ := normWeight_le_of_re_ge hs I
+
+end SevenEighths.HeckeReciprocalBound
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.Dyadic
+namespace OAI
+
+noncomputable section
+open scoped Classical BigOperators Topology
+open MeasureTheory Set
+namespace SevenEighths.HeckeDyadic
+open HeckeFamily
+
+end SevenEighths.HeckeDyadic
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.StripActual
+namespace OAI
+
+noncomputable section
+open scoped Classical Topology BigOperators
+open Set MeasureTheory
+namespace SevenEighths.HeckeStripActual
+open HeckeFamily HeckePrimitive
+
+variable (c : O) [NeZero c]
+
+theorem LFunction_norm_le (η : Character) {σ : ℝ} (hσ : 1 < σ)
+    {s : ℂ} (hs : σ ≤ s.re) : ‖LFunction η s‖ ≤ HeckeReciprocalBound.bound σ := by
+  have hs1 := hσ.trans_le hs
+  rw [LFunction_eq_series η hs1, IdealEuler.series]
+  have hsum := IdealEuler.weighted_summable_norm (idealCoeff η) (idealCoeff_norm_le_one η) s hs1
+  apply (norm_tsum_le_tsum_norm hsum).trans
+  apply Summable.tsum_le_tsum _ hsum
+    (CubicEisenstein.fullIdealWeight_summable_norm (σ : ℂ) (by simpa using hσ))
+  intro I
+  change ‖idealCoeff η I * CubicEisenstein.fullIdealWeight s I‖ ≤ _
+  rw [norm_mul]
+  exact (mul_le_of_le_one_left (norm_nonneg _) (idealCoeff_norm_le_one η I)).trans
+    (HeckeReciprocalBound.normWeight_le_of_re_ge hs I)
+
+end SevenEighths.HeckeStripActual
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.DyadicMellin
+namespace OAI
+
+noncomputable section
+open scoped Classical BigOperators Topology ContDiff
+open MeasureTheory Set
+namespace SevenEighths.HeckeDyadic
+open HeckeFamily
+
+end SevenEighths.HeckeDyadic
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.DyadicContour
+namespace OAI
+
+noncomputable section
+open scoped Classical BigOperators Topology ContDiff
+open MeasureTheory Set Complex
+namespace SevenEighths.HeckeDyadic
+open HeckeFamily
+
+theorem series_norm_le (χ : Character) (inverse : Bool) {b : ℝ} (hb : 1<b)
+    {s : ℂ} (hs : b≤ s.re) :
+    ‖series χ inverse s‖ ≤ HeckeReciprocalBound.bound b := by
+  cases inverse
+  · exact HeckeStripActual.LFunction_norm_le χ hb hs
+  · exact HeckeReciprocalBound.reciprocal_norm_le χ hb hs
+
+theorem series_differentiableAt_right (χ : Character) (inverse : Bool) {s : ℂ}
+    (hs : 1<s.re) : DifferentiableAt ℂ (series χ inverse) s := by
+  cases inverse
+  · exact LFunction_differentiableAt χ
+      (by intro h; norm_num [h] at hs) (Or.inl (by intro h; norm_num [h] at hs))
+  · exact HeckeReciprocal.reciprocal_differentiableAt χ
+      (lt_of_le_of_lt HeckeZeroSupremum.beta_le_one hs)
+
+theorem series_differentiableAt_nonprincipal (χ : Character) (hχ : χ.residue≠1)
+    (inverse : Bool) {s : ℂ} (hz : inverse=true → LFunction χ s≠0) :
+    DifferentiableAt ℂ (series χ inverse) s := by
+  cases inverse
+  · exact LFunction_entire_nonprincipal χ hχ s
+  · have he : series χ true = fun z => (LFunction χ z)⁻¹ := by
+      funext z
+      simp [series, HeckeReciprocal.reciprocal, hχ]
+    rw [he]
+    exact (LFunction_entire_nonprincipal χ hχ s).inv (hz rfl)
+
+theorem integrand_differentiableAt (χ : Character) (inverse : Bool) (W : ℝ → ℂ)
+    (a b : ℝ) (ha : 0<a) (hWs : Function.support W⊆Icc a b) (hW : ContDiff ℝ ∞ W)
+    (D σ freq : ℝ) (hD : 0<D) {s : ℂ}
+    (hseries : DifferentiableAt ℂ (series χ inverse) (s+shift σ freq)) :
+    DifferentiableAt ℂ (integrand χ inverse W D σ freq) s := by
+  apply DifferentiableAt.mul
+  · apply DifferentiableAt.mul
+    · exact CubicReflectionKernel.compact_source_mellin_differentiable W a b ha hWs hW s
+    · exact ((differentiableAt_id.add_const (shift σ freq)).sub_const (1/2)).const_cpow
+        (Or.inl (Complex.ofReal_ne_zero.mpr hD.ne'))
+  · exact hseries.comp s (differentiableAt_id.add_const (shift σ freq))
+
+theorem integrand_norm (χ : Character) (inverse : Bool) (W : ℝ → ℂ)
+    (D σ freq : ℝ) (hD : 0<D) (s : ℂ) :
+    ‖integrand χ inverse W D σ freq s‖ =
+      ‖mellin W s‖*D^(s.re+σ-1/2)*‖series χ inverse (s+shift σ freq)‖ := by
+  unfold integrand
+  rw [norm_mul, norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hD]
+  simp
+
+theorem integrand_vertical_integrable (χ : Character) (inverse : Bool) (W : ℝ → ℂ)
+    (a b : ℝ) (ha : 0<a) (hWs : Function.support W⊆Icc a b) (hW : ContDiff ℝ ∞ W)
+    (D c σ freq : ℝ) (hD : 0<D) (hc : 1<c+σ) :
+    Integrable (fun t : ℝ => integrand χ inverse W D σ freq ((c : ℂ)+t*I)) := by
+  have hcont : Continuous (fun t : ℝ => integrand χ inverse W D σ freq ((c : ℂ)+t*I)) := by
+    apply continuous_iff_continuousAt.mpr
+    intro t
+    apply (integrand_differentiableAt χ inverse W a b ha hWs hW D σ freq hD
+      (series_differentiableAt_right χ inverse (by simpa using hc))).continuousAt.comp
+    fun_prop
+  have hm := (CompletedGauss.compactMellin_vertical_integrable W a b ha hWs hW c).norm
+  apply (hm.mul_const (D^(c+σ-1/2)*HeckeReciprocalBound.bound (c+σ))).mono'
+    hcont.aestronglyMeasurable
+  apply ae_of_all
+  intro t
+  rw [integrand_norm χ inverse W D σ freq hD]
+  simp only [add_re, ofReal_re, mul_re, ofReal_im, I_re, mul_zero, I_im, zero_mul,
+    sub_self, add_zero]
+  rw [← mul_assoc]
+  apply mul_le_mul_of_nonneg_left
+    (series_norm_le χ inverse hc (by simp))
+  positivity
+
+theorem finite_rectangle (χ : Character) (hχ : χ.residue≠1) (inverse : Bool)
+    (W : ℝ → ℂ) (a b : ℝ) (ha : 0<a)
+    (hWs : Function.support W⊆Icc a b) (hW : ContDiff ℝ ∞ W)
+    (D σ freq l r T : ℝ) (hD : 0<D)
+    (hz : ∀ s ∈ (uIcc l r ×ℂ uIcc (-T) T), inverse=true →
+      LFunction χ (s+shift σ freq)≠0) :
+    (∫ t : ℝ in -T..T, integrand χ inverse W D σ freq ((r : ℂ)+t*I)) =
+      (∫ t : ℝ in -T..T, integrand χ inverse W D σ freq ((l : ℂ)+t*I)) +
+      I*((∫ x : ℝ in l..r, integrand χ inverse W D σ freq ((x : ℂ)+(-T)*I)) -
+        (∫ x : ℝ in l..r, integrand χ inverse W D σ freq ((x : ℂ)+T*I))) := by
+  have hhol : DifferentiableOn ℂ (integrand χ inverse W D σ freq)
+      (uIcc l r ×ℂ uIcc (-T) T) := by
+    intro s hs
+    exact (integrand_differentiableAt χ inverse W a b ha hWs hW D σ freq hD
+      (series_differentiableAt_nonprincipal χ hχ inverse (hz s hs))).differentiableWithinAt
+  have h := Complex.integral_boundary_rect_eq_zero_of_differentiableOn
+    (integrand χ inverse W D σ freq) ((l : ℂ)+(-T)*I) ((r : ℂ)+T*I)
+    (by simpa using hhol)
+  have hr :
+      (∫ x : ℝ in l..r, integrand χ inverse W D σ freq ((x : ℂ)+(-T)*I)) -
+      (∫ x : ℝ in l..r, integrand χ inverse W D σ freq ((x : ℂ)+T*I)) +
+      I*(∫ t : ℝ in -T..T, integrand χ inverse W D σ freq ((r : ℂ)+t*I)) -
+      I*(∫ t : ℝ in -T..T, integrand χ inverse W D σ freq ((l : ℂ)+t*I)) = 0 := by
+    simpa [smul_eq_mul] using h
+  have hh := congrArg (fun z : ℂ => -I*z) hr
+  ring_nf at hh ⊢
+  simp only [I_sq] at hh
+  linear_combination hh
+
+theorem polynomial_finite_shift (χ : Character) (hχ : χ.residue≠1) (inverse : Bool)
+    (W : ℝ → ℂ) (a b : ℝ) (ha : 0<a)
+    (hWs : Function.support W⊆Icc a b) (hW : ContDiff ℝ ∞ W)
+    (D σ freq l r T : ℝ) (hD : 0<D) (hr : 1< r+σ) (hT : 0≤T)
+    (hz : ∀ s ∈ (uIcc l r ×ℂ uIcc (-T) T), inverse=true →
+      LFunction χ (s+shift σ freq)≠0) :
+    polynomial χ inverse W D σ freq = (1/(2*Real.pi) : ℂ)*
+      ((∫ t : ℝ in -T..T, integrand χ inverse W D σ freq ((l : ℂ)+t*I)) +
+      I*((∫ x : ℝ in l..r, integrand χ inverse W D σ freq ((x : ℂ)+(-T)*I)) -
+        (∫ x : ℝ in l..r, integrand χ inverse W D σ freq ((x : ℂ)+T*I))) +
+      ∫ t : ℝ in (Icc (-T) T)ᶜ, integrand χ inverse W D σ freq ((r : ℂ)+t*I)) := by
+  rw [polynomial_mellin χ inverse W a b ha hWs hW D r σ freq hD hr]
+  change (1/(2*Real.pi) : ℂ)*(∫ t : ℝ, integrand χ inverse W D σ freq ((r : ℂ)+t*I)) = _
+  rw [← integral_add_compl measurableSet_Icc
+    (integrand_vertical_integrable χ inverse W a b ha hWs hW D r σ freq hD hr)]
+  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith : -T≤T)]
+  rw [finite_rectangle χ hχ inverse W a b ha hWs hW D σ freq l r T hD hz]
+
+end SevenEighths.HeckeDyadic
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.DyadicEstimates
+namespace OAI
+
+noncomputable section
+open scoped Classical Topology ContDiff
+open MeasureTheory Set Complex
+namespace SevenEighths.HeckeDyadic
+open HeckeFamily
+
+theorem rapid_tail_bound (F : ℝ → ℂ) (C T : ℝ) (n : ℕ) (hC : 0≤C) (hT : 0≤T)
+    (hF : ∀ t : ℝ, (1+|t|)^(n+2)*‖F t‖≤C) :
+    ‖∫ t : ℝ in (Icc (-T) T)ᶜ, F t‖ ≤ C/(1+T)^n*Real.pi := by
+  have hen (t : ℝ) (ht : t ∈ (Icc (-T) T)ᶜ) :
+      ‖F t‖≤(C/(1+T)^n)*(1+t^2)⁻¹ := by
+    have ht' : T≤|t| := by
+      by_contra h
+      have hab : |t|<T := lt_of_not_ge h
+      exact ht ⟨(abs_lt.mp hab).1.le, (abs_lt.mp hab).2.le⟩
+    have hp : (1+T)^n*(1+t^2)≤(1+|t|)^(n+2) := by
+      rw [pow_add]
+      apply mul_le_mul
+      · exact pow_le_pow_left₀ (by linarith) (by linarith) n
+      · nlinarith [sq_abs t, abs_nonneg t]
+      · positivity
+      · positivity
+    have hh : ‖F t‖*((1+T)^n*(1+t^2))≤C :=
+      (mul_le_mul_of_nonneg_left hp (norm_nonneg _)).trans (by simpa [mul_comm] using hF t)
+    have hb := (le_div_iff₀ (by positivity : 0<(1+T)^n*(1+t^2))).mpr hh
+    simpa [div_mul_eq_div_div, div_eq_mul_inv, mul_assoc, mul_comm, mul_left_comm] using hb
+  have hint := (integrable_inv_one_add_sq.const_mul (C/(1+T)^n))
+  calc
+    _ ≤ ∫ t : ℝ in (Icc (-T) T)ᶜ, (C/(1+T)^n)*(1+t^2)⁻¹ := by
+      apply norm_integral_le_of_norm_le hint.integrableOn
+      filter_upwards [ae_restrict_mem measurableSet_Icc.compl] with t ht
+      exact hen t ht
+    _ ≤ ∫ t : ℝ, (C/(1+T)^n)*(1+t^2)⁻¹ :=
+      integral_mono_measure Measure.restrict_le_self (by filter_upwards [] with t; positivity) hint
+    _ = _ := by rw [integral_const_mul, integral_univ_inv_one_add_sq]
+
+theorem absolute_tail_bound (χ : Character) (inverse : Bool) (W : ℝ → ℂ)
+    (D r σ freq C T : ℝ) (n : ℕ) (hD : 0<D) (hr : 1< r+σ) (hC : 0≤C) (hT : 0≤T)
+    (hm : ∀ t : ℝ, (1+|t|)^(n+2)*‖mellin W ((r : ℂ)+t*I)‖≤C) :
+    ‖∫ t : ℝ in (Icc (-T) T)ᶜ, integrand χ inverse W D σ freq ((r : ℂ)+t*I)‖ ≤
+      (C*D^(r+σ-1/2)*HeckeReciprocalBound.bound (r+σ))/(1+T)^n*Real.pi := by
+  apply rapid_tail_bound _ _ T n
+  · exact mul_nonneg (mul_nonneg hC (Real.rpow_nonneg hD.le _))
+      (tsum_nonneg (fun _ => norm_nonneg _))
+  · exact hT
+  · intro t
+    rw [integrand_norm χ inverse W D σ freq hD]
+    have hb := series_norm_le χ inverse hr (s := (r : ℂ)+t*I+shift σ freq) (by simp)
+    simp only [add_re, ofReal_re, mul_re, ofReal_im, I_re, mul_zero, I_im, zero_mul,
+      sub_self, add_zero]
+    calc
+      _ = ((1+|t|)^(n+2)*‖mellin W ((r : ℂ)+t*I)‖)*D^(r+σ-1/2)*
+        ‖series χ inverse ((r : ℂ)+t*I+shift σ freq)‖ := by ring
+      _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_right (hm t) (Real.rpow_nonneg hD.le _))
+        hb (norm_nonneg _) (mul_nonneg hC (Real.rpow_nonneg hD.le _))
+
+theorem central_segment_bound (χ : Character) (inverse : Bool) (W : ℝ → ℂ)
+    (D l σ freq C K T : ℝ) (hD : 0<D) (hC : 0≤C) (hK : 0≤K) (hT : 0≤T)
+    (hm : ∀ t : ℝ, (1+|t|)^2*‖mellin W ((l : ℂ)+t*I)‖≤C)
+    (hs : ∀ t ∈ Icc (-T) T, ‖series χ inverse ((l : ℂ)+t*I+shift σ freq)‖≤K) :
+    ‖∫ t : ℝ in -T..T, integrand χ inverse W D σ freq ((l : ℂ)+t*I)‖ ≤
+      C*D^(l+σ-1/2)*K*Real.pi := by
+  rw [intervalIntegral.integral_of_le (by linarith : -T≤T)]
+  have hint := integrable_inv_one_add_sq.const_mul (C*D^(l+σ-1/2)*K)
+  calc
+    _ ≤ ∫ t : ℝ in Ioc (-T) T, (C*D^(l+σ-1/2)*K)*(1+t^2)⁻¹ := by
+      apply norm_integral_le_of_norm_le hint.integrableOn
+      filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+      rw [integrand_norm χ inverse W D σ freq hD]
+      have hb := CubicReflectionKernel.weighted_two_to_cauchy (norm_nonneg _) t (hm t)
+      simp only [add_re, ofReal_re, mul_re, ofReal_im, I_re, mul_zero, I_im, zero_mul,
+        sub_self, add_zero]
+      calc
+        _ ≤ (C/(1+t^2))*D^(l+σ-1/2)*K :=
+          mul_le_mul (mul_le_mul_of_nonneg_right hb (Real.rpow_nonneg hD.le _))
+            (hs t ⟨ht.1.le,ht.2⟩) (norm_nonneg _) (by positivity)
+        _ = _ := by ring
+    _ ≤ ∫ t : ℝ, (C*D^(l+σ-1/2)*K)*(1+t^2)⁻¹ :=
+      integral_mono_measure Measure.restrict_le_self (by filter_upwards [] with t; positivity) hint
+    _ = _ := by rw [integral_const_mul, integral_univ_inv_one_add_sq]
+
+end SevenEighths.HeckeDyadic
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.DyadicJoins
+namespace OAI
+
+noncomputable section
+open scoped Classical Topology ContDiff
+open MeasureTheory Set Complex
+namespace SevenEighths.HeckeDyadic
+open HeckeFamily
+
+theorem horizontal_join_bound (χ : Character) (inverse : Bool) (W : ℝ → ℂ)
+    (D σ freq l r y C K : ℝ) (n : ℕ)
+    (hD : 1≤D) (hlr : l≤ r) (hC : 0≤C) (_hK : 0≤K)
+    (hm : ∀ x ∈ Icc l r, (1+|y|)^n*‖mellin W ((x : ℂ)+y*I)‖≤C)
+    (hs : ∀ x ∈ Icc l r, ‖series χ inverse ((x : ℂ)+y*I+shift σ freq)‖≤K) :
+    ‖∫ x : ℝ in l..r, integrand χ inverse W D σ freq ((x : ℂ)+y*I)‖ ≤
+      (C*D^(r+σ-1/2)*K/(1+|y|)^n)*|r-l| := by
+  apply intervalIntegral.norm_integral_le_of_norm_le_const
+  intro x hx
+  have hx' : x ∈ Icc l r := by simpa [uIcc_of_le hlr] using uIoc_subset_uIcc hx
+  have hb : ‖mellin W ((x : ℂ)+y*I)‖≤C/(1+|y|)^n := by
+    apply (le_div_iff₀ (by positivity : 0<(1+|y|)^n)).mpr
+    simpa [mul_comm] using hm x hx'
+  have hpow : D^(x+σ-1/2)≤D^(r+σ-1/2) :=
+    Real.rpow_le_rpow_of_exponent_le hD (by linarith [hx'.2])
+  rw [integrand_norm χ inverse W D σ freq (by linarith)]
+  simp only [add_re, ofReal_re, mul_re, ofReal_im, I_re, mul_zero, I_im, zero_mul,
+    sub_self, add_zero]
+  calc
+    _ ≤ (C/(1+|y|)^n)*D^(r+σ-1/2)*K :=
+      mul_le_mul (mul_le_mul hb hpow (by positivity) (by positivity))
+        (hs x hx') (norm_nonneg _) (by positivity)
+    _ = _ := by ring
+
+end SevenEighths.HeckeDyadic
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.DyadicPointwise
+namespace OAI
+
+noncomputable section
+open scoped Classical Topology ContDiff
+open Set MeasureTheory Complex
+namespace SevenEighths.HeckeDyadic
+open HeckeFamily
+
+theorem norm_four_sides (A B C D : ℂ) :
+    ‖A+I*(B-C)+D‖≤‖A‖+‖B‖+‖C‖+‖D‖ := by
+  have h₁ := norm_add_le (A+I*(B-C)) D
+  have h₂ := norm_add_le A (I*(B-C))
+  have h₃ := norm_sub_le B C
+  simp only [norm_mul,norm_I,one_mul] at h₂
+  linarith
+
+end SevenEighths.HeckeDyadic
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.Vendor.PrimeNumberTheoremAnd.Wiener
+open Real BigOperators ArithmeticFunction MeasureTheory Filter Set FourierTransform LSeries
+  Asymptotics SchwartzMap
+open Complex hiding log
+open scoped Topology
+open scoped ContDiff
+open scoped ComplexConjugate
+
+variable {n : ℕ} {A a b c d u x y t σ' : ℝ} {ψ Ψ : ℝ → ℂ} {F G : ℂ → ℂ} {f : ℕ → ℂ} {𝕜 : Type}
+  [RCLike 𝕜]
+
+attribute [fun_prop] Real.continuous_fourierChar
+
+attribute [fun_prop] measurable_coe_nnreal_ennreal
+
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.IdealMangoldt
+namespace OAI
+
+namespace SevenEighths.IdealMangoldt
+
+open ActualEisensteinCubic UniqueFactorizationMonoid ArithmeticFunction
+open scoped BigOperators Classical
+
+noncomputable section
+
+end
+
+end SevenEighths.IdealMangoldt
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.IdealLogDerivative
+namespace OAI
+
+namespace SevenEighths.IdealLogDerivative
+
+open ActualEisensteinCubic UniqueFactorizationMonoid IdealEuler
+open IdealMobiusDivisorSum (idealDivisors mem_idealDivisors)
+open scoped BigOperators Classical Topology
+
+noncomputable section
+
+end
+end SevenEighths.IdealLogDerivative
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.LogDerivative
+namespace OAI
+
+noncomputable section
+open scoped Classical Topology
+namespace SevenEighths.HeckeLogDerivative
+open HeckeFamily
+
+end SevenEighths.HeckeLogDerivative
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.PrimeDyadic
+namespace OAI
+
+noncomputable section
+open scoped Classical BigOperators Topology ContDiff
+open MeasureTheory Set
+namespace SevenEighths.HeckePrimeDyadic
+open HeckeFamily HeckeDyadic
+
+end SevenEighths.HeckePrimeDyadic
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.PrimeDyadicEuler
+namespace OAI
+
+noncomputable section
+open scoped Classical BigOperators Topology
+namespace SevenEighths.HeckePrimeDyadic
+open HeckeFamily HeckeDyadic
+
+end SevenEighths.HeckePrimeDyadic
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.PrimeDyadicContour
+namespace OAI
+
+noncomputable section
+open scoped Classical BigOperators Topology ContDiff
+open MeasureTheory Set Complex
+namespace SevenEighths.HeckePrimeDyadic
+open HeckeFamily HeckeDyadic
+
+end SevenEighths.HeckePrimeDyadic
+
+end
+
+end OAI
+end
+
+section
+-- module Solutions.OAIHecke.OAI.NumberTheory.DirichletL.Hecke.PrimeDyadicEstimates
+namespace OAI
+
+noncomputable section
+open scoped Classical Topology ContDiff
+open MeasureTheory Set Complex
+namespace SevenEighths.HeckePrimeDyadic
+open HeckeFamily HeckeDyadic
+
+theorem absolute_tail_bound (χ : Character) (W : ℝ → ℂ)
+    (D r σ freq C T : ℝ) (n : ℕ) (hD : 0<D) (hr : 1< r+σ) (hC : 0≤C) (hT : 0≤T)
+    (hm : ∀ t : ℝ, (1+|t|)^(n+2)*‖mellin W ((r : ℂ)+t*I)‖≤C) :
+    ‖∫ t : ℝ in (Icc (-T) T)ᶜ, integrand χ W D σ freq ((r : ℂ)+t*I)‖ ≤
+      (C*D^(r+σ-1/2)*eulerBound (r+σ))/(1+T)^n*Real.pi := by
+  apply rapid_tail_bound _ _ T n
+  · exact mul_nonneg (mul_nonneg hC (Real.rpow_nonneg hD.le _))
+      (tsum_nonneg (fun I => mul_nonneg (IdealMangoldt.value_nonneg _) (Real.rpow_nonneg (norm_pos I).le _)))
+  · exact hT
+  · intro t
+    rw [integrand_norm χ W D σ freq hD]
+    have hb := series_norm_le χ hr (s := (r : ℂ)+t*I+shift σ freq) (by simp)
+    simp only [add_re, ofReal_re, mul_re, ofReal_im, I_re, mul_zero, I_im, zero_mul,
+      sub_self, add_zero]
+    calc
+      _ = ((1+|t|)^(n+2)*‖mellin W ((r : ℂ)+t*I)‖)*D^(r+σ-1/2)*
+        ‖series χ ((r : ℂ)+t*I+shift σ freq)‖ := by ring
+      _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_right (hm t) (Real.rpow_nonneg hD.le _))
+        hb (norm_nonneg _) (mul_nonneg hC (Real.rpow_nonneg hD.le _))
+
+theorem central_segment_bound (χ : Character) (W : ℝ → ℂ)
+    (D l σ freq C K T : ℝ) (hD : 0<D) (hC : 0≤C) (hK : 0≤K) (hT : 0≤T)
+    (hm : ∀ t : ℝ, (1+|t|)^2*‖mellin W ((l : ℂ)+t*I)‖≤C)
+    (hs : ∀ t ∈ Icc (-T) T, ‖series χ ((l : ℂ)+t*I+shift σ freq)‖≤K) :
+    ‖∫ t : ℝ in -T..T, integrand χ W D σ freq ((l : ℂ)+t*I)‖ ≤
+      C*D^(l+σ-1/2)*K*Real.pi := by
+  rw [intervalIntegral.integral_of_le (by linarith : -T≤T)]
+  have hint := integrable_inv_one_add_sq.const_mul (C*D^(l+σ-1/2)*K)
+  calc
+    _ ≤ ∫ t : ℝ in Ioc (-T) T, (C*D^(l+σ-1/2)*K)*(1+t^2)⁻¹ := by
+      apply norm_integral_le_of_norm_le hint.integrableOn
+      filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+      rw [integrand_norm χ W D σ freq hD]
+      have hb := CubicReflectionKernel.weighted_two_to_cauchy (norm_nonneg _) t (hm t)
+      simp only [add_re, ofReal_re, mul_re, ofReal_im, I_re, mul_zero, I_im, zero_mul,
+        sub_self, add_zero]
+      calc
+        _ ≤ (C/(1+t^2))*D^(l+σ-1/2)*K :=
+          mul_le_mul (mul_le_mul_of_nonneg_right hb (Real.rpow_nonneg hD.le _))
+            (hs t ⟨ht.1.le,ht.2⟩) (norm_nonneg _) (by positivity)
+        _ = _ := by ring
+    _ ≤ ∫ t : ℝ, (C*D^(l+σ-1/2)*K)*(1+t^2)⁻¹ :=
+      integral_mono_measure Measure.restrict_le_self (by filter_upwards [] with t; positivity) hint
+    _ = _ := by rw [integral_const_mul, integral_univ_inv_one_add_sq]
+
+theorem horizontal_join_bound (χ : Character) (W : ℝ → ℂ)
+    (D σ freq l r y C K : ℝ) (n : ℕ)
+    (hD : 1≤D) (hlr : l≤ r) (hC : 0≤C) (_hK : 0≤K)
+    (hm : ∀ x ∈ Icc l r, (1+|y|)^n*‖mellin W ((x : ℂ)+y*I)‖≤C)
+    (hs : ∀ x ∈ Icc l r, ‖series χ ((x : ℂ)+y*I+shift σ freq)‖≤K) :
+    ‖∫ x : ℝ in l..r, integrand χ W D σ freq ((x : ℂ)+y*I)‖ ≤
+      (C*D^(r+σ-1/2)*K/(1+|y|)^n)*|r-l| := by
+  apply intervalIntegral.norm_integral_le_of_norm_le_const
+  intro x hx
+  have hx' : x ∈ Icc l r := by simpa [uIcc_of_le hlr] using uIoc_subset_uIcc hx
+  have hb : ‖mellin W ((x : ℂ)+y*I)‖≤C/(1+|y|)^n := by
+    apply (le_div_iff₀ (by positivity : 0<(1+|y|)^n)).mpr
+    simpa [mul_comm] using hm x hx'
+  have hpow : D^(x+σ-1/2)≤D^(r+σ-1/2) :=
+    Real.rpow_le_rpow_of_exponent_le hD (by linarith [hx'.2])
+  rw [integrand_norm χ W D σ freq (by linarith)]
+  simp only [add_re, ofReal_re, mul_re, ofReal_im, I_re, mul_zero, I_im, zero_mul,
+    sub_self, add_zero]
+  calc
+    _ ≤ (C/(1+|y|)^n)*D^(r+σ-1/2)*K :=
+      mul_le_mul (mul_le_mul hb hpow (by positivity) (by positivity))
+        (hs x hx') (norm_nonneg _) (by positivity)
+    _ = _ := by ring
+
+theorem polynomial_bound_of_rectangle_oai (χ : Character) (hχ : χ.residue≠1)
+    (W : ℝ → ℂ) (a b : ℝ) (ha : 0<a)
+    (hWs : Function.support W⊆Icc a b) (hW : ContDiff ℝ ∞ W)
+    (D σ freq l r T C₂ Cn K : ℝ) (n : ℕ)
+    (hD : 1≤D) (hlr : l≤ r) (hr : 1< r+σ) (hT : 0≤T)
+    (hC₂ : 0≤C₂) (hCn : 0≤Cn) (hK : 0≤K)
+    (hm₂ : ∀ t : ℝ, (1+|t|)^2*‖mellin W ((l : ℂ)+t*I)‖≤C₂)
+    (hmn : ∀ x ∈ Icc l r, ∀ t : ℝ,
+      (1+|t|)^(n+2)*‖mellin W ((x : ℂ)+t*I)‖≤Cn)
+    (hz : ∀ s ∈ (uIcc l r ×ℂ uIcc (-T) T), LFunction χ (s+shift σ freq)≠0)
+    (hs : ∀ s ∈ (uIcc l r ×ℂ uIcc (-T) T),
+      ‖series χ (s+shift σ freq)‖≤K) :
+    ‖polynomial χ W D σ freq‖≤(1/(2*Real.pi))*
+      (C₂*D^(l+σ-1/2)*K*Real.pi +
+       2*(Cn*D^(r+σ-1/2)*K/(1+T)^n)*|r-l| +
+       (Cn*D^(r+σ-1/2)*eulerBound (r+σ))/(1+T)^n*Real.pi) := by
+  have hDp : 0<D := by linarith
+  have hmem (x t : ℝ) (hx : x∈Icc l r) (ht : t∈Icc (-T) T) :
+      ((x : ℂ)+t*I) ∈ (uIcc l r ×ℂ uIcc (-T) T) := by
+    change (((x : ℂ)+t*I).re∈uIcc l r) ∧ (((x : ℂ)+t*I).im∈uIcc (-T) T)
+    simpa [uIcc_of_le hlr,uIcc_of_le (by linarith : -T≤T)] using And.intro hx ht
+  have hcentral := central_segment_bound χ W D l σ freq C₂ K T hDp hC₂ hK hT
+    hm₂ (fun t ht => hs _ (hmem l t ⟨le_rfl,hlr⟩ ht))
+  have hm (x : ℝ) (hx : x∈Icc l r) (t : ℝ) :
+      (1+|t|)^n*‖mellin W ((x : ℂ)+t*I)‖≤Cn := by
+    apply le_trans _ (hmn x hx t)
+    gcongr
+    · exact le_add_of_nonneg_right (abs_nonneg t)
+    · omega
+  have hbottom := horizontal_join_bound χ W D σ freq l r (-T) Cn K n hD hlr hCn hK
+    (fun x hx => hm x hx (-T)) (fun x hx => hs _ (hmem x (-T) hx ⟨le_rfl,by linarith⟩))
+  have htop := horizontal_join_bound χ W D σ freq l r T Cn K n hD hlr hCn hK
+    (fun x hx => hm x hx T) (fun x hx => hs _ (hmem x T hx ⟨by linarith,le_rfl⟩))
+  simp only [abs_neg,abs_of_nonneg hT,ofReal_neg] at hbottom htop
+  have htail := absolute_tail_bound χ W D r σ freq Cn T n hDp hr hCn hT
+    (hmn r ⟨hlr,le_rfl⟩)
+  rw [polynomial_finite_shift χ hχ W a b ha hWs hW D σ freq l r T hDp hr hT hz,
+    norm_mul]
+  have hnorm : ‖(1/(2*Real.pi) : ℂ)‖=(1/(2*Real.pi) : ℝ) := by
+    simp [Real.norm_eq_abs,abs_of_pos Real.pi_pos]
+  rw [hnorm]
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  exact (norm_four_sides _ _ _ _).trans (by linarith)
+
+end SevenEighths.HeckePrimeDyadic
+
+end
+
+end OAI
+end
+
+theorem OAI.SevenEighths.HeckePrimeDyadic.polynomial_bound_of_rectangle : type_of% @OAI.SevenEighths.HeckePrimeDyadic.polynomial_bound_of_rectangle_oai := @OAI.SevenEighths.HeckePrimeDyadic.polynomial_bound_of_rectangle_oai

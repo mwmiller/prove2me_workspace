@@ -1,0 +1,8 @@
+import Definitions.Def_OAI_NumberTheory_DirichletL_ParametersSlotLengths
+set_option autoImplicit false
+namespace OAI
+noncomputable section
+namespace SevenEighths.Parameters
+end SevenEighths.Parameters
+end
+end OAI
