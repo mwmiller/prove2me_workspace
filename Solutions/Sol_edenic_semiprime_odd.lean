@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_odd
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) : Odd n := by
   obtain ⟨p, hp, hp2, rfl⟩ := h

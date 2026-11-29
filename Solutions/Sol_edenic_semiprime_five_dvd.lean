@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_five_dvd
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     5 ∣ n ↔ n = 15 ∨ n = 35 := by

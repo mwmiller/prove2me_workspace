@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_mod_twelve
 import Theorems.Thm_edenic_semiprime_mod_four
 import Theorems.Thm_edenic_semiprime_mod_six
 

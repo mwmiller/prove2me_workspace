@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_carmichael_half
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     ∃ p, p.Prime ∧ (p + 2).Prime ∧ n = p * (p + 2) ∧ ¬(p + 1 ∣ n - 1) := by

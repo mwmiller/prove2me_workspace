@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_border_prime
 
 theorem solution (n q : ℕ) (h : IsEdenicSemiprime n)
     (hq : q.Prime) (hdvd : q ∣ n) :

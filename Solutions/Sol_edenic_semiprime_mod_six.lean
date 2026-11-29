@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_mod_six
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) : n % 6 = 5 ∨ n = 15 := by
   obtain ⟨p, hp, hp2, rfl⟩ := h

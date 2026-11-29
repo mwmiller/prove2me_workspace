@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_neg_one_nonresidue
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     ¬∃ y : ZMod n, y ^ 2 = -1 := by

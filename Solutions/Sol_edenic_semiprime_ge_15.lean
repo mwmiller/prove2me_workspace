@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_ge_15
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) : 15 ≤ n := by
   obtain ⟨p, hp, hp2, rfl⟩ := h

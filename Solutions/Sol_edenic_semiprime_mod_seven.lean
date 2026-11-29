@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_mod_seven
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     n % 7 = 1 ∨ n % 7 = 3 ∨ n % 7 = 6 ∨ n = 35 := by

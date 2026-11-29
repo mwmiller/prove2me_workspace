@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_sqrt
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     ∃ k, n + 1 = k ^ 2 ∧ Nat.sqrt n = k - 1 := by

@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_mod_four
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) : n % 4 = 3 := by
   obtain ⟨p, hp, hp2, rfl⟩ := h

@@ -1,12 +1,23 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
+import Theorems.Thm_twin_primes_coprime
 
 /-! # The totient of an Edenic semiprime
 
 Published as `edenic_semiprime_totient` (prove2.me, theorem id
-`928b1951-e520-43cd-b515-e359c4707a55`). Statement skeleton; the proof
-lives in `Solutions/Sol_edenic_semiprime_totient.lean`. -/
+`928b1951-e520-43cd-b515-e359c4707a55`). Statement and proof mirrored from the
+accepted submission; the submitted solution file is
+`Solutions/Sol_edenic_semiprime_totient.lean`. -/
 
 theorem edenic_semiprime_totient (n : ℕ) (h : IsEdenicSemiprime n) :
     ∃ k, n + 1 = k ^ 2 ∧ Nat.totient n = k ^ 2 - 2 * k := by
-  sorry
+  obtain ⟨p, hp, hp2, rfl⟩ := h
+  refine ⟨p + 1, ?_, ?_⟩
+  · ring
+  · rw [Nat.totient_mul (twin_primes_coprime p hp hp2), Nat.totient_prime hp,
+      Nat.totient_prime hp2]
+    calc (p - 1) * ((p + 2) - 1)
+        = (p - 1) * (p + 1) := by rw [show (p + 2) - 1 = p + 1 from by omega]
+      _ = ((p + 1) - 2) * (p + 1) := by rw [show p - 1 = (p + 1) - 2 from by omega]
+      _ = (p + 1) * (p + 1) - 2 * (p + 1) := tsub_mul (p + 1) 2 (p + 1)
+      _ = (p + 1) ^ 2 - 2 * (p + 1) := by rw [Nat.pow_two]

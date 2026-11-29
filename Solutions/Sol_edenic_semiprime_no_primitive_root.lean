@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_no_primitive_root
 import Theorems.Thm_twin_primes_coprime
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :

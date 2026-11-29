@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_diff_squares
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     ∀ u v, u ^ 2 - v ^ 2 = n → v = 1 ∨ (2 * u = n + 1 ∧ 2 * v = n - 1) := by

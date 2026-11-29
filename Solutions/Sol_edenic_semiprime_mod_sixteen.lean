@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_mod_sixteen
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     n % 16 = 3 ∨ n % 16 = 15 := by

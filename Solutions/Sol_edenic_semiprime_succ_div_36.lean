@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_succ_div_36
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     (n + 1 ∣ 36) ↔ n = 35 := by

@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_gcd
 import Theorems.Thm_prime_in_two_twin_pairs
 
 theorem solution (m n : ℕ) (hm : IsEdenicSemiprime m)

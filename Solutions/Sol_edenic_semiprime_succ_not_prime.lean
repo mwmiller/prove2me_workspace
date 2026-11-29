@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_succ_not_prime
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     ¬(n + 1).Prime := by

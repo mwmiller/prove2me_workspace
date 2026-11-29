@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_not_sum_two_squares
 import Theorems.Thm_edenic_semiprime_mod_four
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
