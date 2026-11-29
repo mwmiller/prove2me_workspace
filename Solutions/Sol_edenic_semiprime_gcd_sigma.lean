@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_gcd_sigma
 import Theorems.Thm_edenic_semiprime_sum_divisors
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :

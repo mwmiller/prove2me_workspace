@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_factors_unique
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     ∃ p, p.Prime ∧ (p + 2).Prime ∧ n = p * (p + 2) ∧

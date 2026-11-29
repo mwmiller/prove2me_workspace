@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_mod_five
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     n % 5 = 3 ∨ n % 5 = 4 ∨ n = 15 ∨ n = 35 := by

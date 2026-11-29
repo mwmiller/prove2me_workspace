@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_hypotenuse
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     ∃ a b : ℕ, 0 < a ∧ 0 < b ∧ a ^ 2 + b ^ 2 = n ^ 2 := by

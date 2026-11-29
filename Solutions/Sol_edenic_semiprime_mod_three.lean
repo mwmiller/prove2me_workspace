@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_mod_three
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     n % 3 = 0 ↔ n = 15 := by

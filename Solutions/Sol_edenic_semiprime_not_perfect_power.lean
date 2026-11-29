@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_not_perfect_power
 import Theorems.Thm_edenic_semiprime_squarefree
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :

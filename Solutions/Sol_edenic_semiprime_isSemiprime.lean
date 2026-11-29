@@ -1,6 +1,5 @@
 import Mathlib
 import Definitions.Def_IsEdenicSemiprime
-import Theorems.Thm_edenic_semiprime_isSemiprime
 
 theorem solution (n : ℕ) (h : IsEdenicSemiprime n) :
     Nat.IsSemiprime n := by
