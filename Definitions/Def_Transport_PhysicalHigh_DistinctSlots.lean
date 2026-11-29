@@ -1,0 +1,7 @@
+import Definitions.Def_OAI_NumberTheory_DirichletL_ParametersSlotLengths
+set_option autoImplicit false
+namespace RH.Transport.PhysicalHigh
+noncomputable section
+open scoped BigOperators
+end
+end RH.Transport.PhysicalHigh
