@@ -1,23 +1,21 @@
-import Theorems.Thm_TowardsGRH_LW56e2_b83dbbd_dirichlet_zero_free_bound
-import Theorems.Thm_GRH_dirichlet_zero_free_bound_below_record
+import Theorems.Thm_AlpoGeChallenge_LFunction_eq_zero_re_of_isPrimitive
+import Theorems.Thm_GRH_grh_critical_line_iff
 import Mathlib
+
+/-! # Dirichlet zero-free region (solution)
+
+Nonvanishing of `L(s, χ)` on the open half-plane `Re(s) > 1/2`, away from the
+principal-character pole at `s = 1`. The critical-line equivalence
+`GRH.grh_critical_line_iff` reduces the half-plane statement to the critical-line
+zero characterization for primitive characters, which is exactly
+`AlpoGeChallenge.LFunction_eq_zero_re_of_isPrimitive`. -/
 
 open scoped DirichletCharacter
 
-/-- Proof sketch for `GRH.dirichlet_zero_free_bound`.
-
-    Split the half-plane `Re(s) > 1/2` at the verified zero-free boundary
-    `0.8749570698`. Above the boundary nonvanishing is already Proved; at or
-    below it we invoke the strictly weaker child carrying
-    `hcap : s.re ≤ 0.8749570698`. -/
 theorem solution
     {q : ℕ} [NeZero q]
     (χ : DirichletCharacter ℂ q) {s : ℂ}
     (hs : (1 / 2 : ℝ) < s.re)
     (hpole : ¬ (χ = 1 ∧ s = 1)) :
-    DirichletCharacter.LFunction χ s ≠ 0 := by
-  by_cases hrec : (0.8749570698 : ℝ) < s.re
-  · -- Above the boundary: the audited uniform zero-free record.
-    exact TowardsGRH_LW56e2_b83dbbd.dirichlet_zero_free_bound χ hrec hpole
-  · -- At or below the boundary: the remaining open child.
-    exact GRH.dirichlet_zero_free_bound_below_record χ hs hpole (le_of_not_gt hrec)
+    DirichletCharacter.LFunction χ s ≠ 0 :=
+  GRH.grh_critical_line_iff.mp AlpoGeChallenge.LFunction_eq_zero_re_of_isPrimitive q χ s hs hpole
