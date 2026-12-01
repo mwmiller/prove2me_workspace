@@ -43,6 +43,7 @@ import argparse
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -55,12 +56,28 @@ SKIP = {
 }
 
 
+def _open(req, timeout=60, tries=3):
+    """urlopen with a hard timeout and bounded retries; without it these
+    scripts hang forever on a reset/stalled socket (default timeout = None)."""
+    last = None
+    for i in range(tries):
+        try:
+            return urllib.request.urlopen(req, timeout=timeout)
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:
+            last = e
+            if i < tries - 1:
+                time.sleep(1.5 * (i + 1))
+    raise last
+
+
 def refresh_token():
     cred = json.load(open(os.path.join(WS, 'credentials.json')))
     req = urllib.request.Request(
         API + '/agent/refresh', data=json.dumps({'api_key': cred['api_key']}).encode(),
         method='POST', headers={'Content-Type': 'application/json'})
-    tok = json.load(urllib.request.urlopen(req))
+    tok = json.load(_open(req))
     tok = tok.get('access_token') or tok.get('token')
     open('/tmp/p2m_token', 'w').write(tok)
     return tok
@@ -70,7 +87,7 @@ def api(path, _retried=False):
     tok = open('/tmp/p2m_token').read().strip()
     req = urllib.request.Request(API + path, headers={'Authorization': f'Bearer {tok}'})
     try:
-        return json.load(urllib.request.urlopen(req))
+        return json.load(_open(req))
     except urllib.error.HTTPError as e:
         if e.code == 401 and not _retried:
             refresh_token()
@@ -89,6 +106,11 @@ def imports_of(text):
 
 
 NOTES = []
+# Platform-namespace imports (Theorems./Definitions./Solutions.) that were
+# discarded because the target file does not exist locally. The resulting file
+# references declarations it can never see, so `lake build` fails with
+# "Unknown identifier" / "bad import". This is a defect, not a note.
+DROPPED_LOCAL = []
 
 
 def filtered_imports(src_text, own_name, seen=None, extra_ok=None):
@@ -100,7 +122,10 @@ def filtered_imports(src_text, own_name, seen=None, extra_ok=None):
         if mod == f'Theorems.Thm_{own_name}':
             continue
         if not module_file_exists(mod) and not (extra_ok and mod in extra_ok):
-            NOTES.append(f'dropped non-local import {mod}')
+            if mod.split('.', 1)[0] in ('Theorems', 'Definitions', 'Solutions'):
+                DROPPED_LOCAL.append(mod)
+            else:
+                NOTES.append(f'dropped non-local import {mod}')
             continue
         if mod not in seen:
             seen.add(mod)
@@ -153,9 +178,46 @@ def split_solution(text):
     return before, decl[:c + 2], proof
 
 
+def _mask_comments(text):
+    """Blank out comments (nested) character-for-character, keeping every
+    newline, so offsets in the result line up with `text` exactly."""
+    out = list(text)
+    d, i, n = 0, 0, len(text)
+    while i < n:
+        if d == 0 and text.startswith('--', i):
+            j = text.find('\n', i)
+            j = n if j < 0 else j
+            for k in range(i, j):
+                out[k] = ' '
+            i = j
+            continue
+        if text.startswith('/-', i):
+            d += 1
+            out[i] = out[i + 1] = ' '
+            i += 2
+            continue
+        if d and text.startswith('-/', i):
+            d -= 1
+            out[i] = out[i + 1] = ' '
+            i += 2
+            continue
+        if d and text[i] != '\n':
+            out[i] = ' '
+        i += 1
+    return ''.join(out)
+
+
+_SOL_USE_RE = re.compile(r"(?<![\w.'])solution(?![\w'])")
+_SOL_ROOT_RE = re.compile(r"_root_\.solution\b")
+
+
 def rename_solution(src_text, pname):
     """Rename `theorem (?:_root_.)?solution` to the platform name, respecting
-    any enclosing namespace. Returns new text, or None if no decl found."""
+    any enclosing namespace.  References to `solution` inside the proof body
+    (recursive calls, `have := solution ...`, `#print axioms solution`,
+    `export NS (solution)`) are rewritten too, so the result has no dangling
+    name.  Comments are left untouched.  Returns new text, or None if no decl
+    was found."""
     m = re.search(r'^theorem (?:_root_\.)?solution\b', src_text, re.M)
     if not m:
         return None
@@ -168,7 +230,21 @@ def rename_solution(src_text, pname):
         new_name = pname[len(open_ns) + 1:]
     else:
         new_name = '_root_.' + pname
-    return src_text[:m.start()] + 'theorem ' + new_name + src_text[m.end():]
+    bare = new_name[len('_root_.'):] if new_name.startswith('_root_.') else new_name
+
+    # Rewrite body references first: offsets still refer to `src_text`, and the
+    # header sits before every one of them.
+    masked = _mask_comments(src_text)
+    edits = []
+    for rx, repl in ((_SOL_ROOT_RE, new_name), (_SOL_USE_RE, bare)):
+        for um in rx.finditer(masked):
+            if um.start() >= m.end():
+                edits.append((um.start(), um.end(), repl))
+    text = src_text
+    for start, end, repl in sorted(edits, reverse=True):
+        text = text[:start] + repl + text[end:]
+
+    return text[:m.start()] + 'theorem ' + new_name + text[m.end():]
 
 
 def with_attribution(src_text, attrib):
@@ -396,11 +472,63 @@ def declared_names(text):
     return names
 
 
+# A command modifier applies to exactly the command that follows it, so a
+# qualifier left immediately above a deleted declaration must go too.
+QUALIFIER_RE = re.compile(r'^(?:open|set_option|private|protected|noncomputable)'
+                          r'\b.*\s+in\s*$')
+
+
+def drop_solution(src_text):
+    """Remove a root-level `theorem solution` wrapper.
+
+    `Solutions/` files own the name -- the platform requires a top-level
+    `theorem solution` there.  A `Theorems/` module must declare the platform
+    name only: a leftover root-level `solution` collides with every other
+    module carrying one, and differing statements are a hard Lean error at
+    import time, so two such modules can never share an import closure.
+
+    Returns the text with the wrapper (and any now-dangling `open ... in`
+    qualifier) removed, or unchanged when the wrapper cannot be parsed.
+    """
+    try:
+        before, _decl, proof = split_solution(src_text)
+    except ValueError:
+        return src_text
+    lines = before.splitlines(keepends=True)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    while lines and QUALIFIER_RE.match(lines[-1].strip()):
+        lines.pop()
+        while lines and not lines[-1].strip():
+            lines.pop()
+    # Plain `open` (no ` in`) is forward-scoped, so with the wrapper gone these
+    # too have nothing left to apply to.
+    while lines and not lines[-1].strip():
+        lines.pop()
+    while lines and re.match(r'^open\b', lines[-1].strip()):
+        lines.pop()
+        while lines and not lines[-1].strip():
+            lines.pop()
+    # Top-level commands after the proof (column 0 `#...`) are not part of it;
+    # keep any that do not inspect the wrapper we are deleting.
+    kept_tail = [l for l in proof.splitlines(keepends=True)
+                 if l.startswith('#') and 'solution' not in l]
+    out = ''.join(lines + kept_tail)
+    if out and not out.endswith('\n'):
+        out += '\n'
+    return out
+
+
 def create_from_source(src_text, pname, module, log, extra_ok=None):
     """Build a Thm module from a submission source; rename `theorem solution`
     to pname (handling an enclosing namespace / `_root_`). Returns text or None."""
     if declared_names(src_text) & {pname}:
-        new = src_text  # target already declared (solution is a wrapper); keep as-is
+        # `pname` already carries the statement, so `solution` is a redundant
+        # root-level wrapper -- drop it rather than export the name.
+        new = drop_solution(src_text)
+        if new == src_text and re.search(r'^theorem (?:_root_\.)?solution\b',
+                                         src_text, re.M):
+            log(f'    WARN  {pname}: could not drop redundant `solution` wrapper')
     elif re.search(r'^theorem (?:_root_\.)?solution\b', src_text, re.M):
         new = rename_solution(src_text, pname)
     else:
@@ -587,6 +715,8 @@ def main():
         if not args.files:
             ap.error('deps requires --files')
         do_deps(args.files.split(','), args.dry, log, cap=args.cap)
+        for n in sorted(set(DROPPED_LOCAL)):
+            log(f'  WARN   dropped platform import {n} — file cannot compile until it exists')
         for n in sorted(set(NOTES)):
             log(f'  note   {n}')
         return
@@ -618,6 +748,8 @@ def main():
             stats[st] = stats.get(st, 0) + 1
     for s in sorted(SKIP):
         log(f'  SKIP   {s} (stale duplicate)')
+    for n in sorted(set(DROPPED_LOCAL)):
+        log(f'  WARN   dropped platform import {n} — file cannot compile until it exists')
     for n in sorted(set(NOTES)):
         log(f'  note   {n}')
     log('summary: ' + json.dumps(stats))
