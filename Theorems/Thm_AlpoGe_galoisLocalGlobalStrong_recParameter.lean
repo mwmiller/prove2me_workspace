@@ -1,4 +1,5 @@
 import Definitions.Def_AlpoGeB008
+import Theorems.Thm_AlpoGe_galoisLocalGlobal_geometry_witnesses
 
 set_option autoImplicit false
 set_option maxHeartbeats 4000000

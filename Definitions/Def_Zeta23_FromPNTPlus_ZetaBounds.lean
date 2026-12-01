@@ -82,7 +82,7 @@ local notation (name := derivriemannzeta) "ζ'" => deriv riemannZeta
 
 
 
-noncomputable def riemannZeta0 (N : ℕ) (s : ℂ) : ℂ :=
+private noncomputable def riemannZeta0 (N : ℕ) (s : ℂ) : ℂ :=
   (∑ n ∈ Finset.range (N + 1), 1 / (n : ℂ) ^ s) +
   (- N ^ (1 - s)) / (1 - s) + (- N ^ (-s)) / 2
       + s * ∫ x in Ioi (N : ℝ), (⌊x⌋ + 1 / 2 - x) / (x : ℂ) ^ (s + 1)

@@ -34,6 +34,9 @@ import Definitions.Def_Zeta23_FromPNTPlus_Sobolev
 import Definitions.Def_Zeta23_FromPNTPlus_ZetaBounds
 import Theorems.Thm_Zeta23_hasDerivAt_Zeta0Integral
 import Theorems.Thm_Zeta23_isPathConnected_aux
+import Definitions.Def_EulerMaclaurin_defs
+import Definitions.Def_ResidueCalcOnRectangles_defs
+import Definitions.Def_ZetaBounds_defs
 
 -- from Zeta23.FromPNTPlus.Auxiliary
 section

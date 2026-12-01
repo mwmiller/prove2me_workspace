@@ -15,6 +15,8 @@ import Definitions.Def_Zeta23_FromPNTPlus_Rectangle
 import Definitions.Def_Zeta23_FromPNTPlus_ResidueCalcOnRectangles
 import Definitions.Def_Extra_Zeta23_Analytic_RectangleLogDeriv
 import Theorems.Thm_Zeta23_IsBigO_to_BddAbove
+import Definitions.Def_Rectangle_defs
+import Definitions.Def_ResidueCalcOnRectangles_defs
 
 -- from Zeta23.FromPNTPlus.Rectangle
 section

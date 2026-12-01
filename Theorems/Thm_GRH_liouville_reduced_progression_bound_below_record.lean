@@ -14,12 +14,6 @@ open Finset ArithmeticFunction Filter Asymptotics
 
 namespace MobiusProgression
 
-abbrev mu : ArithmeticFunction ℝ := ArithmeticFunction.moebius
-abbrev zeta : ArithmeticFunction ℝ := ArithmeticFunction.zeta
-
-noncomputable def short (u : ℕ) : ArithmeticFunction ℝ :=
-  ⟨fun k => if k ≤ u then (ArithmeticFunction.moebius k : ℝ) else 0, by simp⟩
-
 -- Two factors above the square-root cutoff cannot have product at most n.
 private theorem tail_square_zero (n k : ℕ) (hk : k ≤ n) :
     ((mu - short n.sqrt) * (mu - short n.sqrt)) k = 0 := by
@@ -34,24 +28,6 @@ private theorem tail_square_zero (n k : ℕ) (hk : k ≤ n) :
   change ((ArithmeticFunction.moebius p.1 : ℝ) - (if p.1 ≤ n.sqrt then _ else 0)) *
       ((ArithmeticFunction.moebius p.2 : ℝ) - (if p.2 ≤ n.sqrt then _ else 0)) = 0
   rcases hsmall with h | h <;> simp [h]
-
-theorem truncated_coefficient (n k : ℕ) (hk : k ≤ n) :
-    mu k = short n.sqrt k + short n.sqrt k - (short n.sqrt * (short n.sqrt * zeta)) k := by
-  let s := short n.sqrt
-  have hinv : mu * zeta = 1 := ArithmeticFunction.coe_moebius_mul_coe_zeta
-  have halg : (mu - s) * (mu - s) * zeta = mu - s - s + s * (s * zeta) := by
-    calc
-      _ = mu * (mu * zeta) - s * (mu * zeta) - s * (mu * zeta) + s * (s * zeta) := by ring
-      _ = _ := by rw [hinv]; simp
-  have hzero : ((mu - s) * (mu - s) * zeta) k = 0 := by
-    rw [ArithmeticFunction.coe_mul_zeta_apply]
-    refine sum_eq_zero fun d hd => tail_square_zero n d ?_
-    obtain ⟨hdvd,hk0⟩ := Nat.mem_divisors.mp hd
-    exact (Nat.le_of_dvd (Nat.pos_of_ne_zero hk0) hdvd).trans hk
-  rw [halg] at hzero
-  change mu k - s k - s k + (s * (s * zeta)) k = 0 at hzero
-  change mu k = s k + s k - (s * (s * zeta)) k
-  linarith
 
 -- Weighted version of the divisor-pair reindexing in Mathlib's
 -- ArithmeticFunction.sum_Ioc_mul_eq_sum_sum. The weight need not be multiplicative.
@@ -110,43 +86,6 @@ private theorem truncate_sum (N u : ℕ) (hu : u ≤ N) (F : ℕ → ℝ) :
     _ = _ := by
       refine sum_congr rfl fun k hk => ?_
       simp [short, (mem_Ioc.mp hk).2, mu]
-
-noncomputable def residueWeight {q : ℕ} (a : ZMod q) (k : ℕ) : ℝ :=
-  if (k : ZMod q) = a then 1 else 0
-
-noncomputable def bilinear {q : ℕ} (a : ZMod q) (n : ℕ) : ℝ :=
-  ∑ d ∈ Ioc 0 n.sqrt, mu d * ∑ e ∈ Ioc 0 n.sqrt, mu e *
-    (((Ioc 0 (n / (d * e))).filter (fun r => ((d * e * r : ℕ) : ZMod q) = a)).card : ℝ)
-
-theorem reindex_bilinear {q : ℕ} (a : ZMod q) (n : ℕ) :
-    (∑ k ∈ Ioc 0 n, residueWeight a k * (short n.sqrt * (short n.sqrt * zeta)) k) =
-    bilinear a n := by
-  rw [weighted_convolution, truncate_sum n _ (Nat.sqrt_le_self n)]
-  refine sum_congr rfl fun d hd => ?_
-  have hd' := mem_Ioc.mp hd
-  have hu : n.sqrt ≤ n / d := (Nat.le_div_iff_mul_le hd'.1).mpr <|
-    (Nat.mul_le_mul_left n.sqrt hd'.2).trans (Nat.sqrt_le n)
-  congr 1
-  rw [weighted_convolution (n / d) (fun k => residueWeight a (d * k)), truncate_sum _ _ hu]
-  refine sum_congr rfl fun e _ => ?_
-  congr 1
-  rw [Nat.div_div_eq_div_mul, ← sum_boole]
-  refine sum_congr rfl fun r hr => ?_
-  have hr0 := (mem_Ioc.mp hr).1.ne'
-  simp [residueWeight, zeta, ArithmeticFunction.natCoe_apply,
-    ArithmeticFunction.zeta_apply_ne hr0, Nat.mul_assoc]
-
-noncomputable def partialSum {q : ℕ} (a : ZMod q) (n : ℕ) : ℝ :=
-  ∑ k ∈ Ioc 0 n, mu k * residueWeight a k
-
-theorem weighted_identity {q : ℕ} (a : ZMod q) (n : ℕ) :
-    partialSum a n = 2 * partialSum a n.sqrt - bilinear a n := by
-  unfold partialSum
-  rw [← reindex_bilinear, ← truncate_sum n _ (Nat.sqrt_le_self n)]
-  rw [mul_sum, ← sum_sub_distrib]
-  refine sum_congr rfl fun k hk => ?_
-  rw [truncated_coefficient n k (mem_Ioc.mp hk).2]
-  ring
 
 private theorem parent_sum {q : ℕ} (a : ZMod q) (n : ℕ) :
     (∑ k ∈ range (n + 1),
