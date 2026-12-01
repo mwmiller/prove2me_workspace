@@ -1,0 +1,16 @@
+import Definitions.Def_ArdaRH65K_Data001
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
+-- Proof mirrored from accepted submission 4acf8d8b-0234-41f0-8736-4a6d495e798b (by Johan Mercedes).
+theorem TaoFivePrimes.arda_rh65k_arithmetic_group001 :
+    (RS5.bandOK' RH65K_0008.samples = true ∧ RS5.chgBy RS5.Sample.pos RH65K_0008.samples = 127) ∧
+    (RS5.bandOK' RH65K_0009.samples = true ∧ RS5.chgBy RS5.Sample.pos RH65K_0009.samples = 127) ∧
+    (RS5.bandOK' RH65K_0010.samples = true ∧ RS5.chgBy RS5.Sample.pos RH65K_0010.samples = 127) ∧
+    (RS5.bandOK' RH65K_0011.samples = true ∧ RS5.chgBy RS5.Sample.pos RH65K_0011.samples = 127) ∧
+    (RS5.bandOK' RH65K_0012.samples = true ∧ RS5.chgBy RS5.Sample.pos RH65K_0012.samples = 127) ∧
+    (RS5.bandOK' RH65K_0013.samples = true ∧ RS5.chgBy RS5.Sample.pos RH65K_0013.samples = 127) ∧
+    (RS5.bandOK' RH65K_0014.samples = true ∧ RS5.chgBy RS5.Sample.pos RH65K_0014.samples = 127) ∧
+    (RS5.bandOK' RH65K_0015.samples = true ∧ RS5.chgBy RS5.Sample.pos RH65K_0015.samples = 127) := by
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
+  all_goals decide +kernel

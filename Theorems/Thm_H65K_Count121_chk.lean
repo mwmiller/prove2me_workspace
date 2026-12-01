@@ -1,0 +1,12 @@
+import Definitions.Def_ArdaRH65K_Count121Data
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
+open Arb4 Arb4.Q
+
+-- Proof mirrored from accepted submission 9d529b8f-56cd-45d1-b29d-34cfdc3b4b6b (by Johan Mercedes).
+theorem H65K.Count121.chk :
+    (H11K.validBS (Q.ofNat 121) (Q.ofNat 65000) (Q.frac 65121 2)
+      (Q.frac 4209284657 4) 85250 H65K.Count121.E &&
+      k6sideB H65K.Count121.G0 H65K.Count121.G1 H65K.Count121.E) = true := by
+  decide +kernel
