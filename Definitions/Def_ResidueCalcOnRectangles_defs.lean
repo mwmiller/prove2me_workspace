@@ -18,22 +18,22 @@ open scoped Interval
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f g : ℂ → E} {z w p c A : ℂ}
   {x x₁ x₂ y y₁ y₂ σ : ℝ}
 
-noncomputable def HIntegral (f : ℂ → E) (x₁ x₂ y : ℝ) : E :=
+private noncomputable def HIntegral (f : ℂ → E) (x₁ x₂ y : ℝ) : E :=
     ∫ x in x₁..x₂, f (x + y * I)
 
-noncomputable def VIntegral (f : ℂ → E) (x y₁ y₂ : ℝ) : E :=
+private noncomputable def VIntegral (f : ℂ → E) (x y₁ y₂ : ℝ) : E :=
     I • ∫ y in y₁..y₂, f (x + y * I)
 
 
 /-- A `RectangleIntegral` of a function `f` is one over a rectangle
   determined by `z` and `w` in `ℂ`. -/
-noncomputable def RectangleIntegral (f : ℂ → E) (z w : ℂ) : E :=
+private noncomputable def RectangleIntegral (f : ℂ → E) (z w : ℂ) : E :=
     HIntegral f z.re w.re z.im - HIntegral f z.re w.re w.im +
     VIntegral f w.re z.im w.im - VIntegral f z.re z.im w.im
 
 /-- A `RectangleIntegral'` of a function `f` is one over a rectangle
   determined by `z` and `w` in `ℂ`, divided by `2 * π * I`. -/
-noncomputable abbrev RectangleIntegral' (f : ℂ → E) (z w : ℂ) : E :=
+private noncomputable abbrev RectangleIntegral' (f : ℂ → E) (z w : ℂ) : E :=
     (1 / (2 * π * I)) • RectangleIntegral f z w
 
 

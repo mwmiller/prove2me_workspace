@@ -64,7 +64,7 @@ local notation (name := riemannzeta0) "ζ₀" => riemannZeta0
 -- move near `Real.differentiableAt_rpow_const_of_ne`
 
 
-noncomputable def ζ₀' (N : ℕ) (s : ℂ) : ℂ :=
+private noncomputable def ζ₀' (N : ℕ) (s : ℂ) : ℂ :=
     ∑ n ∈ Finset.range (N + 1), -1 / (n : ℂ) ^ s * Real.log n +
     (-N ^ (1 - s) / (1 - s) ^ 2 + Real.log N * N ^ (1 - s) / (1 - s)) +
     Real.log N * N ^ (-s) / 2 +

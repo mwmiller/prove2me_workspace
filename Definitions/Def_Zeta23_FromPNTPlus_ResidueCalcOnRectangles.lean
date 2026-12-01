@@ -64,7 +64,7 @@ noncomputable abbrev RectangleIntegral' (f : ℂ → E) (z w : ℂ) : E :=
 
 /-- A function is `HolomorphicOn` a set if it is complex
   differentiable on that set. -/
-abbrev HolomorphicOn (f : ℂ → E) (s : Set ℂ) : Prop :=
+private abbrev HolomorphicOn (f : ℂ → E) (s : Set ℂ) : Prop :=
     DifferentiableOn ℂ f s
 
 
@@ -73,7 +73,7 @@ abbrev HolomorphicOn (f : ℂ → E) (s : Set ℂ) : Prop :=
 
 
 
-def RectangleBorderIntegrable (f : ℂ → E) (z w : ℂ) : Prop :=
+private def RectangleBorderIntegrable (f : ℂ → E) (z w : ℂ) : Prop :=
     IntervalIntegrable (fun x => f (x + z.im * I)) volume z.re w.re ∧
     IntervalIntegrable (fun x => f (x + w.im * I)) volume z.re w.re ∧
     IntervalIntegrable (fun y => f (w.re + y * I)) volume z.im w.im ∧

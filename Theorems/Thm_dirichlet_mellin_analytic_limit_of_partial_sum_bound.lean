@@ -13,10 +13,10 @@ open scoped Topology
 
 namespace RHMertens
 
-noncomputable def summatoryReal (f : ℕ → ℂ) (t : ℝ) : ℂ :=
+private noncomputable def summatoryReal (f : ℕ → ℂ) (t : ℝ) : ℂ :=
   ∑ k ∈ Finset.Icc 1 ⌊t⌋₊, f k
 
-noncomputable def mellinExtension (f : ℕ → ℂ) (s : ℂ) : ℂ :=
+private noncomputable def mellinExtension (f : ℕ → ℂ) (s : ℂ) : ℂ :=
   s * mellin (summatoryReal f) (-s)
 
 lemma summatoryReal_eq_zero {f : ℕ → ℂ} {t : ℝ} (ht : t < 1) :
