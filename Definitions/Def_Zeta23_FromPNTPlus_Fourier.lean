@@ -23,7 +23,16 @@ Modified 2026 by Anthropic PBC.
 open FourierTransform Real Complex MeasureTheory Filter Topology BoundedContinuousFunction
   SchwartzMap VectorFourier BigOperators
 
-local instance {E : Type*} : Coe (E → ℝ) (E → ℂ) := ⟨fun f n => f n⟩
+-- The `local instance {E : Type*} : Coe (E → ℝ) (E → ℂ)` that used to sit here
+-- was removed. `local instance` exports the declaration name but not the
+-- instance attribute, so importers could never use the coercion -- a file
+-- importing this module still fails to coerce `E → ℝ` to `E → ℂ` -- while the
+-- name collided with the identical copy in Def_Fourier_defs.lean: importing
+-- both Fourier modules failed with `environment already contains
+-- 'instCoeForallRealForallComplex_definitions'`, which made every module in
+-- both import closures unbuildable. Files that need the coercion declare
+-- their own instance (see the `instCoeForallRealForallComplex_*_solutions_*`
+-- ones).
 
 section lemmas
 
