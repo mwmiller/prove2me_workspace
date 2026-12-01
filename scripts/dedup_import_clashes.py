@@ -166,6 +166,15 @@ def header_start(lines, i, depth):
             # blank / line-comment lines may sit between a prefix and its decl
             h -= 1
             continue
+        if ps.startswith('/--') and ps.endswith('-/') and depth[h - 1] == 0:
+            # single-line docstring: it opens and closes on this line, so
+            # `depth` is 0 here and the multi-line branch above never fires.
+            # Without walking over it, stripping the decl orphans the docstring
+            # and Lean reports `unexpected token '/--'; expected 'lemma'`.
+            # Only `/--` (doc) needs a decl after it; a plain `/- -/` comment
+            # is harmless if left behind, so it is not consumed here.
+            h -= 1
+            continue
         if depth[h - 1] == 0 and re.match(r'@\[', ps):
             # attribute line directly above (multi-line attrs are rare; handle
             # the single-line case and walk through balanced continuations)

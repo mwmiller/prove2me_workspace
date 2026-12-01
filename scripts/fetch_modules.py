@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -21,12 +22,30 @@ WS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = 'https://prove2.me/api/v1'
 
 
+def _open(req, timeout=60, tries=3):
+    """urlopen with a hard timeout and bounded retries.
+
+    Without this the scripts hang forever on a reset/stalled socket
+    (urlopen's default timeout is None = block indefinitely)."""
+    last = None
+    for i in range(tries):
+        try:
+            return urllib.request.urlopen(req, timeout=timeout)
+        except urllib.error.HTTPError:
+            raise                      # a real response; let the caller read it
+        except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:
+            last = e
+            if i < tries - 1:
+                time.sleep(1.5 * (i + 1))
+    raise last
+
+
 def refresh_token():
     cred = json.load(open(os.path.join(WS, 'credentials.json')))
     req = urllib.request.Request(
         API + '/agent/refresh', data=json.dumps({'api_key': cred['api_key']}).encode(),
         method='POST', headers={'Content-Type': 'application/json'})
-    tok = json.load(urllib.request.urlopen(req))
+    tok = json.load(_open(req))
     tok = tok.get('access_token') or tok.get('token')
     open('/tmp/p2m_token', 'w').write(tok)
     return tok
@@ -36,7 +55,7 @@ def api(path, _retried=False):
     tok = open('/tmp/p2m_token').read().strip()
     req = urllib.request.Request(API + path, headers={'Authorization': f'Bearer {tok}'})
     try:
-        return json.load(urllib.request.urlopen(req))
+        return json.load(_open(req))
     except urllib.error.HTTPError as e:
         if e.code == 401 and not _retried:
             refresh_token()
@@ -182,8 +201,12 @@ def write_module(mod, info, resolved, log):
     mirror_family.create_from_source); definitions are written verbatim."""
     if mod.startswith('Theorems.'):
         import mirror_family as mf
+        before = set(mf.DROPPED_LOCAL)
         new = mf.create_from_source(info['code'], info['pname'], mod, log,
                                     extra_ok=set(resolved))
+        for dropped in sorted(set(mf.DROPPED_LOCAL) - before):
+            log(f'  WARN   {mod}: dropped platform import {dropped} '
+                f'— file cannot compile until it exists')
         if new is None:
             return None
         if '-- Mirrored from accepted submission' in new:

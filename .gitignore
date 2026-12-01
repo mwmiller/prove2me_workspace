@@ -13,6 +13,9 @@ lake-manifest.json
 __pycache__/
 *.py[cod]
 
+# Regenerable checker cache (Prop-valued class probes)
+scripts/.prop_classes.json
+
 # OS / editor noise
 .DS_Store
 *.swp
