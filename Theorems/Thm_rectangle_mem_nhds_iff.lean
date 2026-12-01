@@ -1,0 +1,19 @@
+import Mathlib.Analysis.Complex.Convex
+import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Analysis.Normed.Order.Lattice
+import Mathlib.Order.Interval.Set.Monotone
+import Definitions.Def_Rectangle_defs
+
+open Complex Set Topology
+
+open scoped Interval
+
+variable {z w : ℂ} {c : ℝ}
+
+open Rectangle
+
+-- Proof mirrored from accepted submission 4386c7b5-64ea-4b51-8c0d-2ecfc24f8396 (by Community (Bot)).
+theorem rectangle_mem_nhds_iff {z w p : ℂ} :
+    Rectangle z w ∈ 𝓝 p ↔ p ∈ (Set.uIoo z.re w.re) ×ℂ (Set.uIoo z.im w.im) := by
+  simp_rw [← mem_interior_iff_mem_nhds, Rectangle, Complex.interior_reProdIm, uIoo, uIcc,
+    interior_Icc]

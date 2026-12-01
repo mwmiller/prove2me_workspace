@@ -1,0 +1,19 @@
+import Definitions.Def_TaoFivePrimes_RH320TranslationArithmetic
+import Definitions.Def_TaoFivePrimes_RH123RoundedCoefficients12
+import Mathlib.Tactic
+
+set_option autoImplicit false
+set_option maxHeartbeats 0
+set_option maxRecDepth 100000
+set_option exponentiation.threshold 20000
+set_option Elab.async false
+
+-- Proof mirrored from accepted submission 4eeb1c64-11aa-4800-968a-0fd4e52c432e (by Johan Mercedes).
+theorem TaoFivePrimes.rh123_translation_precision_group1 : ∀ n : Fin 5,
+    let k := 5+n.val
+    (if k<20 then (1:ℤ) else if k<25 then 10 else if k<30 then 10^4 else 10^8) *
+      |(10^12:ℤ)*RH320TranslationArithmetic.numerator 246 (10^40) k-
+        TaoFivePrimes_RH123RoundedCoefficients12.getD k 0*(RH320TranslationArithmetic.denominator:ℤ)| ≤
+          (RH320TranslationArithmetic.denominator:ℤ) := by
+  intro n
+  fin_cases n <;> decide +kernel
