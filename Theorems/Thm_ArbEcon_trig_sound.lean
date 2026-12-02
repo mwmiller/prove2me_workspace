@@ -43,10 +43,6 @@ namespace ArbEcon
 
 /-! ## A. floor division / shifts, cast to ℝ -/
 
-/-! The evaluator calls the kernel primitives directly; these `rfl` lemmas translate them back to
-    notation for the proofs. -/
-@[simp] theorem p_add (a b : ℕ) : Nat.add a b = a + b := rfl
-
 
 
 @[simp] theorem p_mod (a b : ℕ) : Nat.mod a b = a % b := rfl

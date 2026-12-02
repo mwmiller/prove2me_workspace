@@ -77,8 +77,6 @@ set_option backward.isDefEq.respectTransparency false
 
 namespace Zeta23
 namespace EF
-
-/-- A compactly supported function on ℝ is supported in some `[−Λ, Λ]`. -/
 end EF
 end Zeta23
 end
@@ -154,20 +152,6 @@ namespace WeilEF
 
 open Complex MeasureTheory
 open scoped ArithmeticFunction
-
-
-
-
-
-
-
-
-
-
-
-
-
-/-- continuity ⇒ integrability on vertical lines under a majorant (used by vertical_line_shift). -/
 end WeilEF
 end Zeta23
 end

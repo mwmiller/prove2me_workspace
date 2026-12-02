@@ -35,7 +35,13 @@ DIRS = ['Theorems', 'Definitions', 'Solutions']
 
 DECL_RE = re.compile(
     r'^(?P<ind>\s*)(?:@\[[^\]]*\]\s*)*'
-    r'(?P<mod>(?:private|protected|nonrec|unsafe|partial|noncomputable|local|scoped)\s+)*'
+    # NB: the * must sit INSIDE the named group. As written before,
+    # `(?P<mod>(?:private|...)\s+)*`, Python keeps only the last repetition of a
+    # repeated capture group, so `private noncomputable def mass` recorded
+    # mod='noncomputable ' and the `private` flag was lost -- dedup then
+    # stripped a private decl that only this file can see, leaving 110
+    # `Unknown identifier` errors behind.
+    r'(?P<mod>(?:(?:private|protected|nonrec|unsafe|partial|noncomputable|local|scoped)\s+)*)'
     r'(?P<kind>theorem|lemma|def|abbrev|instance)\s+(?P<name>(?:_root_\.)?[\w\']+(?:\.[\w\']+)*)')
 BARE_MOD_RE = re.compile(r'^(?:private|protected|nonrec|noncomputable|partial|unsafe)$')
 MOD_LINE_RE = re.compile(r'^(private|protected|nonrec|noncomputable|partial|unsafe)$')
@@ -139,6 +145,14 @@ def header_start(lines, i, depth):
     while h > 0:
         prev = lines[h - 1]
         ps = prev.strip()
+        if DECL_RE.match(prev):
+            # The line above starts its OWN declaration. It cannot be part of
+            # i's header: `@[simp] theorem p_add ...` looks like an attribute
+            # line (it starts with `@[`), and without this guard the walk
+            # crossed into the neighbour, so `p_add` was assigned a range
+            # ending before it began -- an empty range that stripped nothing
+            # while still being reported as a successful strip.
+            break
         if depth[h - 1] > 0:
             # prev line ends inside/at a block comment: find matching opener
             if not ps.endswith('-/'):

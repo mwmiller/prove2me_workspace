@@ -55,7 +55,6 @@ namespace RSInt
 theorem lineUp_const_mul (k : ℂ) (F : ℂ → ℂ) (c : ℝ) :
     lineUp c (fun x => k * F x) = k * lineUp c F := by
   unfold lineUp; rw [← integral_const_mul]; congr 1; ext v; ring
-/-- A point of the slope-(+1) line through a non-integer `c` is never an integer. -/
 end RSInt
 
 end
