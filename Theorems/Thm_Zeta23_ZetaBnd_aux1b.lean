@@ -33,6 +33,9 @@ import Definitions.Def_Zeta23_FromPNTPlus_ResidueCalcOnRectangles
 import Definitions.Def_Zeta23_FromPNTPlus_Sobolev
 import Definitions.Def_Zeta23_FromPNTPlus_ZetaBounds
 import Definitions.Def_ZetaBounds_defs
+import Theorems.Thm_ZetaSum_aux1_3
+import Theorems.Thm_ZetaSum_aux2a
+import Theorems.Thm_integrableOn_of_Zeta0_fun
 
 -- from Zeta23.FromPNTPlus.ZetaBounds
 /-
@@ -121,9 +124,6 @@ lemma ZetaSum_aux1_2 {a b : ℝ} {c : ℝ} (apos : 0 < a) (a_lt_b : a < b)
   have : 0 ≤ x := (ZetaSum_aux1_1 apos a_lt_b hx).le
   simp [div_rpow_eq_rpow_neg _ _ _ this, sub_eq_add_neg, add_comm]
 
-lemma ZetaSum_aux1_3 (x : ℝ) : ‖(⌊x⌋ + 1/2 - x)‖ ≤ 1/2 :=
-  abs_le.mpr ⟨(by linarith [Int.lt_floor_add_one x]), (by linarith [Int.floor_le x])⟩
-
 lemma ZetaSum_aux1_4' (x : ℝ) (hx : 0 < x) (s : ℂ) :
       ‖(⌊x⌋ + 1 / 2 - (x : ℝ)) / (x : ℂ) ^ (s + 1)‖ =
       ‖⌊x⌋ + 1 / 2 - x‖ / x ^ ((s + 1).re) := by
@@ -189,149 +189,6 @@ lemma ZetaBnd_aux1a {a b : ℝ} (apos : 0 < a) (a_lt_b : a < b) {s : ℂ} (σpos
     _ = (a ^ (-s.re) - b ^ (-s.re)) / s.re := ?_
   refine ZetaSum_aux1_2 (c := s.re) apos a_lt_b ⟨ne_of_gt σpos, ?_⟩
   exact fun h ↦ (lt_self_iff_false 0).mp <| ZetaSum_aux1_1 apos a_lt_b h
-
-
-
-
-
-
-
-lemma ZetaSum_aux2a : ∃ C, ∀ (x : ℝ), ‖⌊x⌋ + 1 / 2 - x‖ ≤ C := by
-  use 1 / 2; exact ZetaSum_aux1_3
-
-
-lemma integrableOn_of_Zeta0_fun {N : ℕ} (N_pos : 0 < N) {s : ℂ} (s_re_gt : 0 < s.re) :
-    MeasureTheory.IntegrableOn (fun (x : ℝ) ↦ (⌊x⌋ + 1 / 2 - x) * (x : ℂ) ^ (-(s + 1))) (Ioi N)
-    MeasureTheory.volume := by
-  obtain ⟨c, hc⟩ := ZetaSum_aux2a
-  apply MeasureTheory.Integrable.bdd_mul (c := c) ?_ ?_
-  · apply MeasureTheory.ae_of_all
-    convert hc; simp only [← Complex.norm_real]; simp
-  · apply integrableOn_Ioi_cpow_iff (by positivity) |>.mpr (by simp [s_re_gt])
-  · refine Measurable.add ?_ measurable_const |>.sub (by fun_prop) |>.aestronglyMeasurable
-    exact Measurable.comp (by exact fun _ _ ↦ trivial) Int.measurable_floor
-
-
-
-
-
-
-
-
-
-
-
-
-
-
--- MOVE TO MATHLIB near `differentiableAt_riemannZeta`
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
--- **Another AlphaProof collaboration (thanks to Thomas Hubert!)**
-
-
--- **End collaboration 6/20/25**
-
-
-
-/-% ** Bad delimiters on purpose **
-Annoying: we have reciprocals of $log |t|$ in the bounds, and we've assumed that $|t|>3$; but we
-want to make things uniform in $t$. Let's change to things like $log (|t|+3)$ instead of $log |t|$.
-\begin{lemma}[LogLeLog]\label{LogLeLog}\lean{LogLeLog}\leanok
-There is a constant $C>0$ so that for all $t>3$,
-$$
-1/\log t \le C / \log (t + 3).
-$$
-\end{lemma}
-%-/
-/-%
-\begin{proof}
-Write
-$$
-\log (t + 3) = \log t + \log (1 + 3/t) = \log t + O(1/t).
-$$
-Then we can bound $1/\log t$ by $C / \log (t + 3)$ for some constant $C>0$.
-\end{proof}
-%-/
-
-
--- **Begin collaboration with the Alpha Proof team! 5/29/25**
-
-
-
--- **End collaboration**
-
-
-
-
-
 open ArithmeticFunction (vonMangoldt)
 local notation (name := zb_Lambda) "Λ" => vonMangoldt
 --TODO generalize to any LSeries with nonnegative coefficients

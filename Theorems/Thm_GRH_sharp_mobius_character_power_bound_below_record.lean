@@ -87,33 +87,6 @@ private theorem truncate_sum (N u : ℕ) (hu : u ≤ N) (F : ℕ → ℝ) :
       refine sum_congr rfl fun k hk => ?_
       simp [short, (mem_Ioc.mp hk).2, mu]
 
-private theorem parent_sum {q : ℕ} (a : ZMod q) (n : ℕ) :
-    (∑ k ∈ range (n + 1),
-      if (k : ZMod q) = a then (ArithmeticFunction.moebius k : ℝ) else 0) = partialSum a n := by
-  classical
-  have hr : range (n + 1) = insert 0 (Ioc 0 n) := by
-    ext k
-    simp only [mem_range, mem_insert, mem_Ioc]
-    omega
-  rw [hr, sum_insert (by simp)]
-  have hz : (ArithmeticFunction.moebius 0 : ℝ) = 0 := by simp
-  simp only [hz, ite_self, zero_add]
-  refine sum_congr rfl fun k _ => ?_
-  simp only [residueWeight, mu, ArithmeticFunction.intCoe_apply]
-  split_ifs <;> simp_all
-
-private theorem partialSum_abs_le {q : ℕ} (a : ZMod q) (u : ℕ) :
-    |partialSum a u| ≤ (u : ℝ) := by
-  unfold partialSum
-  calc
-    _ ≤ ∑ k ∈ Ioc 0 u, |mu k * residueWeight a k| := abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _k ∈ Ioc 0 u, (1 : ℝ) := by
-      refine sum_le_sum fun k _ => ?_
-      have hmu : |(ArithmeticFunction.moebius k : ℝ)| ≤ 1 := by
-        exact_mod_cast (ArithmeticFunction.abs_moebius_le_one (n := k))
-      by_cases h : (k : ZMod q) = a <;> simp [residueWeight, h, mu, hmu]
-    _ = _ := by simp
-
 theorem short_bound {q : ℕ} (a : ZMod q) (n : ℕ) (σ : ℝ)
     (hhalf : (1 / 2 : ℝ) ≤ σ) : |partialSum a n.sqrt| ≤ ((n : ℝ) + 1) ^ σ := by
   calc

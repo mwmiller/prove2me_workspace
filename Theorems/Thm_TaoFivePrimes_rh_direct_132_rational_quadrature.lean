@@ -65,7 +65,7 @@ noncomputable def addLists : List ℕ → List ℕ → List ℕ
   | xs, [] => xs
   | x::xs, y::ys => (x+y)::addLists xs ys
 
-noncomputable def convolution : List ℕ → List ℕ → List ℕ
+private noncomputable def convolution : List ℕ → List ℕ → List ℕ
   | [], _ => []
   | x::xs, ys => addLists (ys.map (x*·)) (0::convolution xs ys)
 end CertifiedPackedConvolution
@@ -81,7 +81,7 @@ open scoped BigOperators
 namespace CertifiedMomentConvolution
 open _root_.CertifiedMomentConvolution
 /-- The common base correlation is independent of the moment order. -/
-noncomputable def correlation {R : Type*} [Semiring R] (N : ℕ) (h w : ℕ → R) (m : ℕ) : R :=
+private noncomputable def correlation {R : Type*} [Semiring R] (N : ℕ) (h w : ℕ → R) (m : ℕ) : R :=
   ∑ l ∈ range (N-m), h l * w (m+l)
 
 end CertifiedMomentConvolution
@@ -95,13 +95,13 @@ open Complex MeasureTheory Finset Metric Set
 namespace CertifiedTaylorQuadrature
 open _root_.CertifiedTaylorQuadrature
 
-noncomputable def coefficient (f : ℂ → ℂ) (c : ℂ) (n : ℕ) : ℂ :=
+private noncomputable def coefficient (f : ℂ → ℂ) (c : ℂ) (n : ℕ) : ℂ :=
   iteratedDeriv n f c / (n.factorial:ℂ)
 
 noncomputable def polynomial (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (x : ℝ) : ℂ :=
   ∑ n ∈ range N, coefficient f c n * (x:ℂ)^n
 
-noncomputable def panel (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) : ℂ :=
+private noncomputable def panel (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) : ℂ :=
   ∑ n ∈ range N, coefficient f c n *
     (((h:ℂ)^(n+1)-(-h:ℂ)^(n+1))/(n+1))
 end CertifiedTaylorQuadrature

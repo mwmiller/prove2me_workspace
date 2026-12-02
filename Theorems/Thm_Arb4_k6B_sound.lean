@@ -129,13 +129,13 @@ namespace Q
 
 
 
-theorem val_npow (a : Q) : ∀ k, (npow a k).val = a.val ^ k
+private theorem val_npow (a : Q) : ∀ k, (npow a k).val = a.val ^ k
   | 0 => by simp [npow, val]
   | k + 1 => by rw [npow, val_mul, val_npow a k, pow_succ]
 
 
 
-theorem val_sumQ (f : ℕ → Q) : ∀ k, (sumQ f k).val = ∑ i ∈ Finset.range k, (f i).val
+private theorem val_sumQ (f : ℕ → Q) : ∀ k, (sumQ f k).val = ∑ i ∈ Finset.range k, (f i).val
   | 0 => by simp [sumQ, val]
   | k + 1 => by rw [sumQ, val_add, val_sumQ f k, Finset.sum_range_succ]
 
