@@ -74,7 +74,7 @@ theorem cast_den_mul (a b : Q) :
 
 
 
-theorem val_sub (a b : Q) : (sub a b).val = a.val - b.val := by
+private theorem val_sub (a b : Q) : (sub a b).val = a.val - b.val := by
   have h1 := den_ne a
   have h2 := den_ne b
   simp only [val, sub]
