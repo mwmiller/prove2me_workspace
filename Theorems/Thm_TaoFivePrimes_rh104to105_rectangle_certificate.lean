@@ -1,6 +1,7 @@
 import Mathlib
 import Definitions.Def_TaoFivePrimes_RHLocalRoundedPolynomial
 import Definitions.Def_TaoFivePrimes_RH104To105RoundedCoefficients
+import Theorems.Thm_TaoFivePrimes_rh104to105_xi_approximation
 
 set_option autoImplicit false
 set_option maxHeartbeats 0
@@ -1065,31 +1066,6 @@ open scoped unitInterval
 set_option autoImplicit false
 
 namespace TaoZetaNumerics
-
-lemma bernstein_lower_bound (n : ℕ) (c : Fin (n + 1) → ℝ) (L : ℝ)
-    (hc : ∀ i, L ≤  c i) (x : I) :
-    L ≤  ∑ i : Fin (n + 1), c i * bernstein n i x := by
-  calc
-    L = ∑ i : Fin (n + 1), L * bernstein n i x := by
-      rw [← Finset.mul_sum, bernstein.probability, mul_one]
-    _ ≤  ∑ i : Fin (n + 1), c i * bernstein n i x := by
-      exact sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (hc i) bernstein_nonneg
-
-lemma bernstein_lower_bound_two (m n : ℕ) (c : Fin (m + 1) → Fin (n + 1) → ℝ)
-    (L : ℝ) (hc : ∀ i j, L ≤  c i j) (x y : I) :
-    L ≤  ∑ i : Fin (m + 1), ∑ j : Fin (n + 1),
-      c i j * bernstein m i x * bernstein n j y := by
-  have h := bernstein_lower_bound m
-    (fun i => ∑ j : Fin (n + 1), c i j * bernstein n j y) L
-    (fun i => bernstein_lower_bound n (c i) L (hc i) y) x
-  convert h using 1
-  apply sum_congr rfl
-  intro i _
-  rw [Finset.sum_mul]
-  apply sum_congr rfl
-  intro j _
-  ring
-
 end TaoZetaNumerics
 
 end Height100Module97
@@ -1106,71 +1082,11 @@ namespace TaoZetaNumerics
 private noncomputable def bernsteinValue (n i : ℕ) (x : ℝ) : ℝ :=
   (n.choose i : ℝ) * x ^ i * (1 - x) ^ (n - i)
 
-lemma monomial_bernstein (n j : ℕ) (hj : j ≤  n) (x : ℝ) :
-    x ^ j = ∑ i ∈ range (n + 1),
-      ((i.choose j : ℝ) / n.choose j) * bernsteinValue n i x := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hj
-  have hnz : ((j + m).choose j : ℝ) ≠ 0 := by
-    exact_mod_cast Nat.choose_ne_zero (Nat.le_add_right j m)
-  have hsum0 : (∑ i ∈ range j,
-      ((i.choose j : ℝ) / (j + m).choose j) * bernsteinValue (j + m) i x) = 0 := by
-    apply sum_eq_zero
-    intro i hi
-    simp [Nat.choose_eq_zero_of_lt (mem_range.mp hi)]
-  have hshift : j + m + 1 = j + (m + 1) := by omega
-  rw [hshift, Finset.sum_range_add, hsum0, zero_add]
-  have hterm (i : ℕ) :
-      (((j + i).choose j : ℝ) / (j + m).choose j) * bernsteinValue (j + m) (j + i) x =
-        (m.choose i : ℝ) * x ^ (j + i) * (1 - x) ^ (m - i) := by
-    have hc : ((j + m).choose (j + i) : ℝ) * ((j + i).choose j : ℝ) =
-        ((j + m).choose j : ℝ) * (m.choose i : ℝ) := by
-      exact_mod_cast (by simpa only [Nat.add_sub_cancel_left] using
-        (Nat.choose_mul (n := j + m) (Nat.le_add_right j i)))
-    have hcoef : (((j + i).choose j : ℝ) / (j + m).choose j) *
-        ((j + m).choose (j + i) : ℝ) = (m.choose i : ℝ) := by
-      field_simp
-      nlinarith [hc]
-    unfold bernsteinValue
-    have hsub : j + m - (j + i) = m - i := by omega
-    rw [hsub, ← mul_assoc, ← mul_assoc, hcoef]
-  simp_rw [hterm]
-  calc
-    x ^ j = x ^ j * (x + (1 - x)) ^ m := by simp
-    _ = ∑ i ∈ range (m + 1), (m.choose i : ℝ) * x ^ (j + i) * (1 - x) ^ (m - i) := by
-      rw [add_pow, Finset.mul_sum]
-      apply sum_congr rfl
-      intro i _
-      rw [pow_add]
-      ring
-
 private noncomputable def chooseFast (n k : ℕ) : ℕ :=
   if k ≤  n then n.factorial / (k.factorial * (n - k).factorial) else 0
 
-lemma chooseFast_eq (n k : ℕ) : chooseFast n k = n.choose k := by
-  by_cases h : k ≤  n
-  · simp only [chooseFast, if_pos h, Nat.choose_eq_factorial_div_factorial h]
-  · simp only [chooseFast, if_neg h, Nat.choose_eq_zero_of_lt (lt_of_not_ge h)]
-
 private noncomputable def bernsteinTransform (n : ℕ) (a : Fin (n + 1) → ℚ) (i : Fin (n + 1)) : ℚ :=
   ∑ j : Fin (n + 1), a j * (chooseFast i j : ℚ) / chooseFast n j
-
-lemma bernsteinTransform_sound (n : ℕ) (a : Fin (n + 1) → ℚ) (x : I) :
-    (∑ j : Fin (n + 1), (a j : ℝ) * (x : ℝ) ^ (j : ℕ)) =
-      ∑ i : Fin (n + 1), (bernsteinTransform n a i : ℝ) * bernstein n i x := by
-  have hm (j : Fin (n + 1)) : (x : ℝ) ^ (j : ℕ) =
-      ∑ i : Fin (n + 1), ((i.val.choose j : ℝ) / n.choose j) * bernstein n i x := by
-    simpa only [Finset.sum_range, bernstein_apply, bernsteinValue] using
-      monomial_bernstein n j (Nat.le_of_lt_succ j.isLt) x
-  simp_rw [hm, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  apply sum_congr rfl
-  intro i _
-  simp only [bernsteinTransform, Rat.cast_sum, Rat.cast_div, Rat.cast_mul, Rat.cast_natCast,
-    chooseFast_eq, Finset.sum_mul]
-  apply sum_congr rfl
-  intro j _
-  ring
-
 end TaoZetaNumerics
 
 end Height100Module98
@@ -1184,52 +1100,6 @@ open scoped unitInterval
 private noncomputable def bivariatePowerValue (m n : ℕ)
     (a : Fin (m+1) → Fin (n+1) → ℚ) (x y : ℝ) : ℝ :=
   ∑ i : Fin (m+1), ∑ j : Fin (n+1), (a i j:ℝ)*x^(i:ℕ)*y^(j:ℕ)
-
-lemma bivariate_bernstein_identity (m n : ℕ)
-    (a row result : Fin (m+1) → Fin (n+1) → ℚ)
-    (hr : ∀ i, row i=bernsteinTransform n (a i))
-    (hc : ∀ j, (fun i => result i j)=bernsteinTransform m (fun i => row i j))
-    (x y : I) :
-    bivariatePowerValue m n a x y=
-      ∑ i : Fin (m+1), ∑ j : Fin (n+1),
-        (result i j:ℝ)*bernstein m i x*bernstein n j y := by
-  have hrow (i : Fin (m+1)) := bernsteinTransform_sound n (a i) y
-  simp only [←hr] at hrow
-  have hcol (j : Fin (n+1)) := bernsteinTransform_sound m (fun i => row i j) x
-  simp only [←hc] at hcol
-  unfold bivariatePowerValue
-  calc
-    _ = ∑ i : Fin (m+1), (x:ℝ)^(i:ℕ)*
-        (∑ j : Fin (n+1), (a i j:ℝ)*(y:ℝ)^(j:ℕ)) := by
-      apply sum_congr rfl
-      intro i _
-      rw [mul_sum]
-      apply sum_congr rfl
-      intro j _
-      ring
-    _ = ∑ j : Fin (n+1),
-        (∑ i : Fin (m+1), (row i j:ℝ)*(x:ℝ)^(i:ℕ))*bernstein n j y := by
-      simp_rw [hrow,mul_sum]
-      rw [sum_comm]
-      apply sum_congr rfl
-      intro j _
-      rw [sum_mul]
-      apply sum_congr rfl
-      intro i _
-      ring
-    _ = _ := by
-      simp_rw [hcol,sum_mul]
-      rw [sum_comm]
-
-lemma bivariate_bernstein_lower (m n : ℕ)
-    (a row result : Fin (m+1) → Fin (n+1) → ℚ)
-    (hr : ∀ i, row i=bernsteinTransform n (a i))
-    (hc : ∀ j, (fun i => result i j)=bernsteinTransform m (fun i => row i j))
-    (L : ℝ) (hL : ∀ i j, L≤ (result i j:ℝ)) (x y : I) :
-    L≤ bivariatePowerValue m n a x y := by
-  rw [bivariate_bernstein_identity m n a row result hr hc x y]
-  exact bernstein_lower_bound_two m n (fun i j => (result i j:ℝ)) L hL x y
-
 end CertifiedLocalPolynomial
 
 end Height100Module99

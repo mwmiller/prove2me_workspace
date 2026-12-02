@@ -128,7 +128,21 @@ def signature(text):
 def sig_norm(sig):
     """Normalize declaration keywords that don't affect the statement."""
     sig = re.sub(r'\blemma\b', 'theorem', sig)
-    sig = re.sub(r'^(?:@\[[^\]]*\]\s*)*(?:(?:protected|nonrec|noncomputable|local|scoped)\s+)+', '', sig)
+    # `open DifferentiableAt in theorem DifferentiableAt.comp_ofReal ...` is the
+    # same declaration as the copy spelled without the command prefix: the
+    # `open` only feeds name resolution inside the (identical) statement/proof.
+    # Without this, 6 of Zeta0EqZeta's duplicates looked like statement
+    # mismatches and were never stripped.
+    sig = re.sub(r'^(?:@\[[^\]]*\]\s*)*'
+                 r'(?:open\s+(?:scoped\s+)?[^\n]*?\s+in\s+)+', '', sig)
+    # `private`/`protected`/... are modifiers, not part of the proposition:
+    # `private noncomputable def coefficient ... := ...` and its public twin
+    # state the same thing, yet without `private` in this list the two compared
+    # unequal and 19 mirror pairs were reported as CONFLICT (never stripped),
+    # leaving the `environment already contains` import failures in place.
+    sig = re.sub(r'^(?:@\[[^\]]*\]\s*)*'
+                 r'(?:(?:private|protected|nonrec|unsafe|partial|noncomputable|local|scoped)\s+)+',
+                 '', sig)
     return sig
 
 
