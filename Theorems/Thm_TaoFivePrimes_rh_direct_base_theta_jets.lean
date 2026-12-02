@@ -266,13 +266,13 @@ open Complex MeasureTheory Finset Metric Set
 namespace CertifiedTaylorQuadrature
 open _root_.CertifiedTaylorQuadrature
 
-private noncomputable def coefficient (f : ℂ → ℂ) (c : ℂ) (n : ℕ) : ℂ :=
+noncomputable def coefficient (f : ℂ → ℂ) (c : ℂ) (n : ℕ) : ℂ :=
   iteratedDeriv n f c / (n.factorial:ℂ)
 
 private noncomputable def polynomial (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (x : ℝ) : ℂ :=
   ∑ n ∈ range N, coefficient f c n * (x:ℂ)^n
 
-private noncomputable def panel (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) : ℂ :=
+noncomputable def panel (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) : ℂ :=
   ∑ n ∈ range N, coefficient f c n *
     (((h:ℂ)^(n+1)-(-h:ℂ)^(n+1))/(n+1))
 
