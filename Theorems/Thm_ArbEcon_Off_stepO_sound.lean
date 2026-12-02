@@ -45,7 +45,7 @@ open Real Finset
 namespace ArbEcon
 
 /-! ## A. floor division / shifts, cast to ℝ -/
-/-- `⌊a / 2^d⌋ ≤ a / 2^d < ⌊a / 2^d⌋ + 1` over ℝ. -/
+@[simp] theorem p_div (a b : ℕ) : Nat.div a b = a / b := rfl
 
 
 
@@ -127,12 +127,6 @@ theorem logFix_spec (one m : ℕ) :
 
 
 /-! ## G. cos / sin of theta: reduction, Taylor core, rotation -/
-
-
-
-
-
-private theorem sgn_not (b : Bool) : sgn (!b) = -sgn b := by cases b <;> simp [sgn]
 
 
 

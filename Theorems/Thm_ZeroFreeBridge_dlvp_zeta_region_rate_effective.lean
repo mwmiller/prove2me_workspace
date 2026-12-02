@@ -28,12 +28,6 @@ import Theorems.Thm_ZeroFreeBridge_zeta_zero_count_strip
 open Complex
 
 namespace ZeroFreeBridge
-
-
-
-
-
-/-- The constant is positive: `0 < 2 - π²/6`  (since `π < 3.15 ⟹ π² < 9.93 < 12`). -/
 end ZeroFreeBridge
 
 

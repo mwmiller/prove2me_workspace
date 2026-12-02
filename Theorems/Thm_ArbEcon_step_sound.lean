@@ -44,7 +44,8 @@ open Real Finset
 namespace ArbEcon
 
 /-! ## A. floor division / shifts, cast to ℝ -/
-/-- `⌊a / 2^d⌋ ≤ a / 2^d < ⌊a / 2^d⌋ + 1` over ℝ. -/
+
+@[simp] theorem p_div (a b : ℕ) : Nat.div a b = a / b := rfl
 
 
 
