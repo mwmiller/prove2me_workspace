@@ -229,9 +229,8 @@ section Height100Module22
 open Complex Finset Metric Filter
 namespace CertifiedComplexTaylor
 open CertifiedTaylorQuadrature
-private 
 private noncomputable def polynomial (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (z : ℂ) : ℂ :=
-  private ∑ n ∈ range N, coefficient f c n*(z-c)^n
+  ∑ n ∈ range N, coefficient f c n*(z-c)^n
 private noncomputable def remainder (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (z : ℂ) : ℂ :=
   f z-polynomial f c N z
 
@@ -296,7 +295,6 @@ set_option autoImplicit false
 
 namespace TaoZetaWide
 open ZetaSix
-private 
 private noncomputable def maj (t : ℝ) : ℝ :=
   if t ≤  1 then 21 / 10 * (t ^ (-14 : ℝ) * rexp (-π / t))
   else 21 / 10 * (t ^ (12 : ℝ) * rexp (-π * t))
@@ -485,9 +483,8 @@ section Height100Module24
 
 open Complex Metric TaoZetaCertificate
 namespace CertifiedLocalXi
-private 
 private noncomputable def xi (s : ℂ) : ℂ :=
-  private 1/2+s*(s-1)/2*completedRiemannZeta₀ s
+  1/2+s*(s-1)/2*completedRiemannZeta₀ s
 private noncomputable def center (T : ℝ) : ℂ := 1/2+(T:ℂ)*I
 
 lemma xi_entire : Differentiable ℂ xi := by
@@ -508,7 +505,6 @@ section Height100Module29
 
 open Complex Finset
 namespace CertifiedLocalXi
-private 
 private noncomputable def rotatedVariable (T : ℝ) (z : ℂ) : ℂ := -I*(z-center T)
 private noncomputable def rotatedPolynomial (b : ℕ → ℝ) (T : ℝ) (z : ℂ) : ℂ :=
   ∑ n ∈ range 60, (b n : ℂ)*rotatedVariable T z^n
@@ -530,7 +526,6 @@ lemma scaled_taylor_rotated (S T : ℝ) (z : ℂ) :
     simp [rotatedVariable,← mul_assoc]
   rw [mul_assoc,← mul_pow,he]
   ring
-private 
 private lemma rounded_polynomial_error (S T : ℝ) (b : ℕ → ℝ)
     (hb : ∀ n<60,
       ‖(S:ℂ)*CertifiedTaylorQuadrature.coefficient xi (center T) n*I^n-(b n:ℂ)‖

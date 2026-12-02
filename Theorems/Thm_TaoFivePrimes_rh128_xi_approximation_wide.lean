@@ -34,7 +34,7 @@ set_option maxRecDepth 100000
 set_option exponentiation.threshold 20000
 set_option Elab.async false
 set_option linter.unusedSimpArgs false
-private set_option linter.ambiguousOpen false
+set_option linter.ambiguousOpen false
 private noncomputable def RH128RoundingBound (n : ℕ) : ℝ :=
   if n < 22 then 1/10^14 else if n < 25 then 2/10^15
   else if n < 30 then 1/10^18 else 1/10^24
@@ -42,7 +42,6 @@ private noncomputable def RH128RoundingBound (n : ℕ) : ℝ :=
 lemma RH128RoundingBound_nonneg (n : ℕ) : 0 ≤ RH128RoundingBound n := by
   unfold RH128RoundingBound
   split_ifs <;> norm_num
-private 
 private noncomputable def RH128RoundingBound60 (n : ℕ) : ℝ :=
   if n < 40 then RH128RoundingBound n else 1/10^32
 
@@ -80,7 +79,6 @@ section Height100Module2
 open Complex MeasureTheory Finset Metric Set
 
 namespace CertifiedTaylorQuadrature
-private 
 private noncomputable def coefficient (f : ℂ → ℂ) (c : ℂ) (n : ℕ) : ℂ :=
   iteratedDeriv n f c / (n.factorial:ℂ)
 
@@ -179,7 +177,7 @@ open scoped Real
 
 namespace ZetaSix
 
-private /-- The Jacobi-theta functional-equation pair underlying Mathlib's completed zeta function. -/
+/-- The Jacobi-theta functional-equation pair underlying Mathlib's completed zeta function. -/
 private noncomputable def P : WeakFEPair ℂ := hurwitzEvenFEPair 0
 
 lemma evenKernel_zero_eq_F_int {t : ℝ} (ht : 0 < t) :
@@ -407,7 +405,6 @@ set_option maxRecDepth 10000
 
 namespace TaoZetaWide272
 open ZetaSix
-private 
 private noncomputable def maj (t : ℝ) : ℝ :=
   if t ≤  1 then 21 / 10 * (t ^ (-138 : ℝ) * rexp (-π / t))
   else 21 / 10 * (t ^ (136 : ℝ) * rexp (-π * t))
@@ -612,7 +609,6 @@ lemma norm_iteratedDeriv_completedZeta (n : ℕ) :
     rw [mem_sphere_iff_norm.mp hz] at h
     simpa using h
   apply TaoZetaWide272.norm_completedRiemannZeta₀_le <;> linarith [(abs_le.mp habs).1, (abs_le.mp habs).2]
-private 
 private noncomputable def taylorTerm (z : ℂ) (n : ℕ) : ℂ :=
   (n.factorial : ℂ)⁻¹ • (z - 1 / 2) ^ n •
     iteratedDeriv n completedRiemannZeta₀ (1 / 2)
@@ -679,7 +675,6 @@ open scoped Topology
 set_option autoImplicit false
 
 namespace TaoZetaCertificate
-private 
 private noncomputable def logKernel : ℕ → ℝ → ℂ
   | 0 => ZetaSix.P.f_modif
   | n + 1 => fun t => Real.log t • logKernel n t
@@ -767,10 +762,8 @@ open Complex MeasureTheory Set HurwitzZeta
 set_option autoImplicit false
 
 namespace TaoZetaCertificate
-private 
 private noncomputable def momentIntegrand (n : ℕ) (t : ℝ) : ℂ :=
   (t : ℂ) ^ ((1 / 4 : ℂ) - 1) • logKernel (2 * n) t
-private 
 private noncomputable def outerIntegrand (n : ℕ) (t : ℝ) : ℂ :=
   ((t ^ (-3 / 4 : ℝ) * Real.log t ^ (2 * n) * (evenKernel 0 t - 1) : ℝ) : ℂ)
 
@@ -899,9 +892,8 @@ section Height100Module22
 open Complex Finset Metric Filter
 namespace CertifiedComplexTaylor
 open CertifiedTaylorQuadrature
-private 
 private noncomputable def polynomial (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (z : ℂ) : ℂ :=
-  private ∑ n ∈ range N, coefficient f c n*(z-c)^n
+  ∑ n ∈ range N, coefficient f c n*(z-c)^n
 private noncomputable def remainder (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (z : ℂ) : ℂ :=
   f z-polynomial f c N z
 
@@ -966,7 +958,6 @@ set_option autoImplicit false
 
 namespace TaoZetaWide
 open ZetaSix
-private 
 private noncomputable def maj (t : ℝ) : ℝ :=
   if t ≤  1 then 21 / 10 * (t ^ (-14 : ℝ) * rexp (-π / t))
   else 21 / 10 * (t ^ (12 : ℝ) * rexp (-π * t))
@@ -1154,9 +1145,8 @@ section Height100Module24
 
 open Complex Metric TaoZetaCertificate
 namespace CertifiedLocalXi
-private 
 private noncomputable def xi (s : ℂ) : ℂ :=
-  private 1/2+s*(s-1)/2*completedRiemannZeta₀ s
+  1/2+s*(s-1)/2*completedRiemannZeta₀ s
 private noncomputable def center (T : ℝ) : ℂ := 1/2+(T:ℂ)*I
 
 lemma xi_entire : Differentiable ℂ xi := by
@@ -1174,10 +1164,9 @@ open Complex MeasureTheory Set Finset
 namespace CertifiedGlobalMoments
 open _root_.CertifiedGlobalMoments
 open CertifiedZetaQuadrature TaoZetaCertificate
-private 
 private noncomputable def scaledVariable (z : ℂ) : ℂ := (z-1/2)/128
 private noncomputable def polynomial (b : ℕ → ℝ) (z : ℂ) : ℂ :=
-  private ∑ j ∈ range 336, (b j:ℂ)*(scaledVariable z)^(2*j)
+  ∑ j ∈ range 336, (b j:ℂ)*(scaledVariable z)^(2*j)
 private noncomputable def xiPolynomial (b : ℕ → ℝ) (z : ℂ) : ℂ :=
   1/2+z*(z-1)/2*polynomial b z
 
@@ -1354,7 +1343,6 @@ section Height100Module29
 
 open Complex Finset
 namespace CertifiedLocalXi
-private 
 private noncomputable def rotatedVariable (T : ℝ) (z : ℂ) : ℂ := -I*(z-center T)
 private noncomputable def rotatedPolynomial (b : ℕ → ℝ) (T : ℝ) (z : ℂ) : ℂ :=
   ∑ n ∈ range 60, (b n : ℂ)*rotatedVariable T z^n
@@ -1376,7 +1364,6 @@ lemma scaled_taylor_rotated (S T : ℝ) (z : ℂ) :
     simp [rotatedVariable,← mul_assoc]
   rw [mul_assoc,← mul_pow,he]
   ring
-private 
 private lemma rounded_polynomial_error (S T : ℝ) (b : ℕ → ℝ)
     (hb : ∀ n<60,
       ‖(S:ℂ)*CertifiedTaylorQuadrature.coefficient xi (center T) n*I^n-(b n:ℂ)‖
@@ -1467,10 +1454,8 @@ section Height100Module32
 open Complex Finset
 namespace CertifiedPolynomialTranslation
 open CertifiedTaylorQuadrature CertifiedGlobalMoments
-private 
 private noncomputable def criticalMomentCoefficient (b : ℕ → ℝ) (j : ℕ) : ℝ :=
   b j*(-1)^j/(128:ℝ)^(2*j)
-private 
 private noncomputable def criticalXiPolynomial (b : ℕ → ℝ) (z : ℂ) : ℂ :=
   1/2-∑ j ∈ range 336, (criticalMomentCoefficient b j:ℂ)*(z^(2*j+2)/2+z^(2*j)/8)
 
@@ -1502,7 +1487,6 @@ lemma coefficient_const (a c : ℂ) (n : ℕ) :
   unfold coefficient
   rw [iteratedDeriv_const]
   by_cases hn : n=0 <;> simp [hn]
-private 
 private noncomputable def localGlobalCoefficient (b : ℕ → ℝ) (T : ℝ) (n : ℕ) : ℝ :=
   (if n=0 then 1/2 else 0)-∑ j ∈ range 336, criticalMomentCoefficient b j*
     ((Nat.choose (2*j+2) n:ℝ)*T^(2*j+2-n)/2+(Nat.choose (2*j) n:ℝ)*T^(2*j-n)/8)
@@ -2307,7 +2291,6 @@ set_option autoImplicit false
 set_option maxHeartbeats 0
 
 namespace TaoZetaNumerics
-private 
 private noncomputable def bernsteinValue (n i : ℕ) (x : ℝ) : ℝ :=
   (n.choose i : ℝ) * x ^ i * (1 - x) ^ (n - i)
 
@@ -2347,7 +2330,6 @@ lemma monomial_bernstein (n j : ℕ) (hj : j ≤  n) (x : ℝ) :
       intro i _
       rw [pow_add]
       ring
-private 
 private noncomputable def chooseFast (n k : ℕ) : ℕ :=
   if k ≤  n then n.factorial / (k.factorial * (n - k).factorial) else 0
 
@@ -2355,7 +2337,6 @@ lemma chooseFast_eq (n k : ℕ) : chooseFast n k = n.choose k := by
   by_cases h : k ≤  n
   · simp only [chooseFast, if_pos h, Nat.choose_eq_factorial_div_factorial h]
   · simp only [chooseFast, if_neg h, Nat.choose_eq_zero_of_lt (lt_of_not_ge h)]
-private 
 private noncomputable def bernsteinTransform (n : ℕ) (a : Fin (n + 1) → ℚ) (i : Fin (n + 1)) : ℚ :=
   ∑ j : Fin (n + 1), a j * (chooseFast i j : ℚ) / chooseFast n j
 
@@ -2385,7 +2366,6 @@ section Height100Module99
 namespace CertifiedLocalPolynomial
 open TaoZetaPoly Complex Finset TaoZetaNumerics
 open scoped unitInterval
-private 
 private noncomputable def bivariatePowerValue (m n : ℕ)
     (a : Fin (m+1) → Fin (n+1) → ℚ) (x y : ℝ) : ℝ :=
   ∑ i : Fin (m+1), ∑ j : Fin (n+1), (a i j:ℝ)*x^(i:ℕ)*y^(j:ℕ)
@@ -2576,14 +2556,14 @@ end RH128Proof
 
 
 namespace RH128Numerical
-private open Finset
+open Finset
 private noncomputable def denominator : ℕ := 8*10^64*2^5376
 private noncomputable def normalizationNat : ℕ := 10^41
 private noncomputable def center : ℚ := 256/2
 private noncomputable def roundedNumerators : List ℤ := [1822089653616441, 1208661394385914, -4234978782195129, 2230944430329295, -77499244576973, -250525150271985, 67617807125192, 1859727359135, -3634808305247, 521456065566, 35833189720, -18139104656, 1488118081, 155478466, -39383109, 1830726, 287301, -43624, 965, 278, -27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 private noncomputable def rounded (n : ℕ) : ℤ := roundedNumerators.getD n 0
 private noncomputable def chooseFast (k n : ℕ) : ℕ :=
-  private if n≤k then k.factorial/(n.factorial*(k-n).factorial) else 0
+  if n≤k then k.factorial/(n.factorial*(k-n).factorial) else 0
 private noncomputable def numerator (n : ℕ) : ℤ :=
   (if n=0 then (4*10^64*2^5376:ℤ) else 0)*(normalizationNat:ℤ)-
   (normalizationNat:ℤ)*∑ j ∈ range 336,
@@ -2723,7 +2703,7 @@ lemma numerator_real (n : ℕ) :
   unfold RH128Proof.CertifiedPolynomialTranslation.localGlobalCoefficient
   split_ifs <;> simp only [zero_div,hh]
 
-private attribute [local irreducible] numerator rounded denominator
+attribute [local irreducible] numerator rounded denominator
 private noncomputable def proposed (n : ℕ) : ℝ := (rounded n:ℝ)/(10^14:ℝ)
 lemma rounding_precision (n : ℕ) (hn : n < 40) :
     |(numerator n:ℝ)/(denominator:ℝ)-proposed n| ≤ RH128RoundingBound n := by
@@ -2818,7 +2798,7 @@ lemma xi_circle_bound_1000 (T : ℝ) (hT : |T| ≤ 1000) (z : ℂ)
       simp only [norm_mul,norm_div]
       norm_num
     _ ≤ 1/2+1025*1025/2*(640:ℝ) := by gcongr
-    private _ ≤ _ := by norm_num
+    _ ≤ _ := by norm_num
 private lemma local_tail_norm_60 (T : ℝ) (hT : |T|≤1000) (z : ℂ)
     (hz : ‖z-center T‖≤ (29/10:ℝ)) :
     ‖RH128Proof.CertifiedComplexTaylor.remainder xi (center T) 60 z‖≤1/10^45 := by
@@ -2875,7 +2855,7 @@ lemma coefficients_rounded (n : ℕ) (hn : n<60) :
       (RH128Proof.CertifiedGlobalMoments.xiPolynomial TaoFivePrimes_RHMoments336)
       (RH128Proof.CertifiedLocalXi.center (256/2)) n*Complex.I^n-(proposed n:ℂ)‖≤RH128RoundingBound60 n := by
     simpa only [Complex.ofReal_natCast] using hr
-  private linarith
+  linarith
 private lemma xi_approximation (z : ℂ)
     (hz : ‖z-RH128Proof.CertifiedLocalXi.center (256/2)‖≤ (29/10:ℝ)) :
     ‖(normalizationNat:ℂ)*RH128Proof.CertifiedLocalXi.xi z-
