@@ -181,7 +181,7 @@ open ArbEcon ArbEcon.Off
 
 /-- A rational upper bound of the odd-saw remainder constant at `K = 6`. -/
 -- Proof mirrored from accepted submission fb5a01aa-160f-455f-9cec-28d8f0d14daa (by Johan Mercedes).
-theorem CK_six_le : CK 6 ≤ 84107 / 1000000000000000 := by
+private theorem CK_six_le : CK 6 ≤ 84107 / 1000000000000000 := by
   refine le_trans (CK_le 6) ?_
   norm_num
 

@@ -68,11 +68,11 @@ namespace RSInt
 /-! ## 3. The amplitude near the saddle point -/
 
 -- Proof mirrored from accepted submission 2c9566c3-ed54-4657-a311-4b721b84a553 (by Johan Mercedes).
-theorem logTaylor_three (u : ℂ) : logTaylor 3 u = u - u ^ 2 / 2 := by
+private theorem logTaylor_three (u : ℂ) : logTaylor 3 u = u - u ^ 2 / 2 := by
   simp [logTaylor, Finset.sum_range_succ]
   ring
 
-theorem rsPhi_eq_exp {a : ℝ} (ha : 0 < a) {w : ℂ} (hw : 1 + w / a ≠ 0) :
+private theorem rsPhi_eq_exp {a : ℝ} (ha : 0 < a) {w : ℂ} (hw : 1 + w / a ≠ 0) :
     rsPhi a w = cexp (-(2 * ↑π * a ^ 2 * I) * (Complex.log (1 + w / a) - logTaylor 3 (w / a)) -
       1 / 2 * Complex.log (1 + w / a)) := by
   unfold rsPhi

@@ -141,7 +141,7 @@ private theorem val_sumQ (f : ℕ → Q) : ∀ k, (sumQ f k).val = ∑ i ∈ Fin
 
 /-! ## The comparisons -/
 /-- `0 ≤ n` makes the value nonnegative. -/
-theorem val_nonneg {a : Q} (hn : 0 ≤ a.n) : 0 ≤ a.val := by
+private theorem val_nonneg {a : Q} (hn : 0 ≤ a.n) : 0 ≤ a.val := by
   have hn' : (0 : ℝ) ≤ a.n := by exact_mod_cast hn
   exact div_nonneg hn' (den_pos a).le
 

@@ -132,10 +132,10 @@ namespace Q
 
 /-! ## The value homomorphism -/
 
-@[simp] theorem val_ofInt (m : ℤ) : (ofInt m).val = (m : ℝ) := by
+@[simp] private theorem val_ofInt (m : ℤ) : (ofInt m).val = (m : ℝ) := by
   simp [val, ofInt]
 
-theorem lt_sound {a b : Q} (h : lt a b = true) : a.val < b.val := by
+private theorem lt_sound {a b : Q} (h : lt a b = true) : a.val < b.val := by
   have hz : a.n * ((b.dm : ℤ) + 1) < b.n * ((a.dm : ℤ) + 1) := of_decide_eq_true h
   have hr : (a.n : ℝ) * ((b.dm : ℝ) + 1) < (b.n : ℝ) * ((a.dm : ℝ) + 1) := by exact_mod_cast hz
   simp only [val]
@@ -609,7 +609,7 @@ open ArbEcon ArbEcon.Off
 /-! ## E. Helpers for the generated certificates. -/
 
 /-- A point of `[a, b]` (either order) is within `r` of `σ` when both ends are. -/
-theorem abs_sub_le_of_mem_uIcc {x a b σ r : ℝ} (hx : x ∈ Set.uIcc a b) (ha : |a - σ| ≤ r)
+private theorem abs_sub_le_of_mem_uIcc {x a b σ r : ℝ} (hx : x ∈ Set.uIcc a b) (ha : |a - σ| ≤ r)
     (hb : |b - σ| ≤ r) : |x - σ| ≤ r := by
   rw [abs_le] at ha hb ⊢
   rcases Set.mem_uIcc.mp hx with h | h <;> constructor <;> linarith [h.1, h.2]
@@ -791,7 +791,7 @@ open Q
 
 
 
-theorem eqB_sound {a b : Q} (h : eqB a b = true) : a.val = b.val := by
+private theorem eqB_sound {a b : Q} (h : eqB a b = true) : a.val = b.val := by
   simp only [eqB, Bool.and_eq_true] at h
   exact le_antisymm (le_sound h.1) (le_sound h.2)
 

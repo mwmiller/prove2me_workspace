@@ -62,7 +62,7 @@ namespace Q
 
 
 -- Proof mirrored from accepted submission c79334c5-5b94-48c5-84d2-7170bfdcd5e3 (by Johan Mercedes).
-theorem val_frac (n : ℤ) {d : ℕ} (hd : 1 ≤ d) : (frac n d).val = (n : ℝ) / (d : ℝ) := by
+private theorem val_frac (n : ℤ) {d : ℕ} (hd : 1 ≤ d) : (frac n d).val = (n : ℝ) / (d : ℝ) := by
   simp only [val, frac]
   rw [Nat.cast_sub hd]
   push_cast

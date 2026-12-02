@@ -103,7 +103,7 @@ namespace RSInt
 
 
 -- Proof mirrored from accepted submission fe1b8160-eba2-4350-ac66-c1bd022a29a9 (by Johan Mercedes).
-theorem sqrt_two_le_three_halves : Real.sqrt 2 ≤ 3 / 2 := by
+private theorem sqrt_two_le_three_halves : Real.sqrt 2 ≤ 3 / 2 := by
   nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num), Real.sqrt_nonneg 2]
 
 

@@ -84,7 +84,7 @@ namespace RHInBoxAnalytic
 
 
 -- Proof mirrored from accepted submission 6fc2dc6c-bc70-4a2c-9375-28763e26f678 (by Johan Mercedes).
-theorem mem_zeroFinset {c : ℂ} {R : ℝ} (hs1 : (1 : ℂ) ∉ Metric.ball c R) {ρ : ℂ} :
+private theorem mem_zeroFinset {c : ℂ} {R : ℝ} (hs1 : (1 : ℂ) ∉ Metric.ball c R) {ρ : ℂ} :
     ρ ∈ zeroFinset c R hs1 ↔
       ρ ∈ (MeromorphicOn.divisor riemannZeta (Metric.ball c R)).support := by
   rw [zeroFinset, Set.Finite.mem_toFinset]

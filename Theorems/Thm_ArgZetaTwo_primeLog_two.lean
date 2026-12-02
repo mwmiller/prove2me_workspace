@@ -71,7 +71,7 @@ namespace ArgZetaTwo
 
 
 -- Proof mirrored from accepted submission 5fa8bf2b-07f7-42dd-b6ee-9b20102e5a0c (by Johan Mercedes).
-theorem prime_inv_sq_le (p : Nat.Primes) : (((p : ℕ) : ℝ) ^ 2)⁻¹ ≤ 1 / 4 := by
+private theorem prime_inv_sq_le (p : Nat.Primes) : (((p : ℕ) : ℝ) ^ 2)⁻¹ ≤ 1 / 4 := by
   have h2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.prop.two_le
   have h4 : (4 : ℝ) ≤ ((p : ℕ) : ℝ) ^ 2 := by nlinarith
   rw [inv_eq_one_div]

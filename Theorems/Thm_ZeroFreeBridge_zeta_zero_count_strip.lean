@@ -31,7 +31,7 @@ namespace ZeroFreeBridge
 /-- ζ is nonzero right of the 1-line (`Re s > 1`) — the `f c ≠ 0` hypothesis of Jensen's
     `sum_divisor_le` at a disk center like `2 + iγ`. -/
 -- Proof mirrored from accepted submission 9d9e3c20-df98-4c99-ac96-9fef3503ca6a (by Johan Mercedes).
-theorem zeta_ne_zero_of_one_lt_re (c : ℂ) (hc : 1 < c.re) : riemannZeta c ≠ 0 :=
+private theorem zeta_ne_zero_of_one_lt_re (c : ℂ) (hc : 1 < c.re) : riemannZeta c ≠ 0 :=
   riemannZeta_ne_zero_of_one_le_re (le_of_lt hc)
 
 /-- ζ is analytic on any closed disk that avoids the pole `s = 1` — the `AnalyticOnNhd`

@@ -105,7 +105,7 @@ namespace EMHigh
 
 /-! ## M1. Rising factorial and the derivative coefficients of `x^{-s}`. -/
 
-lemma norm_poch_succ (s : ℂ) (k : ℕ) : ‖poch s (k + 1)‖ = ‖poch s k‖ * ‖s + k‖ := by
+private lemma norm_poch_succ (s : ℂ) (k : ℕ) : ‖poch s (k + 1)‖ = ‖poch s k‖ * ‖s + k‖ := by
   rw [poch_succ, norm_mul]
 
 
@@ -178,7 +178,7 @@ lemma norm_poch_succ (s : ℂ) (k : ℕ) : ‖poch s (k + 1)‖ = ‖poch s k‖
 
 
 -- Proof mirrored from accepted submission 3174aed5-5884-4ef1-8c0d-190ced03d8e9 (by Johan Mercedes).
-theorem norm_poch_sq (σ t : ℝ) (k : ℕ) :
+private theorem norm_poch_sq (σ t : ℝ) (k : ℕ) :
     ‖poch ((σ : ℂ) + (t : ℂ) * I) k‖ ^ 2 = pochNormSq σ t k := by
   induction k with
   | zero => simp [pochNormSq, poch]
@@ -189,7 +189,7 @@ theorem norm_poch_sq (σ t : ℝ) (k : ℕ) :
       Complex.ofReal_im, Complex.natCast_re, Complex.add_im, Complex.mul_im, Complex.natCast_im]
     ring
 
-theorem norm_poch_le (σ t : ℝ) (k : ℕ) (Q : ℝ) (hQ0 : 0 ≤ Q) (hQ : pochNormSq σ t k ≤ Q ^ 2) :
+private theorem norm_poch_le (σ t : ℝ) (k : ℕ) (Q : ℝ) (hQ0 : 0 ≤ Q) (hQ : pochNormSq σ t k ≤ Q ^ 2) :
     ‖poch ((σ : ℂ) + (t : ℂ) * I) k‖ ≤ Q := by
   rw [← norm_poch_sq] at hQ
   have h0 := norm_nonneg (poch ((σ : ℂ) + (t : ℂ) * I) k)

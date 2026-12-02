@@ -274,13 +274,13 @@ namespace RSInt
 
 
 
-theorem rsAlpha_rpow_neg_half {t : ℝ} (ht : 0 ≤ t) :
+private theorem rsAlpha_rpow_neg_half {t : ℝ} (ht : 0 ≤ t) :
     (rsAlpha t) ^ (-(1 / 2 : ℝ)) = (t / (2 * π)) ^ (-(1 / 4 : ℝ)) := by
   unfold rsAlpha
   rw [Real.sqrt_eq_rpow, ← Real.rpow_mul (by positivity)]
   norm_num
 
-theorem rsAlpha_rpow_neg_three_halves {t : ℝ} (ht : 0 < t) :
+private theorem rsAlpha_rpow_neg_three_halves {t : ℝ} (ht : 0 < t) :
     (rsAlpha t) ^ (-(3 / 2 : ℝ)) = (2 * π) ^ (3 / 4 : ℝ) * t ^ (-(3 / 4 : ℝ)) := by
   unfold rsAlpha
   have e : (1 / 2 : ℝ) * (-(3 / 2)) = -(3 / 4) := by norm_num
@@ -288,7 +288,7 @@ theorem rsAlpha_rpow_neg_three_halves {t : ℝ} (ht : 0 < t) :
     Real.rpow_neg (by positivity : (0 : ℝ) ≤ 2 * π), div_inv_eq_mul]
   ring
 
-theorem two_pi_rpow_three_quarters_le : (2 * π) ^ (3 / 4 : ℝ) ≤ 4 := by
+private theorem two_pi_rpow_three_quarters_le : (2 * π) ^ (3 / 4 : ℝ) ≤ 4 := by
   refine le_of_pow_le_pow_left₀ (n := 4) (by norm_num) (by norm_num) ?_
   rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
   have hπ : 2 * π ≤ 63 / 10 := by linarith [Real.pi_lt_d2]

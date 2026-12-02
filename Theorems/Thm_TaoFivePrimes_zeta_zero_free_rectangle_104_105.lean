@@ -1385,11 +1385,11 @@ namespace ZetaSix
 /-- The Jacobi-theta functional-equation pair underlying Mathlib's completed zeta function. -/
 noncomputable def P : WeakFEPair ℂ := hurwitzEvenFEPair 0
 
-lemma f_modif_of_one_lt {t : ℝ} (ht : 1 < t) :
+private lemma f_modif_of_one_lt {t : ℝ} (ht : 1 < t) :
     P.f_modif t = ((evenKernel 0 t : ℝ) : ℂ) - 1 := by
   simp [P, WeakFEPair.f_modif, hurwitzEvenFEPair, ht, not_lt.2 ht.le, Set.indicator_of_notMem]
 
-lemma f_modif_of_lt_one {t : ℝ} (h0 : 0 < t) (h1 : t < 1) :
+private lemma f_modif_of_lt_one {t : ℝ} (h0 : 0 < t) (h1 : t < 1) :
     P.f_modif t = ((evenKernel 0 t : ℝ) : ℂ) - ((t ^ (-(1 : ℝ) / 2) : ℝ) : ℂ) := by
   simp [P, WeakFEPair.f_modif, hurwitzEvenFEPair, h0, h1, not_lt.2 h1.le]
   norm_num
@@ -1594,7 +1594,7 @@ noncomputable def xi (s : ℂ) : ℂ :=
   1/2+s*(s-1)/2*completedRiemannZeta₀ s
 noncomputable def center (T : ℝ) : ℂ := 1/2+(T:ℂ)*I
 
-lemma xi_entire : Differentiable ℂ xi := by
+private lemma xi_entire : Differentiable ℂ xi := by
   unfold xi
   have hΛ := differentiable_completedZeta₀
   fun_prop
@@ -1773,7 +1773,7 @@ section Height100Module30
 open Complex Finset
 namespace CertifiedLocalXi
 
-lemma xi_nonzero_implies_zeta {s : ℂ} (h0 : 0< s.re) (h1 : s.re<1)
+private lemma xi_nonzero_implies_zeta {s : ℂ} (h0 : 0< s.re) (h1 : s.re<1)
     (hXi : xi s≠0) : riemannZeta s≠0 := by
   have hs0 : s≠0 := fun h => by simp [h] at h0
   have hs1 : s≠1 := fun h => by simp [h] at h1

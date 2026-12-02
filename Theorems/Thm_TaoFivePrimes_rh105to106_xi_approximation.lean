@@ -151,7 +151,7 @@ namespace ZetaSix
 /-- The Jacobi-theta functional-equation pair underlying Mathlib's completed zeta function. -/
 noncomputable def P : WeakFEPair ℂ := hurwitzEvenFEPair 0
 
-lemma evenKernel_zero_eq_F_int {t : ℝ} (ht : 0 < t) :
+private lemma evenKernel_zero_eq_F_int {t : ℝ} (ht : 0 < t) :
     evenKernel 0 t = HurwitzKernelBounds.F_int 0 0 t := by
   have h := (hasSum_int_evenKernel 0 ht).tsum_eq
   have h2 : HurwitzKernelBounds.F_int 0 ((0 : ℝ) : UnitAddCircle) t
@@ -162,7 +162,7 @@ lemma evenKernel_zero_eq_F_int {t : ℝ} (ht : 0 < t) :
   simp [HurwitzKernelBounds.f_int]
 
 /-- Explicit bound for the theta kernel: `|θ t - 1| ≤  2 e ^ (-π t) / (1 - e ^ (-π t))`. -/
-lemma abs_evenKernel_zero_sub_one_le {t : ℝ} (ht : 0 < t) :
+private lemma abs_evenKernel_zero_sub_one_le {t : ℝ} (ht : 0 < t) :
     |evenKernel 0 t - 1| ≤  2 * rexp (-π * t) / (1 - rexp (-π * t)) := by
   have h1 := HurwitzKernelBounds.F_nat_zero_zero_sub_le ht
   have h2 := HurwitzKernelBounds.F_nat_zero_le (a := 1) zero_le_one ht
@@ -180,7 +180,7 @@ lemma abs_evenKernel_zero_sub_one_le {t : ℝ} (ht : 0 < t) :
         add_le_add h1 h2
     _ = 2 * rexp (-π * t) / (1 - rexp (-π * t)) := by ring
 /-- The theta functional equation in the form we need. -/
-lemma evenKernel_eq_of_pos {t : ℝ} (h0 : 0 < t) :
+private lemma evenKernel_eq_of_pos {t : ℝ} (h0 : 0 < t) :
     evenKernel 0 t = t ^ (-(1 : ℝ) / 2) * evenKernel 0 (1 / t) := by
   have h := evenKernel_functional_equation 0 t
   rw [← evenKernel_eq_cosKernel_of_zero] at h
@@ -189,11 +189,11 @@ lemma evenKernel_eq_of_pos {t : ℝ} (h0 : 0 < t) :
   rw [one_div, ← Real.rpow_neg_one, ← Real.rpow_mul h0.le]
   norm_num
 
-lemma f_modif_of_one_lt {t : ℝ} (ht : 1 < t) :
+private lemma f_modif_of_one_lt {t : ℝ} (ht : 1 < t) :
     P.f_modif t = ((evenKernel 0 t : ℝ) : ℂ) - 1 := by
   simp [P, WeakFEPair.f_modif, hurwitzEvenFEPair, ht, not_lt.2 ht.le, Set.indicator_of_notMem]
 
-lemma f_modif_of_lt_one {t : ℝ} (h0 : 0 < t) (h1 : t < 1) :
+private lemma f_modif_of_lt_one {t : ℝ} (h0 : 0 < t) (h1 : t < 1) :
     P.f_modif t = ((evenKernel 0 t : ℝ) : ℂ) - ((t ^ (-(1 : ℝ) / 2) : ℝ) : ℂ) := by
   simp [P, WeakFEPair.f_modif, hurwitzEvenFEPair, h0, h1, not_lt.2 h1.le]
   norm_num
@@ -201,7 +201,7 @@ lemma f_modif_of_lt_one {t : ℝ} (h0 : 0 < t) (h1 : t < 1) :
 lemma f_modif_one : P.f_modif 1 = 0 := by
   simp [P, WeakFEPair.f_modif]
 
-lemma exp_pi_ge_23 : (23 : ℝ) ≤  rexp π := by
+private lemma exp_pi_ge_23 : (23 : ℝ) ≤  rexp π := by
   have h1 : (0.7853 : ℝ) < π / 4 := by nlinarith [Real.pi_gt_d4]
   have hp : (0 : ℝ) < π / 4 := by positivity
   have h2 : (2.19 : ℝ) ≤  rexp (π / 4) := by
@@ -216,12 +216,12 @@ lemma exp_pi_ge_23 : (23 : ℝ) ≤  rexp π := by
   have h4 : (2.19 : ℝ) ^ 4 ≤  (rexp (π / 4)) ^ 4 := by gcongr
   rw [← h3]; nlinarith [h4]
 
-lemma exp_neg_pi_le_23 : rexp (-π) ≤  1 / 23 := by
+private lemma exp_neg_pi_le_23 : rexp (-π) ≤  1 / 23 := by
   have h := exp_pi_ge_23
   have hprod : rexp (-π) * rexp π = 1 := by rw [← Real.exp_add]; simp
   nlinarith [Real.exp_pos (-π), Real.exp_pos π]
 
-lemma abs_evenKernel_sub_one_le_of_one_le {t : ℝ} (ht : 1 ≤  t) :
+private lemma abs_evenKernel_sub_one_le_of_one_le {t : ℝ} (ht : 1 ≤  t) :
     |evenKernel 0 t - 1| ≤  21 / 10 * rexp (-π * t) := by
   have hexp : rexp (-π * t) ≤  rexp (-π) := by
     apply Real.exp_le_exp.2
@@ -570,7 +570,7 @@ set_option exponentiation.threshold 1024
 
 namespace TaoZetaGlobal
 
-lemma norm_iteratedDeriv_completedZeta (n : ℕ) :
+private lemma norm_iteratedDeriv_completedZeta (n : ℕ) :
     ‖iteratedDeriv n completedRiemannZeta₀ (1 / 2)‖ ≤ 
       n.factorial * (10^152) / (256 : ℝ) ^ n := by
   apply Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n (by norm_num)
@@ -586,7 +586,7 @@ noncomputable def taylorTerm (z : ℂ) (n : ℕ) : ℂ :=
   (n.factorial : ℂ)⁻¹ • (z - 1 / 2) ^ n •
     iteratedDeriv n completedRiemannZeta₀ (1 / 2)
 
-lemma norm_taylorTerm_le (z : ℂ) (n : ℕ) :
+private lemma norm_taylorTerm_le (z : ℂ) (n : ℕ) :
     ‖taylorTerm z n‖ ≤  (10^152) * (‖z - 1 / 2‖ / 256) ^ n := by
   have h := norm_iteratedDeriv_completedZeta n
   have hfac : (n.factorial : ℝ) ≠ 0 := by positivity
@@ -602,7 +602,7 @@ lemma norm_taylorTerm_le (z : ℂ) (n : ℕ) :
       field_simp
 
 /-- A uniform certified truncation bound, with no assumptions about computed coefficients. -/
-lemma norm_taylor_remainder_le (z : ℂ) (hz : ‖z - 1 / 2‖ < 256) (N : ℕ) :
+private lemma norm_taylor_remainder_le (z : ℂ) (hz : ‖z - 1 / 2‖ < 256) (N : ℕ) :
     ‖completedRiemannZeta₀ z - ∑ n ∈ range N, taylorTerm z n‖ ≤ 
       (10^152) * (‖z - 1 / 2‖ / 256) ^ N / (1 - ‖z - 1 / 2‖ / 256) := by
   let q : ℝ := ‖z - 1 / 2‖ / 256
@@ -649,17 +649,17 @@ set_option autoImplicit false
 
 namespace TaoZetaCertificate
 
-noncomputable def logKernel : ℕ → ℝ → ℂ
+private noncomputable def logKernel : ℕ → ℝ → ℂ
   | 0 => ZetaSix.P.f_modif
   | n + 1 => fun t => Real.log t • logKernel n t
 
-lemma logKernel_eq (n : ℕ) (t : ℝ) :
+private lemma logKernel_eq (n : ℕ) (t : ℝ) :
     logKernel n t = (Real.log t) ^ n • ZetaSix.P.f_modif t := by
   induction n with
   | zero => simp [logKernel]
   | succ n ih => simp only [logKernel, ih, pow_succ]; rw [smul_smul]; congr 1; ring
 
-lemma logKernel_locallyIntegrable (n : ℕ) :
+private lemma logKernel_locallyIntegrable (n : ℕ) :
     LocallyIntegrableOn (logKernel n) (Ioi 0) := by
   induction n with
   | zero => exact ZetaSix.P.hf_modif_int
@@ -667,7 +667,7 @@ lemma logKernel_locallyIntegrable (n : ℕ) :
     exact MeasureTheory.LocallyIntegrableOn.continuousOn_smul isOpen_Ioi.isLocallyClosed ih
       (fun t ht => (Real.continuousAt_log (ne_of_gt ht)).continuousWithinAt)
 
-lemma logKernel_top (n : ℕ) (r : ℝ) :
+private lemma logKernel_top (n : ℕ) (r : ℝ) :
     logKernel n =O[atTop] (fun t : ℝ => t ^ r) := by
   induction n generalizing r with
   | zero =>
@@ -677,7 +677,7 @@ lemma logKernel_top (n : ℕ) (r : ℝ) :
       (by simpa only [neg_neg] using ih (r - 1))
     simpa only [neg_neg, logKernel] using h
 
-lemma logKernel_zero (n : ℕ) (r : ℝ) :
+private lemma logKernel_zero (n : ℕ) (r : ℝ) :
     logKernel n =O[𝓝[>] 0] (fun t : ℝ => t ^ r) := by
   induction n generalizing r with
   | zero =>
@@ -687,19 +687,19 @@ lemma logKernel_zero (n : ℕ) (r : ℝ) :
       (by simpa only [neg_neg] using ih (r + 1))
     simpa only [neg_neg, logKernel] using h
 
-lemma logKernel_mellin_hasDerivAt (n : ℕ) (s : ℂ) :
+private lemma logKernel_mellin_hasDerivAt (n : ℕ) (s : ℂ) :
     HasDerivAt (mellin (logKernel n)) (mellin (logKernel (n + 1)) s) s := by
   exact (mellin_hasDerivAt_of_isBigO_rpow (logKernel_locallyIntegrable n)
     (logKernel_top n (-(s.re + 1))) (by linarith)
     (logKernel_zero n (-(s.re - 1))) (by linarith)).2
 
-lemma logKernel_mellin_convergent (n : ℕ) (s : ℂ) :
+private lemma logKernel_mellin_convergent (n : ℕ) (s : ℂ) :
     MellinConvergent (logKernel n) s := by
   exact mellinConvergent_of_isBigO_rpow (logKernel_locallyIntegrable n)
     (logKernel_top n (-(s.re + 1))) (by linarith)
     (logKernel_zero n (-(s.re - 1))) (by linarith)
 
-lemma iteratedDeriv_mellin_kernel (n : ℕ) :
+private lemma iteratedDeriv_mellin_kernel (n : ℕ) :
     iteratedDeriv n (mellin ZetaSix.P.f_modif) = mellin (logKernel n) := by
   induction n with
   | zero => rfl
@@ -707,7 +707,7 @@ lemma iteratedDeriv_mellin_kernel (n : ℕ) :
     rw [iteratedDeriv_succ, ih]
     exact funext fun s => (logKernel_mellin_hasDerivAt n s).deriv
 
-lemma completedZeta_derivative_moment (n : ℕ) (s : ℂ) :
+private lemma completedZeta_derivative_moment (n : ℕ) (s : ℂ) :
     iteratedDeriv n completedRiemannZeta₀ s =
       mellin (logKernel n) (s / 2) / (2 : ℂ) ^ (n + 1) := by
   have hf : Differentiable ℂ (mellin ZetaSix.P.f_modif) :=
@@ -743,7 +743,7 @@ noncomputable def momentIntegrand (n : ℕ) (t : ℝ) : ℂ :=
 noncomputable def outerIntegrand (n : ℕ) (t : ℝ) : ℂ :=
   ((t ^ (-3 / 4 : ℝ) * Real.log t ^ (2 * n) * (evenKernel 0 t - 1) : ℝ) : ℂ)
 
-lemma momentIntegrand_outer (n : ℕ) {t : ℝ} (ht : 1 < t) :
+private lemma momentIntegrand_outer (n : ℕ) {t : ℝ} (ht : 1 < t) :
     momentIntegrand n t = outerIntegrand n t := by
   have ht0 : 0 ≤  t := by linarith
   unfold momentIntegrand outerIntegrand
@@ -754,7 +754,7 @@ lemma momentIntegrand_outer (n : ℕ) {t : ℝ} (ht : 1 < t) :
   push_cast
   ring
 
-lemma momentIntegrand_inner (n : ℕ) {t : ℝ} (ht : 0 < t) (ht1 : t < 1) :
+private lemma momentIntegrand_inner (n : ℕ) {t : ℝ} (ht : 0 < t) (ht1 : t < 1) :
     momentIntegrand n t =
       ((t ^ (-5 / 4 : ℝ) * Real.log t ^ (2 * n) *
         (evenKernel 0 (1 / t) - 1) : ℝ) : ℂ) := by
@@ -808,7 +808,7 @@ private lemma reciprocal_integrand (n : ℕ) (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)
       indicator_of_notMem (by simpa using not_lt.mpr hinv)]
     simp
 
-lemma integral_moment_inner (n : ℕ) :
+private lemma integral_moment_inner (n : ℕ) :
     (∫ t in Ioc (0 : ℝ) 1, momentIntegrand n t) = ∫ t in Ioi 1, outerIntegrand n t := by
   have h := integral_comp_rpow_Ioi (outerIndicator n) (by norm_num : (-1 : ℝ) ≠ 0)
   rw [integral_outerIndicator, setIntegral_congr_fun measurableSet_Ioi (reciprocal_integrand n)] at h
@@ -817,7 +817,7 @@ lemma integral_moment_inner (n : ℕ) :
   rw [← Measure.restrict_congr_set (Ioo_ae_eq_Ioc (a := (0 : ℝ)) (b := 1))]
   exact h
 
-lemma mellin_even_moment_folded (n : ℕ) :
+private lemma mellin_even_moment_folded (n : ℕ) :
     mellin (logKernel (2 * n)) (1 / 4) = 2 * ∫ t in Ioi 1, outerIntegrand n t := by
   have hi : IntegrableOn (momentIntegrand n) (Ioi (0 : ℝ)) :=
     logKernel_mellin_convergent (2 * n) (1 / 4)
@@ -830,7 +830,7 @@ lemma mellin_even_moment_folded (n : ℕ) :
     setIntegral_congr_fun measurableSet_Ioi (fun t ht => momentIntegrand_outer n ht)]
   ring
 
-lemma even_derivative_moment_folded (n : ℕ) :
+private lemma even_derivative_moment_folded (n : ℕ) :
     iteratedDeriv (2 * n) completedRiemannZeta₀ (1 / 2) =
       (∫ t in Ioi 1, outerIntegrand n t) / (2 : ℂ) ^ (2 * n) := by
   rw [completedZeta_derivative_moment]
@@ -850,7 +850,7 @@ set_option autoImplicit false
 
 namespace TaoZetaCertificate
 
-lemma odd_taylor_derivative_zero (n : ℕ) :
+private lemma odd_taylor_derivative_zero (n : ℕ) :
     iteratedDeriv (2 * n + 1) completedRiemannZeta₀ (1 / 2) = 0 := by
   have hf : (fun z => completedRiemannZeta₀ (1 - z)) = completedRiemannZeta₀ :=
     funext completedRiemannZeta₀_one_sub
@@ -882,7 +882,7 @@ lemma series_sum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c z : ℂ) :
   simp only [coefficient,smul_eq_mul]
   ring
 
-lemma remainder_eq_tsum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c z : ℂ) (N : ℕ) :
+private lemma remainder_eq_tsum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c z : ℂ) (N : ℕ) :
     remainder f c N z = ∑' n : ℕ, coefficient f c (n+N)*(z-c)^(n+N) := by
   have hs := series_sum f hf c z
   have h := hs.summable.sum_add_tsum_nat_add N
@@ -891,7 +891,7 @@ lemma remainder_eq_tsum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c z : ℂ
   apply sub_eq_iff_eq_add.mpr
   simpa [add_comm] using h.symm
 
-lemma remainder_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
+private lemma remainder_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
     (R M r : ℝ) (hR : 0< R) (hM : 0≤ M) (hr : 0≤ r) (hrR : r< R)
     (hb : ∀ z ∈ sphere c R, ‖f z‖≤ M) (N : ℕ) (z : ℂ) (hz : ‖z-c‖≤ r) :
     ‖remainder f c N z‖≤ M*(r/R)^N/(1-r/R) := by
@@ -909,7 +909,7 @@ lemma remainder_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
       _ = _ := by rw [div_pow,div_pow,pow_add,pow_add]; ring
   simpa only [div_eq_mul_inv] using tsum_of_norm_bounded hgeo hterms
 
-lemma coefficient_sub (f g : ℂ → ℂ) (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
+private lemma coefficient_sub (f g : ℂ → ℂ) (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
     (c : ℂ) (n : ℕ) :
     coefficient (fun z => f z-g z) c n = coefficient f c n-coefficient g c n := by
   unfold coefficient
@@ -917,7 +917,7 @@ lemma coefficient_sub (f g : ℂ → ℂ) (hf : Differentiable ℂ f) (hg : Diff
   rw [iteratedDeriv_sub hf.contDiff.contDiffAt hg.contDiff.contDiffAt,sub_div]
 
 /-- Uniform global approximation on one circle transfers to every local Taylor coefficient. -/
-lemma coefficient_error (f g : ℂ → ℂ) (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
+private lemma coefficient_error (f g : ℂ → ℂ) (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
     (c : ℂ) (R δ : ℝ) (hR : 0< R) (hb : ∀ z ∈ sphere c R, ‖f z-g z‖≤ δ) (n : ℕ) :
     ‖coefficient f c n-coefficient g c n‖≤ δ/R^n := by
   rw [← coefficient_sub f g hf hg]
@@ -940,12 +940,12 @@ noncomputable def maj (t : ℝ) : ℝ :=
   if t ≤  1 then 21 / 10 * (t ^ (-14 : ℝ) * rexp (-π / t))
   else 21 / 10 * (t ^ (12 : ℝ) * rexp (-π * t))
 
-lemma integrableOn_outer :
+private lemma integrableOn_outer :
     IntegrableOn (fun t : ℝ => t ^ (12 : ℝ) * rexp (-π * t)) (Ioi 1) := by
   simpa only [Real.rpow_ofNat] using
     (ZetaSix.integrableOn_pow_mul_exp 12).mono_set (Ioi_subset_Ioi zero_le_one)
 
-lemma outer_le :
+private lemma outer_le :
     (∫ t in Ioi (1 : ℝ), t ^ (12 : ℝ) * rexp (-π * t)) ≤  (640 : ℝ) / (21 / 10) := by
   have h := MeasureTheory.setIntegral_mono_set
     (ZetaSix.integrableOn_pow_mul_exp 12)
@@ -999,7 +999,7 @@ private lemma cov_ptwise (x : ℝ) (hx : x ∈ Ioi (0 : ℝ)) :
       Set.indicator_of_notMem (by simp [not_lt.2 h1])]
     simp
 
-lemma integrableOn_inner :
+private lemma integrableOn_inner :
     IntegrableOn (fun x : ℝ => x ^ (-14 : ℝ) * rexp (-π / x)) (Ioc (0 : ℝ) 1) := by
   have h1 : IntegrableOn
       (fun x : ℝ => (|(-1 : ℝ)| * x ^ ((-1 : ℝ) - 1)) • gInd (x ^ (-1 : ℝ))) (Ioi 0) :=
@@ -1016,7 +1016,7 @@ lemma integrableOn_inner :
     (Ioo_ae_eq_Ioc (a := (0 : ℝ)) (b := 1))]
   exact h3
 
-lemma integral_inner : (∫ x in Ioc (0 : ℝ) 1, x ^ (-14 : ℝ) * rexp (-π / x))
+private lemma integral_inner : (∫ x in Ioc (0 : ℝ) 1, x ^ (-14 : ℝ) * rexp (-π / x))
     = ∫ u in Ioi (1 : ℝ), u ^ (12 : ℝ) * rexp (-π * u) := by
   have hcov := MeasureTheory.integral_comp_rpow_Ioi gInd (by norm_num : (-1 : ℝ) ≠ 0)
   rw [integral_gInd] at hcov
@@ -1027,25 +1027,25 @@ lemma integral_inner : (∫ x in Ioc (0 : ℝ) 1, x ^ (-14 : ℝ) * rexp (-π / 
   rw [← MeasureTheory.Measure.restrict_congr_set (Ioo_ae_eq_Ioc (a := (0 : ℝ)) (b := 1))]
   exact hcov
 
-lemma integrableOn_maj_Ioc : IntegrableOn maj (Ioc (0 : ℝ) 1) := by
+private lemma integrableOn_maj_Ioc : IntegrableOn maj (Ioc (0 : ℝ) 1) := by
   have h : IntegrableOn (fun x : ℝ => 21 / 10 * (x ^ (-14 : ℝ) * rexp (-π / x)))
       (Ioc (0 : ℝ) 1) := integrableOn_inner.const_mul (21 / 10)
   refine h.congr_fun ?_ measurableSet_Ioc
   intro t ht
   simp [maj, ht.2]
 
-lemma integrableOn_maj_Ioi : IntegrableOn maj (Ioi (1 : ℝ)) := by
+private lemma integrableOn_maj_Ioi : IntegrableOn maj (Ioi (1 : ℝ)) := by
   have h : IntegrableOn (fun t : ℝ => 21 / 10 * (t ^ (12 : ℝ) * rexp (-π * t)))
       (Ioi (1 : ℝ)) := integrableOn_outer.const_mul (21 / 10)
   refine h.congr_fun ?_ measurableSet_Ioi
   intro t ht
   simp [maj, not_le.2 (mem_Ioi.mp ht)]
 
-lemma integrableOn_maj : IntegrableOn maj (Ioi 0) := by
+private lemma integrableOn_maj : IntegrableOn maj (Ioi 0) := by
   rw [show Ioi (0 : ℝ) = Ioc 0 1 ∪ Ioi 1 from (Ioc_union_Ioi_eq_Ioi zero_le_one).symm]
   exact integrableOn_maj_Ioc.union integrableOn_maj_Ioi
 
-lemma integral_maj_le : ∫ t in Ioi (0 : ℝ), maj t ≤  1280 := by
+private lemma integral_maj_le : ∫ t in Ioi (0 : ℝ), maj t ≤  1280 := by
   have hsplit : ∫ t in Ioi (0 : ℝ), maj t
       = (∫ t in Ioc (0 : ℝ) 1, maj t) + ∫ t in Ioi (1 : ℝ), maj t := by
     rw [show Ioi (0 : ℝ) = Ioc 0 1 ∪ Ioi 1 from (Ioc_union_Ioi_eq_Ioi zero_le_one).symm]
@@ -1065,7 +1065,7 @@ lemma integral_maj_le : ∫ t in Ioi (0 : ℝ), maj t ≤  1280 := by
   have hJ := outer_le
   linarith
 
-lemma norm_integrand_le {s : ℂ} (h0 : -24 ≤  s.re) (h1 : s.re ≤  25) {t : ℝ} (ht : 0 < t) :
+private lemma norm_integrand_le {s : ℂ} (h0 : -24 ≤  s.re) (h1 : s.re ≤  25) {t : ℝ} (ht : 0 < t) :
     ‖(t : ℂ) ^ (s / 2 - 1) • P.f_modif t‖ ≤  maj t := by
   rw [norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos ht,
     show (s / 2 - 1).re = s.re / 2 - 1 by simp]
@@ -1103,7 +1103,7 @@ lemma norm_integrand_le {s : ℂ} (h0 : -24 ≤  s.re) (h1 : s.re ≤  25) {t : 
 
 /-- **Sharpened bound on the entire part of the completed zeta function.**
 In the critical strip, `‖Λ₀ s‖ ≤  640`. -/
-theorem norm_completedRiemannZeta₀_le {s : ℂ} (h0 : -24 ≤  s.re) (h1 : s.re ≤  25) :
+private theorem norm_completedRiemannZeta₀_le {s : ℂ} (h0 : -24 ≤  s.re) (h1 : s.re ≤  25) :
     ‖completedRiemannZeta₀ s‖ ≤  640 := by
   have hdef : completedRiemannZeta₀ s = mellin P.f_modif (s / 2) / 2 := rfl
   rw [hdef, norm_div, Complex.norm_ofNat]
@@ -1128,7 +1128,7 @@ noncomputable def xi (s : ℂ) : ℂ :=
   1/2+s*(s-1)/2*completedRiemannZeta₀ s
 private noncomputable def center (T : ℝ) : ℂ := 1/2+(T:ℂ)*I
 
-lemma xi_entire : Differentiable ℂ xi := by
+private lemma xi_entire : Differentiable ℂ xi := by
   unfold xi
   have hΛ := differentiable_completedZeta₀
   fun_prop
@@ -1150,7 +1150,7 @@ noncomputable def polynomial (b : ℕ → ℝ) (z : ℂ) : ℂ :=
 noncomputable def xiPolynomial (b : ℕ → ℝ) (z : ℂ) : ℂ :=
   1/2+z*(z-1)/2*polynomial b z
 
-lemma moment_scaled_integral (j : ℕ) :
+private lemma moment_scaled_integral (j : ℕ) :
     (moment j:ℂ)=(64:ℂ)^(2*j)/((2*j).factorial:ℂ)*∫ t in Ioi (1:ℝ), outerIntegrand j t := by
   unfold moment outerIntegrand
   rw [← integral_complex_ofReal,← integral_const_mul]
@@ -1161,7 +1161,7 @@ lemma moment_scaled_integral (j : ℕ) :
   rw [mul_pow]
   ring
 
-lemma even_term (z : ℂ) (j : ℕ) :
+private lemma even_term (z : ℂ) (j : ℕ) :
     TaoZetaGlobal.taylorTerm z (2*j)=(moment j:ℂ)*(scaledVariable z)^(2*j) := by
   rw [TaoZetaGlobal.taylorTerm,even_derivative_moment_folded,moment_scaled_integral]
   simp only [smul_eq_mul,scaledVariable,div_pow]
@@ -1169,12 +1169,12 @@ lemma even_term (z : ℂ) (j : ℕ) :
   have hf : ((2*j).factorial:ℂ)≠0 := by exact_mod_cast Nat.factorial_ne_zero (2*j)
   field_simp
 
-lemma odd_term (z : ℂ) (j : ℕ) : TaoZetaGlobal.taylorTerm z (2*j+1)=0 := by
+private lemma odd_term (z : ℂ) (j : ℕ) : TaoZetaGlobal.taylorTerm z (2*j+1)=0 := by
   unfold TaoZetaGlobal.taylorTerm
   rw [odd_taylor_derivative_zero]
   simp
 
-lemma sum_even_odd (f : ℕ → ℂ) (N : ℕ) :
+private lemma sum_even_odd (f : ℕ → ℂ) (N : ℕ) :
     (∑ n ∈ range (2*N), f n)=∑ j ∈ range N, (f (2*j)+f (2*j+1)) := by
   induction N with
   | zero => simp
@@ -1183,27 +1183,27 @@ lemma sum_even_odd (f : ℕ → ℂ) (N : ℕ) :
     simp only [sum_range_succ,ih]
     ring
 
-lemma taylor_sum_eq (z : ℂ) :
+private lemma taylor_sum_eq (z : ℂ) :
     (∑ n ∈ range 512, TaoZetaGlobal.taylorTerm z n)=polynomial moment z := by
   rw [show 512=2*256 by norm_num,sum_even_odd]
   simp_rw [even_term,odd_term,add_zero]
   rfl
 
-lemma polynomial_entire (b : ℕ → ℝ) : Differentiable ℂ (polynomial b) := by
+private lemma polynomial_entire (b : ℕ → ℝ) : Differentiable ℂ (polynomial b) := by
   unfold polynomial scaledVariable
   fun_prop
 
-lemma xiPolynomial_entire (b : ℕ → ℝ) : Differentiable ℂ (xiPolynomial b) := by
+private lemma xiPolynomial_entire (b : ℕ → ℝ) : Differentiable ℂ (xiPolynomial b) := by
   have h := polynomial_entire b
   unfold xiPolynomial
   fun_prop
 
-lemma scaledVariable_norm (z : ℂ) (hz : ‖z-1/2‖≤ (213/2)) : ‖scaledVariable z‖≤ 213/256 := by
+private lemma scaledVariable_norm (z : ℂ) (hz : ‖z-1/2‖≤ (213/2)) : ‖scaledVariable z‖≤ 213/256 := by
   rw [scaledVariable,norm_div]
   norm_num
   linarith
 
-lemma polynomial_error (b : ℕ → ℝ) (ε : ℝ) (hε : 0≤ ε)
+private lemma polynomial_error (b : ℕ → ℝ) (ε : ℝ) (hε : 0≤ ε)
     (hb : ∀ j<256, |moment j-b j|≤ ε) (z : ℂ) (hz : ‖z-1/2‖≤ (213/2)) :
     ‖polynomial moment z-polynomial b z‖≤ 4*ε := by
   have hv := scaledVariable_norm z hz
@@ -1229,7 +1229,7 @@ lemma polynomial_error (b : ℕ → ℝ) (ε : ℝ) (hε : 0≤ ε)
     _ ≤  ε*(1-(45369/65536:ℝ))⁻¹ := mul_le_mul_of_nonneg_left hs hε
     _ ≤  4*ε := by norm_num; linarith
 
-lemma completedZeta_error (b : ℕ → ℝ) (ε : ℝ) (hε : 0≤ ε)
+private lemma completedZeta_error (b : ℕ → ℝ) (ε : ℝ) (hε : 0≤ ε)
     (hb : ∀ j<256, |moment j-b j|≤ ε) (z : ℂ) (hz : ‖z-1/2‖≤ (213/2)) :
     ‖completedRiemannZeta₀ z-polynomial b z‖≤ 166/10^45+4*ε := by
   have ht := TaoZetaGlobal.norm_taylor_remainder_512 z hz
@@ -1240,7 +1240,7 @@ lemma completedZeta_error (b : ℕ → ℝ) (ε : ℝ) (hε : 0≤ ε)
   rw [he]
   exact (norm_add_le _ _).trans (add_le_add ht hp)
 
-lemma xi_error (b : ℕ → ℝ)
+private lemma xi_error (b : ℕ → ℝ)
     (hb : ∀ j<256, |moment j-b j|≤ 1/10^46) (z : ℂ) (hz : ‖z-1/2‖≤ (213/2)) :
     ‖CertifiedLocalXi.xi z-xiPolynomial b z‖≤ 1/10^39 := by
   have h0 : ‖z‖≤ 107 := by
@@ -1267,7 +1267,7 @@ lemma xi_error (b : ℕ → ℝ)
     _ ≤  6000*((166/10^45)+4*(1/10^46:ℝ)) := mul_le_mul hp hc (norm_nonneg _) (by norm_num)
     _ ≤  _ := by norm_num
 
-lemma local_coefficient_error (b : ℕ → ℝ)
+private lemma local_coefficient_error (b : ℕ → ℝ)
     (hb : ∀ j<256, |moment j-b j|≤ 1/10^46) (T : ℝ) (hT : |T|≤ (211/2)) (n : ℕ) :
     ‖CertifiedTaylorQuadrature.coefficient CertifiedLocalXi.xi (CertifiedLocalXi.center T) n-
       CertifiedTaylorQuadrature.coefficient (xiPolynomial b) (CertifiedLocalXi.center T) n‖≤ 1/10^39 := by
@@ -1327,11 +1327,11 @@ private noncomputable def rotatedVariable (T : ℝ) (z : ℂ) : ℂ := -I*(z-cen
 private noncomputable def rotatedPolynomial (b : ℕ → ℝ) (T : ℝ) (z : ℂ) : ℂ :=
   ∑ n ∈ range 40, (b n : ℂ)*rotatedVariable T z^n
 
-lemma rotatedVariable_norm (T : ℝ) (z : ℂ) :
+private lemma rotatedVariable_norm (T : ℝ) (z : ℂ) :
     ‖rotatedVariable T z‖=‖z-center T‖ := by
   simp [rotatedVariable]
 
-lemma scaled_taylor_rotated (S T : ℝ) (z : ℂ) :
+private lemma scaled_taylor_rotated (S T : ℝ) (z : ℂ) :
     (S:ℂ)*CertifiedComplexTaylor.polynomial xi (center T) 40 z=
       ∑ n ∈ range 40,
         ((S:ℂ)*CertifiedTaylorQuadrature.coefficient xi (center T) n*I^n)*
@@ -1385,7 +1385,7 @@ section Height100Module30
 open Complex Finset
 namespace CertifiedLocalXi
 
-lemma xi_nonzero_implies_zeta {s : ℂ} (h0 : 0< s.re) (h1 : s.re<1)
+private lemma xi_nonzero_implies_zeta {s : ℂ} (h0 : 0< s.re) (h1 : s.re<1)
     (hXi : xi s≠0) : riemannZeta s≠0 := by
   have hs0 : s≠0 := fun h => by simp [h] at h0
   have hs1 : s≠1 := fun h => by simp [h] at h1
@@ -1413,7 +1413,7 @@ open Complex Finset
 namespace CertifiedPolynomialTranslation
 open CertifiedTaylorQuadrature
 
-lemma coefficient_affine (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c a : ℂ) (n : ℕ) :
+private lemma coefficient_affine (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c a : ℂ) (n : ℕ) :
     coefficient (fun z => f (c+a*z)) 0 n=a^n*coefficient f c n := by
   have hg : Differentiable ℂ (fun z => f (c+z)) := by fun_prop
   unfold coefficient
@@ -1421,7 +1421,7 @@ lemma coefficient_affine (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c a : �
   simp only [mul_zero,add_zero]
   ring
 
-lemma coefficient_power (m n : ℕ) (c : ℂ) :
+private lemma coefficient_power (m n : ℕ) (c : ℂ) :
     coefficient (fun z : ℂ => z^m) c n=(m.choose n:ℂ)*c^(m-n) := by
   unfold coefficient
   rw [iteratedDeriv_pow,Nat.descFactorial_eq_factorial_mul_choose,Nat.cast_mul]
@@ -1444,13 +1444,13 @@ noncomputable def criticalMomentCoefficient (b : ℕ → ℝ) (j : ℕ) : ℝ :=
 noncomputable def criticalXiPolynomial (b : ℕ → ℝ) (z : ℂ) : ℂ :=
   1/2-∑ j ∈ range 256, (criticalMomentCoefficient b j:ℂ)*(z^(2*j+2)/2+z^(2*j)/8)
 
-lemma scaledVariable_critical (z : ℂ) : scaledVariable (1/2+I*z)=I*(z/128) := by
+private lemma scaledVariable_critical (z : ℂ) : scaledVariable (1/2+I*z)=I*(z/128) := by
   unfold scaledVariable
   ring
 
-lemma even_I_power (j : ℕ) : I^(2*j)=(-1:ℂ)^j := by rw [pow_mul,I_sq]
+private lemma even_I_power (j : ℕ) : I^(2*j)=(-1:ℂ)^j := by rw [pow_mul,I_sq]
 
-lemma global_critical_identity (b : ℕ → ℝ) (z : ℂ) :
+private lemma global_critical_identity (b : ℕ → ℝ) (z : ℂ) :
     xiPolynomial b (1/2+I*z)=criticalXiPolynomial b z := by
   have hf : (1/2+I*z)*(1/2+I*z-1)/2=-(z^2/2+1/8) := by
     ring_nf
@@ -1467,7 +1467,7 @@ lemma global_critical_identity (b : ℕ → ℝ) (z : ℂ) :
   rw [pow_add]
   ring
 
-lemma coefficient_const (a c : ℂ) (n : ℕ) :
+private lemma coefficient_const (a c : ℂ) (n : ℕ) :
     coefficient (fun _ : ℂ => a) c n=if n=0 then a else 0 := by
   unfold coefficient
   rw [iteratedDeriv_const]
@@ -1477,7 +1477,7 @@ noncomputable def localGlobalCoefficient (b : ℕ → ℝ) (T : ℝ) (n : ℕ) :
   (if n=0 then 1/2 else 0)-∑ j ∈ range 256, criticalMomentCoefficient b j*
     ((Nat.choose (2*j+2) n:ℝ)*T^(2*j+2-n)/2+(Nat.choose (2*j) n:ℝ)*T^(2*j-n)/8)
 
-lemma coefficient_criticalXi (b : ℕ → ℝ) (T : ℝ) (n : ℕ) :
+private lemma coefficient_criticalXi (b : ℕ → ℝ) (T : ℝ) (n : ℕ) :
     coefficient (criticalXiPolynomial b) T n=(localGlobalCoefficient b T n:ℂ) := by
   have hf : ∀ j : ℕ, Differentiable ℂ (fun z : ℂ =>
       (criticalMomentCoefficient b j:ℂ)*(z^(2*j+2)/2+z^(2*j)/8)) := by intro j; fun_prop
@@ -1507,7 +1507,7 @@ lemma coefficient_criticalXi (b : ℕ → ℝ) (T : ℝ) (n : ℕ) :
           (iteratedDeriv n (fun z : ℂ => z^(2*j)) T/(n.factorial:ℂ))/8) := by ring
       _ = _ := by rw [h0,h1]
 
-lemma global_rotated_coefficient (b : ℕ → ℝ) (T : ℝ) (n : ℕ) :
+private lemma global_rotated_coefficient (b : ℕ → ℝ) (T : ℝ) (n : ℕ) :
     coefficient (xiPolynomial b) (CertifiedLocalXi.center T) n*I^n=
       (localGlobalCoefficient b T n:ℂ) := by
   have he : (fun z : ℂ => xiPolynomial b (CertifiedLocalXi.center T+I*z))=
@@ -1527,7 +1527,7 @@ lemma global_rotated_coefficient (b : ℕ → ℝ) (T : ℝ) (n : ℕ) :
   rw [coefficient_criticalXi] at hh
   simpa only [mul_comm] using hh
 
-lemma global_rotated_error (global : ℕ → ℝ) (S T v ε : ℝ) (n : ℕ)
+private lemma global_rotated_error (global : ℕ → ℝ) (S T v ε : ℝ) (n : ℕ)
     (h : |S*localGlobalCoefficient global T n-v|≤ ε) :
     ‖(S:ℂ)*coefficient (xiPolynomial global) (CertifiedLocalXi.center T) n*I^n-(v:ℂ)‖≤ ε := by
   rw [mul_assoc,global_rotated_coefficient,←ofReal_mul,←ofReal_sub,norm_real,Real.norm_eq_abs]
@@ -2241,7 +2241,7 @@ set_option autoImplicit false
 
 namespace TaoZetaNumerics
 
-lemma bernstein_lower_bound (n : ℕ) (c : Fin (n + 1) → ℝ) (L : ℝ)
+private lemma bernstein_lower_bound (n : ℕ) (c : Fin (n + 1) → ℝ) (L : ℝ)
     (hc : ∀ i, L ≤  c i) (x : I) :
     L ≤  ∑ i : Fin (n + 1), c i * bernstein n i x := by
   calc
@@ -2250,7 +2250,7 @@ lemma bernstein_lower_bound (n : ℕ) (c : Fin (n + 1) → ℝ) (L : ℝ)
     _ ≤  ∑ i : Fin (n + 1), c i * bernstein n i x := by
       exact sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (hc i) bernstein_nonneg
 
-lemma bernstein_lower_bound_two (m n : ℕ) (c : Fin (m + 1) → Fin (n + 1) → ℝ)
+private lemma bernstein_lower_bound_two (m n : ℕ) (c : Fin (m + 1) → Fin (n + 1) → ℝ)
     (L : ℝ) (hc : ∀ i j, L ≤  c i j) (x y : I) :
     L ≤  ∑ i : Fin (m + 1), ∑ j : Fin (n + 1),
       c i j * bernstein m i x * bernstein n j y := by
@@ -2281,7 +2281,7 @@ namespace TaoZetaNumerics
 private noncomputable def bernsteinValue (n i : ℕ) (x : ℝ) : ℝ :=
   (n.choose i : ℝ) * x ^ i * (1 - x) ^ (n - i)
 
-lemma monomial_bernstein (n j : ℕ) (hj : j ≤  n) (x : ℝ) :
+private lemma monomial_bernstein (n j : ℕ) (hj : j ≤  n) (x : ℝ) :
     x ^ j = ∑ i ∈ range (n + 1),
       ((i.choose j : ℝ) / n.choose j) * bernsteinValue n i x := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hj
@@ -2321,7 +2321,7 @@ lemma monomial_bernstein (n j : ℕ) (hj : j ≤  n) (x : ℝ) :
 private noncomputable def chooseFast (n k : ℕ) : ℕ :=
   if k ≤  n then n.factorial / (k.factorial * (n - k).factorial) else 0
 
-lemma chooseFast_eq (n k : ℕ) : chooseFast n k = n.choose k := by
+private lemma chooseFast_eq (n k : ℕ) : chooseFast n k = n.choose k := by
   by_cases h : k ≤  n
   · simp only [chooseFast, if_pos h, Nat.choose_eq_factorial_div_factorial h]
   · simp only [chooseFast, if_neg h, Nat.choose_eq_zero_of_lt (lt_of_not_ge h)]
@@ -2329,7 +2329,7 @@ lemma chooseFast_eq (n k : ℕ) : chooseFast n k = n.choose k := by
 noncomputable def bernsteinTransform (n : ℕ) (a : Fin (n + 1) → ℚ) (i : Fin (n + 1)) : ℚ :=
   ∑ j : Fin (n + 1), a j * (chooseFast i j : ℚ) / chooseFast n j
 
-lemma bernsteinTransform_sound (n : ℕ) (a : Fin (n + 1) → ℚ) (x : I) :
+private lemma bernsteinTransform_sound (n : ℕ) (a : Fin (n + 1) → ℚ) (x : I) :
     (∑ j : Fin (n + 1), (a j : ℝ) * (x : ℝ) ^ (j : ℕ)) =
       ∑ i : Fin (n + 1), (bernsteinTransform n a i : ℝ) * bernstein n i x := by
   have hm (j : Fin (n + 1)) : (x : ℝ) ^ (j : ℕ) =
@@ -2360,7 +2360,7 @@ noncomputable def bivariatePowerValue (m n : ℕ)
     (a : Fin (m+1) → Fin (n+1) → ℚ) (x y : ℝ) : ℝ :=
   ∑ i : Fin (m+1), ∑ j : Fin (n+1), (a i j:ℝ)*x^(i:ℕ)*y^(j:ℕ)
 
-lemma bivariate_bernstein_identity (m n : ℕ)
+private lemma bivariate_bernstein_identity (m n : ℕ)
     (a row result : Fin (m+1) → Fin (n+1) → ℚ)
     (hr : ∀ i, row i=bernsteinTransform n (a i))
     (hc : ∀ j, (fun i => result i j)=bernsteinTransform m (fun i => row i j))

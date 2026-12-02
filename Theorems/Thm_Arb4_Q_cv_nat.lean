@@ -63,7 +63,7 @@ namespace Q
 
 
 
-@[simp] theorem val_ofNat (m : ℕ) : (ofNat m).val = (m : ℝ) := by
+@[simp] private theorem val_ofNat (m : ℕ) : (ofNat m).val = (m : ℝ) := by
   simp [val, ofNat]
 
 

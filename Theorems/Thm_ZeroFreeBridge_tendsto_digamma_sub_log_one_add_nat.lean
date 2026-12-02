@@ -96,7 +96,7 @@ Remaining sub-bricks: 3b = sum the telescoped series (Summable + tail bound ⟹ 
 
 /-- **Iterated digamma recursion:** `ψ(s+N) = ψ(s) + Σ_{k<N} (s+k)⁻¹` for `Re s > 0`. -/
 -- Proof mirrored from accepted submission de20b90c-358e-4325-bfcb-5698b88c2c46 (by Johan Mercedes).
-theorem digamma_shift {s : ℂ} (hs : 0 < s.re) (N : ℕ) :
+private theorem digamma_shift {s : ℂ} (hs : 0 < s.re) (N : ℕ) :
     Complex.digamma (s + N) = Complex.digamma s + ∑ k ∈ Finset.range N, (s + k)⁻¹ := by
   induction N with
   | zero => simp

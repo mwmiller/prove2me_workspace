@@ -98,7 +98,7 @@ Remaining sub-bricks: 3b = sum the telescoped series (Summable + tail bound ⟹ 
 
 /-- **Iterated digamma recursion:** `ψ(s+N) = ψ(s) + Σ_{k<N} (s+k)⁻¹` for `Re s > 0`. -/
 -- Proof mirrored from accepted submission b5b5d5aa-ba8f-4cf2-8572-06f4dc701a3f (by Johan Mercedes).
-theorem digamma_shift {s : ℂ} (hs : 0 < s.re) (N : ℕ) :
+private theorem digamma_shift {s : ℂ} (hs : 0 < s.re) (N : ℕ) :
     Complex.digamma (s + N) = Complex.digamma s + ∑ k ∈ Finset.range N, (s + k)⁻¹ := by
   induction N with
   | zero => simp
@@ -134,7 +134,7 @@ conjecture1_proved = False. -/
 
 
 /-- Telescoped log shift: `log(s+N) − log s = Σ_{k<N} log(1+(s+k)⁻¹)` on `Re s > 0`. -/
-theorem log_shift {s : ℂ} (hs : 0 < s.re) (N : ℕ) :
+private theorem log_shift {s : ℂ} (hs : 0 < s.re) (N : ℕ) :
     Complex.log (s + N) - Complex.log s
       = ∑ k ∈ Finset.range N, Complex.log (1 + (s + k)⁻¹) := by
   induction N with
@@ -149,7 +149,7 @@ theorem log_shift {s : ℂ} (hs : 0 < s.re) (N : ℕ) :
 
 /-- **The telescoped Binet identity** (finite form): for `Re s > 0` and any `N`,
     `ψ(s) − log s = (ψ(s+N) − log(s+N)) − Σ_{k<N} ((s+k)⁻¹ − log(1+(s+k)⁻¹))`. -/
-theorem digamma_sub_log_telescoped {s : ℂ} (hs : 0 < s.re) (N : ℕ) :
+private theorem digamma_sub_log_telescoped {s : ℂ} (hs : 0 < s.re) (N : ℕ) :
     Complex.digamma s - Complex.log s
       = (Complex.digamma (s + N) - Complex.log (s + N))
         - ∑ k ∈ Finset.range N, ((s + k)⁻¹ - Complex.log (1 + (s + k)⁻¹)) := by

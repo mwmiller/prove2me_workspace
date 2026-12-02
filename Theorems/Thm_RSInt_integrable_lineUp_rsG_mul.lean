@@ -129,7 +129,7 @@ theorem differentiable_rsD : Differentiable ℂ rsD := by
 
 
 
-theorem lineUp_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 + I)).im = v := by simp
+private theorem lineUp_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 + I)).im = v := by simp
 
 
 

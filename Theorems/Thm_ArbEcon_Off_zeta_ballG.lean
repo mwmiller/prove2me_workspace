@@ -259,7 +259,7 @@ namespace Off
 
 /-! ## F. The partial sums. -/
 
-theorem psumK_succ (σ t : ℝ) (k n : ℕ) :
+private theorem psumK_succ (σ t : ℝ) (k n : ℕ) :
     psumK σ t k (n + 1) = psumK σ t k n
       + ((Real.log ((n + 1 : ℕ) : ℝ) : ℝ) : ℂ) ^ k * (((n + 1 : ℕ) : ℕ) : ℂ) ^ (-sOfG σ t) := by
   simp only [psumK]

@@ -70,7 +70,7 @@ namespace RSInt
 
 
 -- Proof mirrored from accepted submission aace2e14-e3a5-42b6-b104-5c308f73b210 (by Johan Mercedes).
-theorem norm_one_sub_I : ‖(1 - I : ℂ)‖ = Real.sqrt 2 := by
+private theorem norm_one_sub_I : ‖(1 - I : ℂ)‖ = Real.sqrt 2 := by
   rw [Complex.norm_def, Complex.normSq_apply]; simp; norm_num
 
 
@@ -244,14 +244,14 @@ theorem rsD_ne_zero_of_ne {x : ℂ} (h : ∀ n : ℤ, x ≠ n) : rsD x ≠ 0 := 
 
 
 
-theorem differentiableAt_rsH {x : ℂ} (h : rsD x ≠ 0) : DifferentiableAt ℂ rsH x := by
+private theorem differentiableAt_rsH {x : ℂ} (h : rsD x ≠ 0) : DifferentiableAt ℂ rsH x := by
   unfold rsH
   exact ((by fun_prop : Differentiable ℂ (fun x : ℂ => cexp (-(↑π * I * x ^ 2)))) x).div
     (differentiable_rsD x) h
 
 
 
-theorem lineDn_pt_ne_int {c : ℝ} (hc : ∀ m : ℤ, (m : ℝ) ≠ c) (v : ℝ) (n : ℤ) :
+private theorem lineDn_pt_ne_int {c : ℝ} (hc : ∀ m : ℤ, (m : ℝ) ≠ c) (v : ℝ) (n : ℤ) :
     (c : ℂ) + v * (1 - I) ≠ n := by
   intro h
   have him := congrArg Complex.im h

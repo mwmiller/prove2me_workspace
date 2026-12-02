@@ -71,7 +71,7 @@ theorem lineDn_eq_rot (c : ℝ) (F : ℂ → ℂ) :
 theorem re_add_im_rotDn (z : ℂ) : ((1 - I) * z).re + ((1 - I) * z).im = 2 * z.im := by
   simp [mul_re, mul_im]; ring
 
-theorem norm_rot_ge (w z : ℂ) (hw : ‖w‖ = Real.sqrt 2) : |z.re| ≤ ‖w * z‖ := by
+private theorem norm_rot_ge (w z : ℂ) (hw : ‖w‖ = Real.sqrt 2) : |z.re| ≤ ‖w * z‖ := by
   rw [norm_mul, hw]
   have h1 : |z.re| ≤ ‖z‖ := abs_re_le_norm z
   have h2 : (1 : ℝ) ≤ Real.sqrt 2 := by
@@ -81,7 +81,7 @@ theorem norm_rot_ge (w z : ℂ) (hw : ‖w‖ = Real.sqrt 2) : |z.re| ≤ ‖w *
 
 
 
-theorem norm_one_sub_I : ‖(1 - I : ℂ)‖ = Real.sqrt 2 := by
+private theorem norm_one_sub_I : ‖(1 - I : ℂ)‖ = Real.sqrt 2 := by
   rw [Complex.norm_def, Complex.normSq_apply]; simp; norm_num
 
 

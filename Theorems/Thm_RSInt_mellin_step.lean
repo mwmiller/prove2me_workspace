@@ -174,7 +174,7 @@ theorem gamma_cpow_line {c : ℝ} (hc : 0 < c) {s : ℂ} (hs : 0 < s.re) (v : �
   have h1 := cpow_mul_cpow_neg_one_add_I s
   linear_combination (-(((c : ℂ) + v * (1 + I)) ^ (-s) * Gamma s)) * h1
 
-theorem continuous_rsG_line {c : ℝ} (hcl : ∀ m : ℤ, (m : ℝ) ≠ c) :
+private theorem continuous_rsG_line {c : ℝ} (hcl : ∀ m : ℤ, (m : ℝ) ≠ c) :
     Continuous (fun v : ℝ => rsG ((c : ℂ) + v * (1 + I))) := by
   rw [continuous_iff_continuousAt]
   intro v

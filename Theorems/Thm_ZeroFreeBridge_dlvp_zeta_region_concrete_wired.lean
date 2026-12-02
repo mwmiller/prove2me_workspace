@@ -31,7 +31,7 @@ namespace ZeroFreeBridge
 /-- **The canonical-decomposition part `g` is analytic on the ball.**  From a `CanonicalDecomp f g R`,
     `g` is analytic at every point of `ball 0 R` (normal form + nonvanishing ⟹ order 0 ⟹ analytic). -/
 -- Proof mirrored from accepted submission 5cfea72c-fe07-447c-bfa9-c004a9296a22 (by Johan Mercedes).
-theorem canonicalDecomp_analyticOnNhd {f g : ℂ → ℂ} {R : ℝ} (D : CanonicalDecomp f g R) :
+private theorem canonicalDecomp_analyticOnNhd {f g : ℂ → ℂ} {R : ℝ} (D : CanonicalDecomp f g R) :
     AnalyticOnNhd ℂ g (ball 0 R) := by
   intro z hz
   have hzc : z ∈ closedBall (0 : ℂ) R := ball_subset_closedBall hz
@@ -41,7 +41,7 @@ theorem canonicalDecomp_analyticOnNhd {f g : ℂ → ℂ} {R : ℝ} (D : Canonic
     (le_of_eq (hnf.meromorphicOrderAt_eq_zero_iff.mpr hne).symm)
 
 /-- `g` is zero-free on `ball 0 R` (a restatement of `CanonicalDecomp.ne_zero`). -/
-theorem canonicalDecomp_ne_zero {f g : ℂ → ℂ} {R : ℝ} (D : CanonicalDecomp f g R) :
+private theorem canonicalDecomp_ne_zero {f g : ℂ → ℂ} {R : ℝ} (D : CanonicalDecomp f g R) :
     ∀ z ∈ ball (0 : ℂ) R, g z ≠ 0 := D.ne_zero
 
 end ZeroFreeBridge

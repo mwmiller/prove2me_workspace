@@ -121,13 +121,13 @@ namespace Q
 
 /-! ## The value homomorphism -/
 
-theorem val_frac (n : ℤ) {d : ℕ} (hd : 1 ≤ d) : (frac n d).val = (n : ℝ) / (d : ℝ) := by
+private theorem val_frac (n : ℤ) {d : ℕ} (hd : 1 ≤ d) : (frac n d).val = (n : ℝ) / (d : ℝ) := by
   simp only [val, frac]
   rw [Nat.cast_sub hd]
   push_cast
   ring_nf
 
-@[simp] theorem val_ofNat (m : ℕ) : (ofNat m).val = (m : ℝ) := by
+@[simp] private theorem val_ofNat (m : ℕ) : (ofNat m).val = (m : ℝ) := by
   simp [val, ofNat]
 
 
@@ -339,42 +339,42 @@ namespace EMHigh
 
 /-! ## M8. The exact Bernoulli numbers `B_2 … B_12` (the constants of K ≤ 6). -/
 
-theorem bernoulli'_five : bernoulli' 5 = 0 := bernoulli'_eq_zero_of_odd (by decide) (by norm_num)
-theorem bernoulli'_seven : bernoulli' 7 = 0 := bernoulli'_eq_zero_of_odd (by decide) (by norm_num)
-theorem bernoulli'_nine : bernoulli' 9 = 0 := bernoulli'_eq_zero_of_odd (by decide) (by norm_num)
-theorem bernoulli'_eleven : bernoulli' 11 = 0 := bernoulli'_eq_zero_of_odd (by decide) (by norm_num)
+private theorem bernoulli'_five : bernoulli' 5 = 0 := bernoulli'_eq_zero_of_odd (by decide) (by norm_num)
+private theorem bernoulli'_seven : bernoulli' 7 = 0 := bernoulli'_eq_zero_of_odd (by decide) (by norm_num)
+private theorem bernoulli'_nine : bernoulli' 9 = 0 := bernoulli'_eq_zero_of_odd (by decide) (by norm_num)
+private theorem bernoulli'_eleven : bernoulli' 11 = 0 := bernoulli'_eq_zero_of_odd (by decide) (by norm_num)
 
-theorem bernoulli'_six : bernoulli' 6 = 1 / 42 := by
+private theorem bernoulli'_six : bernoulli' 6 = 1 / 42 := by
   rw [bernoulli'_def]
   norm_num [Finset.sum_range_succ, Nat.choose, bernoulli'_five]
 
-theorem bernoulli'_eight : bernoulli' 8 = -1 / 30 := by
+private theorem bernoulli'_eight : bernoulli' 8 = -1 / 30 := by
   rw [bernoulli'_def]
   norm_num [Finset.sum_range_succ, Nat.choose, bernoulli'_five, bernoulli'_six, bernoulli'_seven]
 
-theorem bernoulli'_ten : bernoulli' 10 = 5 / 66 := by
+private theorem bernoulli'_ten : bernoulli' 10 = 5 / 66 := by
   rw [bernoulli'_def]
   norm_num [Finset.sum_range_succ, Nat.choose, bernoulli'_five, bernoulli'_six, bernoulli'_seven,
     bernoulli'_eight, bernoulli'_nine]
 
-theorem bernoulli'_twelve : bernoulli' 12 = -691 / 2730 := by
+private theorem bernoulli'_twelve : bernoulli' 12 = -691 / 2730 := by
   rw [bernoulli'_def]
   norm_num [Finset.sum_range_succ, Nat.choose, bernoulli'_five, bernoulli'_six, bernoulli'_seven,
     bernoulli'_eight, bernoulli'_nine, bernoulli'_ten, bernoulli'_eleven]
 
-theorem bernoulli_four' : bernoulli 4 = -1 / 30 := by
+private theorem bernoulli_four' : bernoulli 4 = -1 / 30 := by
   rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_four]
-theorem bernoulli_six' : bernoulli 6 = 1 / 42 := by
+private theorem bernoulli_six' : bernoulli 6 = 1 / 42 := by
   rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_six]
-theorem bernoulli_eight' : bernoulli 8 = -1 / 30 := by
+private theorem bernoulli_eight' : bernoulli 8 = -1 / 30 := by
   rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_eight]
-theorem bernoulli_ten' : bernoulli 10 = 5 / 66 := by
+private theorem bernoulli_ten' : bernoulli 10 = 5 / 66 := by
   rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_ten]
-theorem bernoulli_twelve' : bernoulli 12 = -691 / 2730 := by
+private theorem bernoulli_twelve' : bernoulli 12 = -691 / 2730 := by
   rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_twelve]
 
 /-- The odd Bernoulli numbers `B_3, …, B_13` vanish. -/
-theorem bernoulli_odd_vanish :
+private theorem bernoulli_odd_vanish :
     bernoulli 3 = 0 ∧ bernoulli 5 = 0 ∧ bernoulli 7 = 0 ∧ bernoulli 9 = 0 ∧ bernoulli 11 = 0 ∧
       bernoulli 13 = 0 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact bernoulli_eq_zero_of_odd (by decide) (by norm_num)
@@ -432,7 +432,7 @@ namespace OrderK
 
 
 
-theorem betaN_spec (i : ℕ) (hi : i ≤ 10) :
+private theorem betaN_spec (i : ℕ) (hi : i ≤ 10) :
     (bernoulli (i + 2) : ℝ) / ((i + 2)! : ℝ) = (betaN i : ℝ) / (Lbeta : ℝ) := by
   obtain ⟨h3, h5, h7, h9, h11, _⟩ := bernoulli_odd_vanish
   interval_cases i <;>

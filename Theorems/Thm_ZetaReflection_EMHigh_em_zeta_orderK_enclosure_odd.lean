@@ -71,7 +71,7 @@ namespace EMHigh
 
 
 
-lemma norm_emC (s : ℂ) (k : ℕ) : ‖emC s k‖ = ‖poch s k‖ := by
+private lemma norm_emC (s : ℂ) (k : ℕ) : ‖emC s k‖ = ‖poch s k‖ := by
   simp [emC, norm_pow]
 
 
@@ -127,7 +127,7 @@ theorem emTail_norm_le (m : ℕ) (hm : 1 ≤ m) {s : ℂ} (hs : 0 < s.re) {N : �
 
 
 /-- **The odd saw sup bound**, all real `x`, `K ≥ 1`. -/
-theorem abs_sawBernoulli_odd_le (K : ℕ) (hK : K ≠ 0) (x : ℝ) :
+private theorem abs_sawBernoulli_odd_le (K : ℕ) (hK : K ≠ 0) (x : ℝ) :
     |sawBernoulli (2 * K + 1) x|
       ≤ 2 * ((2 * K + 1)! : ℝ) / (2 * π) ^ (2 * K + 1) * (1 + (π ^ 2 / 6 - 1) / 2 ^ (2 * K - 1)) :=
   abs_bernoulliFun_odd_le K hK ⟨Int.fract_nonneg x, (Int.fract_lt_one x).le⟩
@@ -144,7 +144,7 @@ theorem abs_sawBernoulli_odd_le (K : ℕ) (hK : K ≠ 0) (x : ℝ) :
 
 /-- The order-(2K+1) finite part does not change when the saw-(2K+1) remainder form is used: the
     extra Bernoulli term carries `B_{2K+1} = 0`. -/
-theorem emFiniteM_odd_eq (K : ℕ) (hK : 1 ≤ K) (s : ℂ) (N : ℕ) :
+private theorem emFiniteM_odd_eq (K : ℕ) (hK : 1 ≤ K) (s : ℂ) (N : ℕ) :
     emFiniteM (2 * K + 1) s N = emFiniteM (2 * K) s N := by
   simp only [emFiniteM]
   rw [show 2 * K + 1 - 1 = (2 * K - 1) + 1 by omega, Finset.sum_range_succ,

@@ -129,7 +129,7 @@ namespace Q
 
 /-! ## The value homomorphism -/
 
-theorem val_sub (a b : Q) : (sub a b).val = a.val - b.val := by
+private theorem val_sub (a b : Q) : (sub a b).val = a.val - b.val := by
   have h1 := den_ne a
   have h2 := den_ne b
   simp only [val, sub]
@@ -142,11 +142,11 @@ theorem val_neg (a : Q) : (neg a).val = -a.val := by
   push_cast
   ring
 
-theorem val_qabs (a : Q) : (qabs a).val = |a.val| := by
+private theorem val_qabs (a : Q) : (qabs a).val = |a.val| := by
   simp only [val, qabs]
   rw [abs_div, abs_of_pos (den_pos a), Int.natCast_natAbs, Int.cast_abs]
 
-theorem le_sound {a b : Q} (h : le a b = true) : a.val ≤ b.val := by
+private theorem le_sound {a b : Q} (h : le a b = true) : a.val ≤ b.val := by
   have hz : a.n * ((b.dm : ℤ) + 1) ≤ b.n * ((a.dm : ℤ) + 1) := of_decide_eq_true h
   have hr : (a.n : ℝ) * ((b.dm : ℝ) + 1) ≤ (b.n : ℝ) * ((a.dm : ℝ) + 1) := by exact_mod_cast hz
   simp only [val]
@@ -156,12 +156,12 @@ theorem le_sound {a b : Q} (h : le a b = true) : a.val ≤ b.val := by
 
 
 /-- `0 < n` makes the value positive. -/
-theorem val_pos {a : Q} (hn : 0 < a.n) : 0 < a.val := by
+private theorem val_pos {a : Q} (hn : 0 < a.n) : 0 < a.val := by
   have hn' : (0 : ℝ) < a.n := by exact_mod_cast hn
   exact div_pos hn' (den_pos a)
 
 /-- `0 ≤ n` makes the value nonnegative. -/
-theorem val_nonneg {a : Q} (hn : 0 ≤ a.n) : 0 ≤ a.val := by
+private theorem val_nonneg {a : Q} (hn : 0 ≤ a.n) : 0 ≤ a.val := by
   have hn' : (0 : ℝ) ≤ a.n := by exact_mod_cast hn
   exact div_nonneg hn' (den_pos a).le
 
@@ -598,7 +598,7 @@ open ArbEcon ArbEcon.Off
 
 /-! ## F. Closed forms for the generated budgets (K ≤ 6), and the slab-cell wrapper. -/
 /-- `corrVar` with the Bernoulli numbers replaced by `betaN / Lbeta` (`K ≤ 6`). -/
-theorem corrVar_betaN (K N : ℕ) (hK : K ≤ 6) (r a U : ℝ) :
+private theorem corrVar_betaN (K N : ℕ) (hK : K ≤ 6) (r a U : ℝ) :
     corrVar K N r a U = (N : ℝ) * r / a ^ 2
       + ∑ i ∈ Finset.range (2 * K - 1), |(ArbEcon.OrderK.betaN i : ℝ)| / (ArbEcon.OrderK.Lbeta : ℝ)
           * (((U + r) ^ (i + 1) - U ^ (i + 1)) / (N : ℝ) ^ (i + 1)) := by
@@ -674,7 +674,7 @@ open Q
 
 
 
-theorem val_CpQ (p : ℕ) : (CpQ p).val = ArbEcon.Off.Cp p := by
+private theorem val_CpQ (p : ℕ) : (CpQ p).val = ArbEcon.Off.Cp p := by
   have hd : 1 ≤ (p + 1)! * (p + 1) := Nat.mul_pos (Nat.factorial_pos _) (Nat.succ_pos _)
   rw [CpQ, val_frac _ hd]
   unfold ArbEcon.Off.Cp
@@ -687,12 +687,12 @@ theorem val_CpQ (p : ℕ) : (CpQ p).val = ArbEcon.Off.Cp p := by
 
 
 
-theorem npow_two_n_pos {a : Q} (ha : 0 < a.n) : 0 < (npow a 2).n := by
+private theorem npow_two_n_pos {a : Q} (ha : 0 < a.n) : 0 < (npow a 2).n := by
   show 0 < 1 * a.n * a.n
   rw [one_mul]
   exact mul_pos ha ha
 
-theorem val_corrVarQ (K N : ℕ) (hK : K ≤ 6) (hN : 0 < N) (r a U : Q) (ha : 0 < a.n) :
+private theorem val_corrVarQ (K N : ℕ) (hK : K ≤ 6) (hN : 0 < N) (r a U : Q) (ha : 0 < a.n) :
     (corrVarQ K N r a U).val = ArbEcon.Off.corrVar K N r.val a.val U.val := by
   rw [H1000Oct.corrVar_betaN K N hK]
   unfold corrVarQ
@@ -733,7 +733,7 @@ theorem val_pochQ (σ t : Q) : ∀ k, (pochQ σ t k).val = pochNormSq σ.val t.v
 
 
 
-theorem val_tQ (tn tq : ℕ) : (tQ tn tq).val = (tn : ℝ) / 2 ^ tq := by
+private theorem val_tQ (tn tq : ℕ) : (tQ tn tq).val = (tn : ℝ) / 2 ^ tq := by
   rw [tQ, val_frac _ (Nat.one_le_two_pow)]
   push_cast
   ring

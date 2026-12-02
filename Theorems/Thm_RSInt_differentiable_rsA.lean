@@ -205,7 +205,7 @@ theorem differentiable_rsD : Differentiable ℂ rsD := by
 
 
 
-theorem lineUp_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 + I)).im = v := by simp
+private theorem lineUp_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 + I)).im = v := by simp
 
 
 
@@ -376,7 +376,7 @@ namespace RSInt
 
 
 
-theorem continuous_rsG_line {c : ℝ} (hcl : ∀ m : ℤ, (m : ℝ) ≠ c) :
+private theorem continuous_rsG_line {c : ℝ} (hcl : ∀ m : ℤ, (m : ℝ) ≠ c) :
     Continuous (fun v : ℝ => rsG ((c : ℂ) + v * (1 + I))) := by
   rw [continuous_iff_continuousAt]
   intro v
@@ -497,7 +497,7 @@ theorem norm_le_of_upLine (c v : ℝ) : ‖(c : ℂ) + v * (1 + I)‖ ≤ |c| + 
 
 
 
-theorem upLine_mem_slitPlane {c : ℝ} (hc : 0 < c) (v : ℝ) : (c : ℂ) + v * (1 + I) ∈ slitPlane := by
+private theorem upLine_mem_slitPlane {c : ℝ} (hc : 0 < c) (v : ℝ) : (c : ℂ) + v * (1 + I) ∈ slitPlane := by
   rw [mem_slitPlane_iff]
   rcases eq_or_ne v 0 with rfl | hv
   · left; simpa using hc

@@ -45,11 +45,11 @@ namespace ArbEcon
 
 /-! ## A. floor division / shifts, cast to ℝ -/
 
-@[simp] theorem p_div (a b : ℕ) : Nat.div a b = a / b := rfl
+@[simp] private theorem p_div (a b : ℕ) : Nat.div a b = a / b := rfl
 
 
 
-theorem logLoop_spec (one m : ℕ) :
+private theorem logLoop_spec (one m : ℕ) :
     ∀ (fuel i pw S : ℕ), pw = m ^ (i + 1) → S = ∑ j ∈ range i, one / (m ^ (j + 1) * (j + 1)) →
       LogSpec one m (logLoop one m fuel i pw S) := by
   intro fuel
@@ -71,7 +71,7 @@ theorem logLoop_spec (one m : ℕ) :
       · show S + one / (pw * (i + 1)) = ∑ j ∈ range (i + 1), one / (m ^ (j + 1) * (j + 1))
         rw [sum_range_succ, ← hS, hpw]
 
-theorem logFix_spec (one m : ℕ) :
+private theorem logFix_spec (one m : ℕ) :
     ∀ (K i pw S : ℕ), pw = m ^ (i + 1) → S = ∑ j ∈ range i, one / (m ^ (j + 1) * (j + 1)) →
       LogSpec one m (logFix one m K i pw S) := by
   intro K
@@ -187,7 +187,7 @@ theorem theta_bracket (P tn tq : ℕ) (L : ℝ) (lloN lhiN : ℕ)
 
 
 
-theorem logInc_spec (c : Cfg) (t : ℝ) (K : ℕ) (hv : Valid c t K) (m : ℕ) :
+private theorem logInc_spec (c : Cfg) (t : ℝ) (K : ℕ) (hv : Valid c t K) (m : ℕ) :
     LogSpec (2 ^ c.P) m (logInc c m) := by
   rw [← hv.one_eq]
   show LogSpec c.one m (Bool.rec (logLoop c.one m c.lnfuel 0 m 0) (c.lnf m) (Nat.ble c.lnbig m))

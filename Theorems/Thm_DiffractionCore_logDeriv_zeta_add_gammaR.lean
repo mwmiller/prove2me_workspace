@@ -72,7 +72,7 @@ theorem gammaRArch_exp :
     gammaRArch = fun z => Complex.exp (Complex.log (Real.pi : ℂ) * (-z / 2)) :=
   funext fun z => Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero) _
 
-theorem gammaRArch_hasDerivAt (s : ℂ) :
+private theorem gammaRArch_hasDerivAt (s : ℂ) :
     HasDerivAt gammaRArch
       (Complex.exp (Complex.log (Real.pi : ℂ) * (-s / 2))
         * (Complex.log (Real.pi : ℂ) * (-(1 / 2)))) s := by
@@ -270,7 +270,7 @@ namespace RHInBoxAnalytic
     (Verbatim from the merged `BlaschkeBox.lean`; pure Mathlib, function-agnostic.) -/
 
 /-- Log-derivatives agree wherever the functions agree on a NEIGHBORHOOD. -/
-theorem logDeriv_congr_nhds {f₁ f₂ : ℂ → ℂ} {z : ℂ} (h : f₁ =ᶠ[nhds z] f₂) :
+private theorem logDeriv_congr_nhds {f₁ f₂ : ℂ → ℂ} {z : ℂ} (h : f₁ =ᶠ[nhds z] f₂) :
     logDeriv f₁ z = logDeriv f₂ z := by
   rw [logDeriv_apply, logDeriv_apply, h.deriv_eq, h.eq_of_nhds]
 

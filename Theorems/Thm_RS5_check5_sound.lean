@@ -468,7 +468,7 @@ namespace ArbEcon
 
 
 
-theorem inv_init (c : Cfg) (t : ℝ) (hone : c.one = 2 ^ c.P) : Inv c t 1 (St.init c) := by
+private theorem inv_init (c : Cfg) (t : ℝ) (hone : c.one = 2 ^ c.P) : Inv c t 1 (St.init c) := by
   have hps : psum t 1 = 1 := by simp [psum]
   refine ⟨rfl, le_rfl, ?_, ?_, ?_, ?_⟩ <;> simp [St.init, hps, hone]
 
@@ -476,7 +476,7 @@ theorem inv_init (c : Cfg) (t : ℝ) (hone : c.one = 2 ^ c.P) : Inv c t 1 (St.in
 
 
 
-theorem run_sound (c : Cfg) (t : ℝ) (K : ℕ) (hv : Valid c t K) :
+private theorem run_sound (c : Cfg) (t : ℝ) (K : ℕ) (hv : Valid c t K) :
     ∀ (L n : ℕ) (s : St), Inv c t n s → Inv c t (n + L) (run c L s) := by
   intro L
   induction L with

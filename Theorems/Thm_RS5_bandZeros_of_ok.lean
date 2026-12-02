@@ -131,7 +131,7 @@ end Generic
 /-! ## 4. the band certificate -/
 
 -- Proof mirrored from accepted submission 159e619e-327c-4398-96bb-6d709b2d12ca (by Johan Mercedes).
-theorem ltH_real {s s' : Sample} (h : ltH s s' = true) : s.t < s'.t := by
+private theorem ltH_real {s s' : Sample} (h : ltH s s' = true) : s.t < s'.t := by
   unfold ltH at h
   rw [decide_eq_true_eq] at h
   have h' : ((s.tn * 2 ^ s'.tq : ℕ) : ℝ) < ((s'.tn * 2 ^ s.tq : ℕ) : ℝ) := by exact_mod_cast h

@@ -84,7 +84,7 @@ theorem neg_log_one_sub_nonneg {x : ℝ} (hx0 : 0 ≤ x) (hx : x < 1) : 0 ≤ -R
 
 
 
-theorem prime_inv_sq_le (p : Nat.Primes) : (((p : ℕ) : ℝ) ^ 2)⁻¹ ≤ 1 / 4 := by
+private theorem prime_inv_sq_le (p : Nat.Primes) : (((p : ℕ) : ℝ) ^ 2)⁻¹ ≤ 1 / 4 := by
   have h2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.prop.two_le
   have h4 : (4 : ℝ) ≤ ((p : ℕ) : ℝ) ^ 2 := by nlinarith
   rw [inv_eq_one_div]

@@ -155,7 +155,7 @@ theorem integral_Epart (s : ℂ) :
 
 /-! ## 8. Integrability of the two pieces on (0, oo) -/
 
-theorem le_exp_sub_exp {ρ : ℝ} (hρ : 0 ≤ ρ) :
+private theorem le_exp_sub_exp {ρ : ℝ} (hρ : 0 ≤ ρ) :
     ρ ≤ Real.exp (ρ / 2) - Real.exp (-(ρ / 2)) := by
   have h := Real.self_le_sinh_iff.mpr (by linarith : 0 ≤ ρ / 2)
   rw [Real.sinh_eq] at h

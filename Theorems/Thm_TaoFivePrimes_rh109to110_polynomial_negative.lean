@@ -23,7 +23,7 @@ set_option autoImplicit false
 
 namespace TaoZetaNumerics
 
-lemma bernstein_lower_bound (n : ℕ) (c : Fin (n + 1) → ℝ) (L : ℝ)
+private lemma bernstein_lower_bound (n : ℕ) (c : Fin (n + 1) → ℝ) (L : ℝ)
     (hc : ∀ i, L ≤  c i) (x : I) :
     L ≤  ∑ i : Fin (n + 1), c i * bernstein n i x := by
   calc
@@ -32,7 +32,7 @@ lemma bernstein_lower_bound (n : ℕ) (c : Fin (n + 1) → ℝ) (L : ℝ)
     _ ≤  ∑ i : Fin (n + 1), c i * bernstein n i x := by
       exact sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (hc i) bernstein_nonneg
 
-lemma bernstein_lower_bound_two (m n : ℕ) (c : Fin (m + 1) → Fin (n + 1) → ℝ)
+private lemma bernstein_lower_bound_two (m n : ℕ) (c : Fin (m + 1) → Fin (n + 1) → ℝ)
     (L : ℝ) (hc : ∀ i j, L ≤  c i j) (x y : I) :
     L ≤  ∑ i : Fin (m + 1), ∑ j : Fin (n + 1),
       c i j * bernstein m i x * bernstein n j y := by
@@ -58,7 +58,7 @@ namespace TaoZetaNumerics
 private noncomputable def bernsteinValue (n i : ℕ) (x : ℝ) : ℝ :=
   (n.choose i : ℝ) * x ^ i * (1 - x) ^ (n - i)
 
-lemma monomial_bernstein (n j : ℕ) (hj : j ≤  n) (x : ℝ) :
+private lemma monomial_bernstein (n j : ℕ) (hj : j ≤  n) (x : ℝ) :
     x ^ j = ∑ i ∈ range (n + 1),
       ((i.choose j : ℝ) / n.choose j) * bernsteinValue n i x := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hj
@@ -98,7 +98,7 @@ lemma monomial_bernstein (n j : ℕ) (hj : j ≤  n) (x : ℝ) :
 private noncomputable def chooseFast (n k : ℕ) : ℕ :=
   if k ≤  n then n.factorial / (k.factorial * (n - k).factorial) else 0
 
-lemma chooseFast_eq (n k : ℕ) : chooseFast n k = n.choose k := by
+private lemma chooseFast_eq (n k : ℕ) : chooseFast n k = n.choose k := by
   by_cases h : k ≤  n
   · simp only [chooseFast, if_pos h, Nat.choose_eq_factorial_div_factorial h]
   · simp only [chooseFast, if_neg h, Nat.choose_eq_zero_of_lt (lt_of_not_ge h)]
@@ -106,7 +106,7 @@ lemma chooseFast_eq (n k : ℕ) : chooseFast n k = n.choose k := by
 private noncomputable def bernsteinTransform (n : ℕ) (a : Fin (n + 1) → ℚ) (i : Fin (n + 1)) : ℚ :=
   ∑ j : Fin (n + 1), a j * (chooseFast i j : ℚ) / chooseFast n j
 
-lemma bernsteinTransform_sound (n : ℕ) (a : Fin (n + 1) → ℚ) (x : I) :
+private lemma bernsteinTransform_sound (n : ℕ) (a : Fin (n + 1) → ℚ) (x : I) :
     (∑ j : Fin (n + 1), (a j : ℝ) * (x : ℝ) ^ (j : ℕ)) =
       ∑ i : Fin (n + 1), (bernsteinTransform n a i : ℝ) * bernstein n i x := by
   have hm (j : Fin (n + 1)) : (x : ℝ) ^ (j : ℕ) =
@@ -133,7 +133,7 @@ private noncomputable def bivariatePowerValue (m n : ℕ)
     (a : Fin (m+1) → Fin (n+1) → ℚ) (x y : ℝ) : ℝ :=
   ∑ i : Fin (m+1), ∑ j : Fin (n+1), (a i j:ℝ)*x^(i:ℕ)*y^(j:ℕ)
 
-lemma bivariate_bernstein_identity (m n : ℕ)
+private lemma bivariate_bernstein_identity (m n : ℕ)
     (a row result : Fin (m+1) → Fin (n+1) → ℚ)
     (hr : ∀ i, row i=bernsteinTransform n (a i))
     (hc : ∀ j, (fun i => result i j)=bernsteinTransform m (fun i => row i j))

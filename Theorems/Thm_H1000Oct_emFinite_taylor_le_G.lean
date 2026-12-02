@@ -100,7 +100,7 @@ namespace Off
 -- Proof mirrored from accepted submission 658c3ce1-e707-41d1-8939-7b66ff78c4b5 (by Johan Mercedes).
 theorem Cp_nonneg (p : ℕ) : 0 ≤ Cp p := by unfold Cp; positivity
 
-theorem exp_taylor_le (w : ℂ) (hw : ‖w‖ ≤ 1) (p : ℕ) :
+private theorem exp_taylor_le (w : ℂ) (hw : ‖w‖ ≤ 1) (p : ℕ) :
     ‖Complex.exp w - ∑ k ∈ Finset.range (p + 1), w ^ k / (k ! : ℂ)‖ ≤ ‖w‖ ^ (p + 1) * Cp p := by
   have h := Complex.exp_bound hw (n := p + 1) (by omega)
   refine le_trans h (le_of_eq ?_)
@@ -111,7 +111,7 @@ theorem exp_taylor_le (w : ℂ) (hw : ‖w‖ ≤ 1) (p : ℕ) :
 
 /-! ## T2. Shifting the exponent. -/
 
-theorem natCpow_neg_add (n : ℕ) (hn : 1 ≤ n) (c h : ℂ) :
+private theorem natCpow_neg_add (n : ℕ) (hn : 1 ≤ n) (c h : ℂ) :
     (n : ℂ) ^ (-(c + h)) = (n : ℂ) ^ (-c) * Complex.exp (-(h * ((Real.log n : ℝ) : ℂ))) := by
   have hne : (n : ℂ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
   have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
@@ -139,7 +139,7 @@ theorem natCpow_neg_add (n : ℕ) (hn : 1 ≤ n) (c h : ℂ) :
 
 
 
-theorem exp_one_le_three : Real.exp 1 ≤ 3 := by
+private theorem exp_one_le_three : Real.exp 1 ≤ 3 := by
   have := Real.exp_one_lt_d9
   linarith
 

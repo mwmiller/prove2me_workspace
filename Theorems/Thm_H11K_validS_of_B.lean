@@ -144,13 +144,13 @@ theorem den_pos (a : Q) : (0 : ℝ) < (a.dm : ℝ) + 1 := by positivity
 
 theorem den_ne (a : Q) : (a.dm : ℝ) + 1 ≠ 0 := ne_of_gt (den_pos a)
 
-theorem val_frac (n : ℤ) {d : ℕ} (hd : 1 ≤ d) : (frac n d).val = (n : ℝ) / (d : ℝ) := by
+private theorem val_frac (n : ℤ) {d : ℕ} (hd : 1 ≤ d) : (frac n d).val = (n : ℝ) / (d : ℝ) := by
   simp only [val, frac]
   rw [Nat.cast_sub hd]
   push_cast
   ring_nf
 
-@[simp] theorem val_ofNat (m : ℕ) : (ofNat m).val = (m : ℝ) := by
+@[simp] private theorem val_ofNat (m : ℕ) : (ofNat m).val = (m : ℝ) := by
   simp [val, ofNat]
 
 
@@ -195,14 +195,14 @@ private theorem val_npow (a : Q) : ∀ k, (npow a k).val = a.val ^ k
 
 /-! ## The comparisons -/
 
-theorem le_sound {a b : Q} (h : le a b = true) : a.val ≤ b.val := by
+private theorem le_sound {a b : Q} (h : le a b = true) : a.val ≤ b.val := by
   have hz : a.n * ((b.dm : ℤ) + 1) ≤ b.n * ((a.dm : ℤ) + 1) := of_decide_eq_true h
   have hr : (a.n : ℝ) * ((b.dm : ℝ) + 1) ≤ (b.n : ℝ) * ((a.dm : ℝ) + 1) := by exact_mod_cast hz
   simp only [val]
   rw [div_le_div_iff₀ (den_pos a) (den_pos b)]
   exact hr
 
-theorem lt_sound {a b : Q} (h : lt a b = true) : a.val < b.val := by
+private theorem lt_sound {a b : Q} (h : lt a b = true) : a.val < b.val := by
   have hz : a.n * ((b.dm : ℤ) + 1) < b.n * ((a.dm : ℤ) + 1) := of_decide_eq_true h
   have hr : (a.n : ℝ) * ((b.dm : ℝ) + 1) < (b.n : ℝ) * ((a.dm : ℝ) + 1) := by exact_mod_cast hz
   simp only [val]

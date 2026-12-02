@@ -33,7 +33,7 @@ namespace ZeroFreeBridge
     half-plane `stripDomain = {s | 0 < Re s} \ {1}`, assembled from the discharged R1/R2/R3 via
     `zeta_fract_repr_of`.  This is the input (R) that `zeta_strip_bound_of` consumes. -/
 -- Proof mirrored from accepted submission 7e83073e-ddae-4ea5-bb7a-f6d34f51913c (by Johan Mercedes).
-theorem zeta_fract_repr {s : ℂ} (hs : s ∈ stripDomain) : riemannZeta s = stripRHS s :=
+private theorem zeta_fract_repr {s : ℂ} (hs : s ∈ stripDomain) : riemannZeta s = stripRHS s :=
   zeta_fract_repr_of
     (fun {z} hz => zeta_repr_R1 hz)
     (fun {z} hz => differentiableAt_fractIntegral (show (0 : ℝ) < z.re from hz.1))
@@ -190,7 +190,7 @@ namespace ZeroFreeBridge
    of `zeta_boundary_contradiction`, which likewise takes its analytic limits as hypotheses.  Crude
    growth only (~|t|), NOT the sharp |t|^{1-sigma} nor the log|t| that feeds the region; and the VK rate
    needs VMVT (absent from Mathlib).  conjecture1_proved = False. -/
-theorem zeta_strip_bound_of {s I : ℂ}
+private theorem zeta_strip_bound_of {s I : ℂ}
     (hrepr : riemannZeta s = s / (s - 1) - s * I) (hI : ‖I‖ ≤ 1 / s.re) :
     ‖riemannZeta s‖ ≤ ‖s‖ / ‖s - 1‖ + ‖s‖ / s.re := by
   rw [hrepr]
@@ -230,7 +230,7 @@ namespace ZeroFreeBridge
 /-- The UNCONDITIONAL crude strip growth bound: on the punctured right half-plane,
     `‖ζ(s)‖ ≤ ‖s‖/‖s-1‖ + ‖s‖/Re s`.  Assembled from input (R) `zeta_fract_repr` and input (B)
     `zeta_repr_integral_bound` via `zeta_strip_bound_of`. -/
-theorem zeta_strip_bound {s : ℂ} (hs : s ∈ stripDomain) :
+private theorem zeta_strip_bound {s : ℂ} (hs : s ∈ stripDomain) :
     ‖riemannZeta s‖ ≤ ‖s‖ / ‖s - 1‖ + ‖s‖ / s.re := by
   have hs0 : 0 < s.re := hs.1
   exact zeta_strip_bound_of (I := fractIntegral s) (zeta_fract_repr hs)

@@ -101,7 +101,7 @@ theorem lineUp_gauss_zero (c : ℝ) :
 
 /-! ## 4. Gaussian tails, line integrability, and the strip wrappers -/
 
-theorem gauss_tail_small {C a b : ℝ} (ha : 0 < a) :
+private theorem gauss_tail_small {C a b : ℝ} (ha : 0 < a) :
     ∀ ε > 0, ∃ Y : ℝ, 1 ≤ Y ∧ ∀ y : ℝ, Y ≤ |y| → C * Real.exp (-a * y ^ 2 + b * |y|) ≤ ε := by
   intro ε hε
   set K := Real.exp (b ^ 2 / (2 * a)) with hK

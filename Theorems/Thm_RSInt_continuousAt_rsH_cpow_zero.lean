@@ -69,7 +69,7 @@ theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
   · rintro ⟨n, rfl⟩
     exact ⟨n, by ring⟩
 
-theorem rsD_int (n : ℤ) : rsD n = 0 := (rsD_eq_zero_iff _).mpr ⟨n, rfl⟩
+private theorem rsD_int (n : ℤ) : rsD n = 0 := (rsD_eq_zero_iff _).mpr ⟨n, rfl⟩
 
 theorem differentiable_rsD : Differentiable ℂ rsD := by
   unfold rsD; fun_prop

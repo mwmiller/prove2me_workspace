@@ -92,19 +92,19 @@ theorem differentiable_rsD : Differentiable ℂ rsD := by
 
 /-! ## 2. Norm bounds -/
 
-theorem norm_exp_piI_sq (x : ℂ) :
+private theorem norm_exp_piI_sq (x : ℂ) :
     ‖cexp (↑π * I * x ^ 2)‖ = Real.exp (-(2 * π * x.re * x.im)) := by
   rw [Complex.norm_exp]; congr 1; simp [pow_two, mul_re, mul_im]; ring
 
 
 
-theorem norm_exp_piI (x : ℂ) : ‖cexp (↑π * I * x)‖ = Real.exp (-(π * x.im)) := by
+private theorem norm_exp_piI (x : ℂ) : ‖cexp (↑π * I * x)‖ = Real.exp (-(π * x.im)) := by
   rw [Complex.norm_exp]; congr 1; simp [mul_re, mul_im]
 
-theorem norm_exp_neg_piI (x : ℂ) : ‖cexp (-(↑π * I * x))‖ = Real.exp (π * x.im) := by
+private theorem norm_exp_neg_piI (x : ℂ) : ‖cexp (-(↑π * I * x))‖ = Real.exp (π * x.im) := by
   rw [Complex.norm_exp]; congr 1; simp [mul_re, mul_im]
 
-theorem norm_rsD_ge (x : ℂ) :
+private theorem norm_rsD_ge (x : ℂ) :
     Real.exp (π * |x.im|) - Real.exp (-(π * |x.im|)) ≤ ‖rsD x‖ := by
   unfold rsD
   rcases le_total 0 x.im with h | h
@@ -319,7 +319,7 @@ namespace RSInt
 
 
 /-- A point `p + v (1+i)` with `0 < p < 1` is never an integer. -/
-theorem pt_ne_int {p : ℝ} (hp : 0 < p) (hp1 : p < 1) (v : ℝ) (n : ℤ) :
+private theorem pt_ne_int {p : ℝ} (hp : 0 < p) (hp1 : p < 1) (v : ℝ) (n : ℤ) :
     (p : ℂ) + ((0 : ℝ) + v * (1 + I)) ≠ n := by
   have := lineUp_pt_ne_int (c := p) (notInt_of_Ioo (n := 0) (by simpa using hp)
     (by simpa using hp1)) v n

@@ -64,7 +64,7 @@ noncomputable section
 namespace RSInt
 
 -- Proof mirrored from accepted submission dc97539a-006c-42fb-93ce-203ff14a17f6 (by Johan Mercedes).
-theorem rsThetaMain_eq_thetaMain (t : ℝ) : rsThetaMain t = ZeroFreeBridge.thetaMain t := rfl
+private theorem rsThetaMain_eq_thetaMain (t : ℝ) : rsThetaMain t = ZeroFreeBridge.thetaMain t := rfl
 
 
 

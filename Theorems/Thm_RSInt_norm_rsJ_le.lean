@@ -130,13 +130,13 @@ theorem differentiable_rsD : Differentiable ℂ rsD := by
 
 
 
-theorem norm_exp_piI (x : ℂ) : ‖cexp (↑π * I * x)‖ = Real.exp (-(π * x.im)) := by
+private theorem norm_exp_piI (x : ℂ) : ‖cexp (↑π * I * x)‖ = Real.exp (-(π * x.im)) := by
   rw [Complex.norm_exp]; congr 1; simp [mul_re, mul_im]
 
-theorem norm_exp_neg_piI (x : ℂ) : ‖cexp (-(↑π * I * x))‖ = Real.exp (π * x.im) := by
+private theorem norm_exp_neg_piI (x : ℂ) : ‖cexp (-(↑π * I * x))‖ = Real.exp (π * x.im) := by
   rw [Complex.norm_exp]; congr 1; simp [mul_re, mul_im]
 
-theorem norm_rsD_ge (x : ℂ) :
+private theorem norm_rsD_ge (x : ℂ) :
     Real.exp (π * |x.im|) - Real.exp (-(π * |x.im|)) ≤ ‖rsD x‖ := by
   unfold rsD
   rcases le_total 0 x.im with h | h
@@ -196,7 +196,7 @@ theorem norm_le_of_upStrip {x : ℂ} {c₁ c₂ : ℝ} (hx : x.re - x.im ∈ Icc
 
 /-! ## 4. Gaussian tails, line integrability, and the strip wrappers -/
 
-theorem gauss_tail_small {C a b : ℝ} (ha : 0 < a) :
+private theorem gauss_tail_small {C a b : ℝ} (ha : 0 < a) :
     ∀ ε > 0, ∃ Y : ℝ, 1 ≤ Y ∧ ∀ y : ℝ, Y ≤ |y| → C * Real.exp (-a * y ^ 2 + b * |y|) ≤ ε := by
   intro ε hε
   set K := Real.exp (b ^ 2 / (2 * a)) with hK
@@ -239,7 +239,7 @@ theorem gauss_tail_small {C a b : ℝ} (ha : 0 < a) :
 
 
 
-theorem lineUp_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 + I)).im = v := by simp
+private theorem lineUp_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 + I)).im = v := by simp
 
 
 
@@ -446,7 +446,7 @@ namespace RSInt
 
 
 
-theorem rsJ_line_eq {p : ℝ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c₂)
+private theorem rsJ_line_eq {p : ℝ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c₂)
     (h₁ : -p < c₁) (h₂ : c₂ < 1 - p) (hc1 : -1 ≤ c₁) (hc2 : c₂ ≤ 1) :
     lineUp c₁ (fun w => cexp (2 * ↑π * I * w ^ 2) / rsD (p + w)) =
       lineUp c₂ (fun w => cexp (2 * ↑π * I * w ^ 2) / rsD (p + w)) := by
@@ -489,7 +489,7 @@ theorem rsJ_line_eq {p : ℝ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c₂)
   linarith
 
 /-- The tau = 2 Mordell integral may be computed on the midline through `1/2 - p`. -/
-theorem rsJ_eq_mid {p : ℝ} (hp : 0 < p) (hp1 : p < 1) :
+private theorem rsJ_eq_mid {p : ℝ} (hp : 0 < p) (hp1 : p < 1) :
     rsJ p = lineUp (1 / 2 - p) (fun w => cexp (2 * ↑π * I * w ^ 2) / rsD (p + w)) := by
   unfold rsJ
   rcases le_total p (1 / 2) with h | h

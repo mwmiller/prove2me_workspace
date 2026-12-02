@@ -85,7 +85,7 @@ namespace RSInt
 
 /-! ## 1. The kernels and their algebra -/
 
-theorem gauss_tail_small {C a b : ℝ} (ha : 0 < a) :
+private theorem gauss_tail_small {C a b : ℝ} (ha : 0 < a) :
     ∀ ε > 0, ∃ Y : ℝ, 1 ≤ Y ∧ ∀ y : ℝ, Y ≤ |y| → C * Real.exp (-a * y ^ 2 + b * |y|) ≤ ε := by
   intro ε hε
   set K := Real.exp (b ^ 2 / (2 * a)) with hK
@@ -132,11 +132,11 @@ theorem gauss_tail_small {C a b : ℝ} (ha : 0 < a) :
 
 
 
-theorem lineDn_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 - I)).im = -v := by simp
+private theorem lineDn_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 - I)).im = -v := by simp
 
 
 
-theorem integrable_lineDn {F : ℂ → ℂ} {c₁ c₂ c : ℝ} (hc : c ∈ Icc c₁ c₂)
+private theorem integrable_lineDn {F : ℂ → ℂ} {c₁ c₂ c : ℝ} (hc : c ∈ Icc c₁ c₂)
     (hcont : ContinuousOn F {x : ℂ | x.re + x.im ∈ Icc c₁ c₂})
     {C a b : ℝ} (ha : 0 < a)
     (hbound : ∀ x : ℂ, x.re + x.im ∈ Icc c₁ c₂ → 1 ≤ |x.im| →
@@ -194,7 +194,7 @@ theorem lineDn_eq_of_strip' {F : ℂ → ℂ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c
 
 
 
-theorem differentiableAt_rsH {x : ℂ} (h : rsD x ≠ 0) : DifferentiableAt ℂ rsH x := by
+private theorem differentiableAt_rsH {x : ℂ} (h : rsD x ≠ 0) : DifferentiableAt ℂ rsH x := by
   unfold rsH
   exact ((by fun_prop : Differentiable ℂ (fun x : ℂ => cexp (-(↑π * I * x ^ 2)))) x).div
     (differentiable_rsD x) h
@@ -282,7 +282,7 @@ namespace RSInt
 
 /-! ## 1. Growth of `x^w` -/
 
-theorem norm_cpow_le_exp {w : ℂ} (hw : 0 ≤ w.re) (x : ℂ) :
+private theorem norm_cpow_le_exp {w : ℂ} (hw : 0 ≤ w.re) (x : ℂ) :
     ‖x ^ w‖ ≤ Real.exp (π * |w.im|) * Real.exp (w.re * ‖x‖) := by
   have h1 : 1 ≤ Real.exp (π * |w.im|) * Real.exp (w.re * ‖x‖) := by
     rw [← Real.exp_add]; exact Real.one_le_exp (by positivity)
@@ -328,7 +328,7 @@ theorem norm_cpow_le_exp {w : ℂ} (hw : 0 ≤ w.re) (x : ℂ) :
 
 
 
-theorem growth_cpow_sub_one {s : ℂ} (hs : 1 ≤ s.re) (x : ℂ) :
+private theorem growth_cpow_sub_one {s : ℂ} (hs : 1 ≤ s.re) (x : ℂ) :
     ‖x ^ (s - 1)‖ ≤ Real.exp (π * |s.im|) * Real.exp ((s.re - 1) * ‖x‖) := by
   have := norm_cpow_le_exp (w := s - 1) (by simp; linarith) x
   simpa using this

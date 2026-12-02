@@ -63,7 +63,7 @@ namespace ArgZetaTwo
 
 /-- The Euler product in exponential form (Mathlib). -/
 -- Proof mirrored from accepted submission b38e70c8-8c60-4f4f-8bca-30fa55af93ff (by Johan Mercedes).
-theorem exp_primeLog {s : ℂ} (hs : 1 < s.re) : Complex.exp (primeLog s) = riemannZeta s :=
+private theorem exp_primeLog {s : ℂ} (hs : 1 < s.re) : Complex.exp (primeLog s) = riemannZeta s :=
   riemannZeta_eulerProduct_exp_log hs
 
 
@@ -93,7 +93,7 @@ theorem exp_primeLog {s : ℂ} (hs : 1 < s.re) : Complex.exp (primeLog s) = riem
 
 
 /-- `exp G = π²/6`: the Euler product at the real point `2`. -/
-theorem exp_primeSum : Real.exp primeSum = Real.pi ^ 2 / 6 := by
+private theorem exp_primeSum : Real.exp primeSum = Real.pi ^ 2 / 6 := by
   have h := exp_primeLog (s := 2) (by norm_num)
   rw [primeLog_two, riemannZeta_two, ← Complex.ofReal_exp] at h
   exact_mod_cast h
@@ -104,7 +104,7 @@ theorem primeSum_eq : primeSum = Real.log (Real.pi ^ 2 / 6) := by
 
 
 
-theorem primeSum_lt : primeSum < 249 / 500 := by
+private theorem primeSum_lt : primeSum < 249 / 500 := by
   rw [primeSum_eq]; exact log_pi_sq_div_six_lt
 
 
@@ -112,7 +112,7 @@ theorem primeSum_lt : primeSum < 249 / 500 := by
 /-! ## 3. `|arg ζ(2 + i t)| ≤ G` -/
 
 /-- The point `2 + i t`. -/
-theorem re_two_add (t : ℝ) : ((2 : ℂ) + (t : ℂ) * I).re = 2 := by simp
+private theorem re_two_add (t : ℝ) : ((2 : ℂ) + (t : ℂ) * I).re = 2 := by simp
 
 
 
