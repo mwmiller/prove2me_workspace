@@ -99,6 +99,19 @@ if command -v python3 >/dev/null 2>&1; then
   rm -f "$hc_err"
   [ -z "$clash" ] && ok "no referenced declaration clash in any import closure" \
                   || { fail "clash in import closure:"; echo "$clash"; }
+
+  # hygiene_clashes.py compares the two declarations' elaborated types, so it
+  # reports a duplicate as merged even when elaborating the proof emits an
+  # auxiliary `def` under the parent (`foo._f` from the equation compiler, or
+  # `foo._simp_N_M` from `simp`).  `def`s are never thmInfo, so byte-identical
+  # copies still collide at import time.  child_clash_scan.py covers that gap;
+  # MED is opt-in (--med) because `simp` is ubiquitous and mostly harmless.
+  cc_err=$(mktemp)
+  child=$(python3 scripts/child_clash_scan.py 2>"$cc_err")
+  [ -s "$cc_err" ] && info "$(tr -d '\n' < "$cc_err")"
+  rm -f "$cc_err"
+  [ -z "$child" ] && ok "no duplicate emits a colliding generated child" \
+                  || { fail "generated-child clash (hygiene_clashes.py cannot see these):"; echo "$child"; }
 else
   info "python3 not found — skipped import-closure clash check"
 fi
