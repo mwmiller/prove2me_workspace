@@ -780,7 +780,7 @@ theorem val_corrVarQ (K N : ℕ) (hK : K ≤ 6) (hN : 0 < N) (r a U : Q) (ha : 0
 
 
 
-theorem val_pochQ (σ t : Q) : ∀ k, (pochQ σ t k).val = pochNormSq σ.val t.val k
+private theorem val_pochQ (σ t : Q) : ∀ k, (pochQ σ t k).val = pochNormSq σ.val t.val k
   | 0 => by simp [pochQ, pochNormSq]
   | k + 1 => by
     rw [pochQ, val_mul, val_pochQ σ t k, val_add, val_npow, val_npow, val_add, val_ofNat,

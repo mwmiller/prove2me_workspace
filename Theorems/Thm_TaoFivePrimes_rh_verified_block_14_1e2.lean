@@ -761,7 +761,7 @@ noncomputable def addLists : List ℤ → List ℤ → List ℤ
   | xs, [] => xs
   | x::xs,y::ys => (x+y)::addLists xs ys
 
-noncomputable def sumLists : List (List ℤ) → List ℤ
+private noncomputable def sumLists : List (List ℤ) → List ℤ
   | [] => []
   | xs::xss => addLists xs (sumLists xss)
 
@@ -975,7 +975,7 @@ set_option exponentiation.threshold 20000
 
 namespace CertifiedMomentRecords
 
-noncomputable def cacheChunks : ℕ → List ℕ → List ℕ
+private noncomputable def cacheChunks : ℕ → List ℕ → List ℕ
   | 0,_ => []
   | n+1,xs => CertifiedPackedConvolution.encode momentBits (xs.take 32)::cacheChunks n (xs.drop 32)
 
