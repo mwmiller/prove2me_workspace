@@ -236,8 +236,6 @@ set_option backward.isDefEq.respectTransparency false
 
 namespace Zeta23
 namespace EF
-
-/-- A compactly supported function on ℝ is supported in some `[−Λ, Λ]`. -/
 end EF
 end Zeta23
 end
@@ -267,11 +265,6 @@ namespace Zeta23
 namespace WeilEF
 
 open Complex Filter Topology
-
-
-
-/-- On the right half-plane, Λ = Γℝ · ζ (as germs). -/
-/-- On the right half-plane away from 1 and from the zeros of ζ:  Λ'/Λ = Γℝ'/Γℝ + ζ'/ζ. -/
 end WeilEF
 end Zeta23
 end
@@ -352,11 +345,6 @@ open scoped ArithmeticFunction
 /-! ## Majorant pack -/
 
 section Majorants
-
-
-
-/-- `H` is continuous along vertical lines (indeed paperFT k is entire). -/
-/-- generic: a continuous `φ` with `‖φ(t)‖ ≤ C/(1+t²)` times `ζ'/ζ(c+it)` is integrable. -/
 /-- **Integrability of `H(c+it)·ζ'/ζ(c+it)`** on `re = c ∈ (1, 3/2]`. -/
 theorem integrable_Hfn_mul_logDeriv_zeta {k : ℝ → ℂ} (hk : ContDiff ℝ 2 k)
     (hkc : HasCompactSupport k) {c : ℝ} (hc1 : 1 < c) (hc2 : c ≤ 3 / 2) :

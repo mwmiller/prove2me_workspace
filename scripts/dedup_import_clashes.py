@@ -367,8 +367,14 @@ def main():
         stem = os.path.basename(f)[:-len('.lean')]
         stem = stem[4:] if stem.startswith(('Thm_', 'Sol_')) else stem
         for d in info['decls']:
-            if d['private']:
-                continue
+            # NB: private decls are analysed too. A `private` decl in this file
+            # still collides with an imported PUBLIC one of the same name --
+            # checkNotAlreadyDeclared rejects it with "a non-private
+            # declaration ... has already been declared", which is how
+            # ArbEcon_Off_stepO_sound failed on its private `sgn_not` while
+            # Thm_ArbEcon_trig_sound exported a public one. `providers` already
+            # excludes private entries, so `prov` stays empty whenever every
+            # copy in the closure is private, which is legal.
             prov = [m for m in providers.get(d['name'], {}) if m in closure]
             if not prov:
                 continue
