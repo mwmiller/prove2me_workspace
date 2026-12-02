@@ -69,7 +69,7 @@ theorem lineUp_const_mul (k : ℂ) (F : ℂ → ℂ) (c : ℝ) :
 
 
 
-theorem lineUp_sub_mul {F G : ℂ → ℂ} {c : ℝ} (k : ℂ)
+private theorem lineUp_sub_mul {F G : ℂ → ℂ} {c : ℝ} (k : ℂ)
     (hF : Integrable (fun v : ℝ => F (c + v * (1 + I))))
     (hG : Integrable (fun v : ℝ => G (c + v * (1 + I)))) :
     lineUp c (fun x => F x - k * G x) = lineUp c F - k * lineUp c G := by
@@ -259,7 +259,7 @@ namespace RSInt
 
 
 
-theorem lineUp_shift (p : ℝ) (H : ℂ → ℂ) : lineUp 0 (fun w => H (p + w)) = lineUp p H := by
+private theorem lineUp_shift (p : ℝ) (H : ℂ → ℂ) : lineUp 0 (fun w => H (p + w)) = lineUp p H := by
   unfold lineUp; congr 1; ext v; congr 2; push_cast; ring
 
 
@@ -279,7 +279,7 @@ theorem lineUp_shift (p : ℝ) (H : ℂ → ℂ) : lineUp 0 (fun w => H (p + w))
 
 
 /-- A point `p + v (1+i)` with `0 < p < 1` is never an integer. -/
-theorem pt_ne_int {p : ℝ} (hp : 0 < p) (hp1 : p < 1) (v : ℝ) (n : ℤ) :
+private theorem pt_ne_int {p : ℝ} (hp : 0 < p) (hp1 : p < 1) (v : ℝ) (n : ℤ) :
     (p : ℂ) + ((0 : ℝ) + v * (1 + I)) ≠ n := by
   have := lineUp_pt_ne_int (c := p) (notInt_of_Ioo (n := 0) (by simpa using hp)
     (by simpa using hp1)) v n

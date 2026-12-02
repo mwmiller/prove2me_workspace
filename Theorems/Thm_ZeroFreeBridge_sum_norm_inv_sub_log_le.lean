@@ -103,7 +103,7 @@ Remaining sub-bricks: 3b = sum the telescoped series (Summable + tail bound ⟹ 
     `‖s⁻¹ − log(1 + s⁻¹)‖ ≤ ‖s⁻¹‖²·(1 − ‖s⁻¹‖)⁻¹/2` — the summand of the Binet series is
     quadratically small in `1/‖s‖`. -/
 -- Proof mirrored from accepted submission 4e3edb66-1dc4-4479-9d1b-d6e1cca316de (by Johan Mercedes).
-theorem norm_inv_sub_log_one_add_inv_le {s : ℂ} (hs : 1 < ‖s‖) :
+private theorem norm_inv_sub_log_one_add_inv_le {s : ℂ} (hs : 1 < ‖s‖) :
     ‖s⁻¹ - Complex.log (1 + s⁻¹)‖ ≤ ‖s⁻¹‖ ^ 2 * (1 - ‖s⁻¹‖)⁻¹ / 2 := by
   have h0 : (0 : ℝ) < ‖s‖ := lt_trans one_pos hs
   have hz : ‖s⁻¹‖ < 1 := by

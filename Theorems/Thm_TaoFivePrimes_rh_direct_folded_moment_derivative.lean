@@ -40,14 +40,14 @@ private noncomputable def RH128RoundingBound (n : ℕ) : ℝ :=
   if n < 22 then 1/10^14 else if n < 25 then 2/10^15
   else if n < 30 then 1/10^18 else 1/10^24
 
-lemma RH128RoundingBound_nonneg (n : ℕ) : 0 ≤ RH128RoundingBound n := by
+private lemma RH128RoundingBound_nonneg (n : ℕ) : 0 ≤ RH128RoundingBound n := by
   unfold RH128RoundingBound
   split_ifs <;> norm_num
 
 private noncomputable def RH128RoundingBound60 (n : ℕ) : ℝ :=
   if n < 40 then RH128RoundingBound n else 1/10^32
 
-lemma RH128RoundingBound60_nonneg (n : ℕ) : 0 ≤ RH128RoundingBound60 n := by
+private lemma RH128RoundingBound60_nonneg (n : ℕ) : 0 ≤ RH128RoundingBound60 n := by
   unfold RH128RoundingBound60
   split_ifs
   · exact RH128RoundingBound_nonneg n
@@ -183,7 +183,7 @@ namespace ZetaSix
 /-- The Jacobi-theta functional-equation pair underlying Mathlib's completed zeta function. -/
 noncomputable def P : WeakFEPair ℂ := hurwitzEvenFEPair 0
 
-lemma evenKernel_zero_eq_F_int {t : ℝ} (ht : 0 < t) :
+private lemma evenKernel_zero_eq_F_int {t : ℝ} (ht : 0 < t) :
     evenKernel 0 t = HurwitzKernelBounds.F_int 0 0 t := by
   have h := (hasSum_int_evenKernel 0 ht).tsum_eq
   have h2 : HurwitzKernelBounds.F_int 0 ((0 : ℝ) : UnitAddCircle) t
@@ -194,7 +194,7 @@ lemma evenKernel_zero_eq_F_int {t : ℝ} (ht : 0 < t) :
   simp [HurwitzKernelBounds.f_int]
 
 /-- Explicit bound for the theta kernel: `|θ t - 1| ≤  2 e ^ (-π t) / (1 - e ^ (-π t))`. -/
-lemma abs_evenKernel_zero_sub_one_le {t : ℝ} (ht : 0 < t) :
+private lemma abs_evenKernel_zero_sub_one_le {t : ℝ} (ht : 0 < t) :
     |evenKernel 0 t - 1| ≤  2 * rexp (-π * t) / (1 - rexp (-π * t)) := by
   have h1 := HurwitzKernelBounds.F_nat_zero_zero_sub_le ht
   have h2 := HurwitzKernelBounds.F_nat_zero_le (a := 1) zero_le_one ht
@@ -212,7 +212,7 @@ lemma abs_evenKernel_zero_sub_one_le {t : ℝ} (ht : 0 < t) :
         add_le_add h1 h2
     _ = 2 * rexp (-π * t) / (1 - rexp (-π * t)) := by ring
 /-- The theta functional equation in the form we need. -/
-lemma evenKernel_eq_of_pos {t : ℝ} (h0 : 0 < t) :
+private lemma evenKernel_eq_of_pos {t : ℝ} (h0 : 0 < t) :
     evenKernel 0 t = t ^ (-(1 : ℝ) / 2) * evenKernel 0 (1 / t) := by
   have h := evenKernel_functional_equation 0 t
   rw [← evenKernel_eq_cosKernel_of_zero] at h
@@ -221,11 +221,11 @@ lemma evenKernel_eq_of_pos {t : ℝ} (h0 : 0 < t) :
   rw [one_div, ← Real.rpow_neg_one, ← Real.rpow_mul h0.le]
   norm_num
 
-lemma f_modif_of_one_lt {t : ℝ} (ht : 1 < t) :
+private lemma f_modif_of_one_lt {t : ℝ} (ht : 1 < t) :
     P.f_modif t = ((evenKernel 0 t : ℝ) : ℂ) - 1 := by
   simp [P, WeakFEPair.f_modif, hurwitzEvenFEPair, ht, not_lt.2 ht.le, Set.indicator_of_notMem]
 
-lemma f_modif_of_lt_one {t : ℝ} (h0 : 0 < t) (h1 : t < 1) :
+private lemma f_modif_of_lt_one {t : ℝ} (h0 : 0 < t) (h1 : t < 1) :
     P.f_modif t = ((evenKernel 0 t : ℝ) : ℂ) - ((t ^ (-(1 : ℝ) / 2) : ℝ) : ℂ) := by
   simp [P, WeakFEPair.f_modif, hurwitzEvenFEPair, h0, h1, not_lt.2 h1.le]
   norm_num
@@ -233,7 +233,7 @@ lemma f_modif_of_lt_one {t : ℝ} (h0 : 0 < t) (h1 : t < 1) :
 lemma f_modif_one : P.f_modif 1 = 0 := by
   simp [P, WeakFEPair.f_modif]
 
-lemma exp_pi_ge_23 : (23 : ℝ) ≤  rexp π := by
+private lemma exp_pi_ge_23 : (23 : ℝ) ≤  rexp π := by
   have h1 : (0.7853 : ℝ) < π / 4 := by nlinarith [Real.pi_gt_d4]
   have hp : (0 : ℝ) < π / 4 := by positivity
   have h2 : (2.19 : ℝ) ≤  rexp (π / 4) := by
@@ -248,12 +248,12 @@ lemma exp_pi_ge_23 : (23 : ℝ) ≤  rexp π := by
   have h4 : (2.19 : ℝ) ^ 4 ≤  (rexp (π / 4)) ^ 4 := by gcongr
   rw [← h3]; nlinarith [h4]
 
-lemma exp_neg_pi_le_23 : rexp (-π) ≤  1 / 23 := by
+private lemma exp_neg_pi_le_23 : rexp (-π) ≤  1 / 23 := by
   have h := exp_pi_ge_23
   have hprod : rexp (-π) * rexp π = 1 := by rw [← Real.exp_add]; simp
   nlinarith [Real.exp_pos (-π), Real.exp_pos π]
 
-lemma abs_evenKernel_sub_one_le_of_one_le {t : ℝ} (ht : 1 ≤  t) :
+private lemma abs_evenKernel_sub_one_le_of_one_le {t : ℝ} (ht : 1 ≤  t) :
     |evenKernel 0 t - 1| ≤  21 / 10 * rexp (-π * t) := by
   have hexp : rexp (-π * t) ≤  rexp (-π) := by
     apply Real.exp_le_exp.2
@@ -413,12 +413,12 @@ noncomputable def maj (t : ℝ) : ℝ :=
   if t ≤  1 then 21 / 10 * (t ^ (-138 : ℝ) * rexp (-π / t))
   else 21 / 10 * (t ^ (136 : ℝ) * rexp (-π * t))
 
-lemma integrableOn_outer :
+private lemma integrableOn_outer :
     IntegrableOn (fun t : ℝ => t ^ (136 : ℝ) * rexp (-π * t)) (Ioi 1) := by
   simpa only [Real.rpow_ofNat] using
     (ZetaSix.integrableOn_pow_mul_exp 136).mono_set (Ioi_subset_Ioi zero_le_one)
 
-lemma outer_le :
+private lemma outer_le :
     (∫ t in Ioi (1 : ℝ), t ^ (136 : ℝ) * rexp (-π * t)) ≤  (((65*10^163)) : ℝ) / (21 / 10) := by
   have h := MeasureTheory.setIntegral_mono_set
     (ZetaSix.integrableOn_pow_mul_exp 136)
@@ -472,7 +472,7 @@ private lemma cov_ptwise (x : ℝ) (hx : x ∈ Ioi (0 : ℝ)) :
       Set.indicator_of_notMem (by simp [not_lt.2 h1])]
     simp
 
-lemma integrableOn_inner :
+private lemma integrableOn_inner :
     IntegrableOn (fun x : ℝ => x ^ (-138 : ℝ) * rexp (-π / x)) (Ioc (0 : ℝ) 1) := by
   have h1 : IntegrableOn
       (fun x : ℝ => (|(-1 : ℝ)| * x ^ ((-1 : ℝ) - 1)) • gInd (x ^ (-1 : ℝ))) (Ioi 0) :=
@@ -489,7 +489,7 @@ lemma integrableOn_inner :
     (Ioo_ae_eq_Ioc (a := (0 : ℝ)) (b := 1))]
   exact h3
 
-lemma integral_inner : (∫ x in Ioc (0 : ℝ) 1, x ^ (-138 : ℝ) * rexp (-π / x))
+private lemma integral_inner : (∫ x in Ioc (0 : ℝ) 1, x ^ (-138 : ℝ) * rexp (-π / x))
     = ∫ u in Ioi (1 : ℝ), u ^ (136 : ℝ) * rexp (-π * u) := by
   have hcov := MeasureTheory.integral_comp_rpow_Ioi gInd (by norm_num : (-1 : ℝ) ≠ 0)
   rw [integral_gInd] at hcov
@@ -500,25 +500,25 @@ lemma integral_inner : (∫ x in Ioc (0 : ℝ) 1, x ^ (-138 : ℝ) * rexp (-π /
   rw [← MeasureTheory.Measure.restrict_congr_set (Ioo_ae_eq_Ioc (a := (0 : ℝ)) (b := 1))]
   exact hcov
 
-lemma integrableOn_maj_Ioc : IntegrableOn maj (Ioc (0 : ℝ) 1) := by
+private lemma integrableOn_maj_Ioc : IntegrableOn maj (Ioc (0 : ℝ) 1) := by
   have h : IntegrableOn (fun x : ℝ => 21 / 10 * (x ^ (-138 : ℝ) * rexp (-π / x)))
       (Ioc (0 : ℝ) 1) := integrableOn_inner.const_mul (21 / 10)
   refine h.congr_fun ?_ measurableSet_Ioc
   intro t ht
   simp [maj, ht.2]
 
-lemma integrableOn_maj_Ioi : IntegrableOn maj (Ioi (1 : ℝ)) := by
+private lemma integrableOn_maj_Ioi : IntegrableOn maj (Ioi (1 : ℝ)) := by
   have h : IntegrableOn (fun t : ℝ => 21 / 10 * (t ^ (136 : ℝ) * rexp (-π * t)))
       (Ioi (1 : ℝ)) := integrableOn_outer.const_mul (21 / 10)
   refine h.congr_fun ?_ measurableSet_Ioi
   intro t ht
   simp [maj, not_le.2 (mem_Ioi.mp ht)]
 
-lemma integrableOn_maj : IntegrableOn maj (Ioi 0) := by
+private lemma integrableOn_maj : IntegrableOn maj (Ioi 0) := by
   rw [show Ioi (0 : ℝ) = Ioc 0 1 ∪ Ioi 1 from (Ioc_union_Ioi_eq_Ioi zero_le_one).symm]
   exact integrableOn_maj_Ioc.union integrableOn_maj_Ioi
 
-lemma integral_maj_le : ∫ t in Ioi (0 : ℝ), maj t ≤  (2*(65*10^163)) := by
+private lemma integral_maj_le : ∫ t in Ioi (0 : ℝ), maj t ≤  (2*(65*10^163)) := by
   have hsplit : ∫ t in Ioi (0 : ℝ), maj t
       = (∫ t in Ioc (0 : ℝ) 1, maj t) + ∫ t in Ioi (1 : ℝ), maj t := by
     rw [show Ioi (0 : ℝ) = Ioc 0 1 ∪ Ioi 1 from (Ioc_union_Ioi_eq_Ioi zero_le_one).symm]
@@ -538,7 +538,7 @@ lemma integral_maj_le : ∫ t in Ioi (0 : ℝ), maj t ≤  (2*(65*10^163)) := by
   have hJ := outer_le
   linarith
 
-lemma norm_integrand_le {s : ℂ} (h0 : -272 ≤  s.re) (h1 : s.re ≤  273) {t : ℝ} (ht : 0 < t) :
+private lemma norm_integrand_le {s : ℂ} (h0 : -272 ≤  s.re) (h1 : s.re ≤  273) {t : ℝ} (ht : 0 < t) :
     ‖(t : ℂ) ^ (s / 2 - 1) • P.f_modif t‖ ≤  maj t := by
   rw [norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos ht,
     show (s / 2 - 1).re = s.re / 2 - 1 by simp]
@@ -577,7 +577,7 @@ lemma norm_integrand_le {s : ℂ} (h0 : -272 ≤  s.re) (h1 : s.re ≤  273) {t 
 /-- **Sharpened bound on the entire part of the completed zeta function.**
 In the critical strip, `‖Λ₀ s‖ ≤  ((65*10^163))`. -/
 -- Proof mirrored from accepted submission 49779650-3daa-4249-a454-a73436b6fe4b (by Johan Mercedes).
-theorem norm_completedRiemannZeta₀_le {s : ℂ} (h0 : -272 ≤  s.re) (h1 : s.re ≤  273) :
+private theorem norm_completedRiemannZeta₀_le {s : ℂ} (h0 : -272 ≤  s.re) (h1 : s.re ≤  273) :
     ‖completedRiemannZeta₀ s‖ ≤  ((65*10^163)) := by
   have hdef : completedRiemannZeta₀ s = mellin P.f_modif (s / 2) / 2 := rfl
   rw [hdef, norm_div, Complex.norm_ofNat]
@@ -602,7 +602,7 @@ set_option exponentiation.threshold 1024
 
 namespace TaoZetaGlobal
 
-lemma norm_iteratedDeriv_completedZeta (n : ℕ) :
+private lemma norm_iteratedDeriv_completedZeta (n : ℕ) :
     ‖iteratedDeriv n completedRiemannZeta₀ (1 / 2)‖ ≤ 
       n.factorial * ((65*10^163)) / (272 : ℝ) ^ n := by
   apply Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n (by norm_num)
@@ -618,7 +618,7 @@ private noncomputable def taylorTerm (z : ℂ) (n : ℕ) : ℂ :=
   (n.factorial : ℂ)⁻¹ • (z - 1 / 2) ^ n •
     iteratedDeriv n completedRiemannZeta₀ (1 / 2)
 
-lemma norm_taylorTerm_le (z : ℂ) (n : ℕ) :
+private lemma norm_taylorTerm_le (z : ℂ) (n : ℕ) :
     ‖taylorTerm z n‖ ≤  ((65*10^163)) * (‖z - 1 / 2‖ / 272) ^ n := by
   have h := norm_iteratedDeriv_completedZeta n
   have hfac : (n.factorial : ℝ) ≠ 0 := by positivity
@@ -634,7 +634,7 @@ lemma norm_taylorTerm_le (z : ℂ) (n : ℕ) :
       field_simp
 
 /-- A uniform certified truncation bound, with no assumptions about computed coefficients. -/
-lemma norm_taylor_remainder_le (z : ℂ) (hz : ‖z - 1 / 2‖ < 272) (N : ℕ) :
+private lemma norm_taylor_remainder_le (z : ℂ) (hz : ‖z - 1 / 2‖ < 272) (N : ℕ) :
     ‖completedRiemannZeta₀ z - ∑ n ∈ range N, taylorTerm z n‖ ≤ 
       ((65*10^163)) * (‖z - 1 / 2‖ / 272) ^ N / (1 - ‖z - 1 / 2‖ / 272) := by
   let q : ℝ := ‖z - 1 / 2‖ / 272
@@ -657,7 +657,7 @@ lemma norm_taylor_remainder_le (z : ℂ) (hz : ‖z - 1 / 2‖ < 272) (N : ℕ) 
       _ = (((65*10^163)) * q ^ N) * q ^ n := by rw [pow_add]; ring)
   simpa only [q, div_eq_mul_inv] using hbound
 
-lemma norm_taylor_remainder_672 (z : ℂ) (hz : ‖z - 1 / 2‖ ≤  (131)) :
+private lemma norm_taylor_remainder_672 (z : ℂ) (hz : ‖z - 1 / 2‖ ≤  (131)) :
     ‖completedRiemannZeta₀ z - ∑ n ∈ range 672, taylorTerm z n‖ ≤  8 / 10 ^ 49 := by
   have hr := norm_taylor_remainder_le z (by linarith) 672
   have hq : ‖z - 1 / 2‖ / 272 ≤  (131 / 272 : ℝ) := by linarith
@@ -685,13 +685,13 @@ private noncomputable def logKernel : ℕ → ℝ → ℂ
   | 0 => ZetaSix.P.f_modif
   | n + 1 => fun t => Real.log t • logKernel n t
 
-lemma logKernel_eq (n : ℕ) (t : ℝ) :
+private lemma logKernel_eq (n : ℕ) (t : ℝ) :
     logKernel n t = (Real.log t) ^ n • ZetaSix.P.f_modif t := by
   induction n with
   | zero => simp [logKernel]
   | succ n ih => simp only [logKernel, ih, pow_succ]; rw [smul_smul]; congr 1; ring
 
-lemma logKernel_locallyIntegrable (n : ℕ) :
+private lemma logKernel_locallyIntegrable (n : ℕ) :
     LocallyIntegrableOn (logKernel n) (Ioi 0) := by
   induction n with
   | zero => exact ZetaSix.P.hf_modif_int
@@ -699,7 +699,7 @@ lemma logKernel_locallyIntegrable (n : ℕ) :
     exact MeasureTheory.LocallyIntegrableOn.continuousOn_smul isOpen_Ioi.isLocallyClosed ih
       (fun t ht => (Real.continuousAt_log (ne_of_gt ht)).continuousWithinAt)
 
-lemma logKernel_top (n : ℕ) (r : ℝ) :
+private lemma logKernel_top (n : ℕ) (r : ℝ) :
     logKernel n =O[atTop] (fun t : ℝ => t ^ r) := by
   induction n generalizing r with
   | zero =>
@@ -709,7 +709,7 @@ lemma logKernel_top (n : ℕ) (r : ℝ) :
       (by simpa only [neg_neg] using ih (r - 1))
     simpa only [neg_neg, logKernel] using h
 
-lemma logKernel_zero (n : ℕ) (r : ℝ) :
+private lemma logKernel_zero (n : ℕ) (r : ℝ) :
     logKernel n =O[𝓝[>] 0] (fun t : ℝ => t ^ r) := by
   induction n generalizing r with
   | zero =>
@@ -719,19 +719,19 @@ lemma logKernel_zero (n : ℕ) (r : ℝ) :
       (by simpa only [neg_neg] using ih (r + 1))
     simpa only [neg_neg, logKernel] using h
 
-lemma logKernel_mellin_hasDerivAt (n : ℕ) (s : ℂ) :
+private lemma logKernel_mellin_hasDerivAt (n : ℕ) (s : ℂ) :
     HasDerivAt (mellin (logKernel n)) (mellin (logKernel (n + 1)) s) s := by
   exact (mellin_hasDerivAt_of_isBigO_rpow (logKernel_locallyIntegrable n)
     (logKernel_top n (-(s.re + 1))) (by linarith)
     (logKernel_zero n (-(s.re - 1))) (by linarith)).2
 
-lemma logKernel_mellin_convergent (n : ℕ) (s : ℂ) :
+private lemma logKernel_mellin_convergent (n : ℕ) (s : ℂ) :
     MellinConvergent (logKernel n) s := by
   exact mellinConvergent_of_isBigO_rpow (logKernel_locallyIntegrable n)
     (logKernel_top n (-(s.re + 1))) (by linarith)
     (logKernel_zero n (-(s.re - 1))) (by linarith)
 
-lemma iteratedDeriv_mellin_kernel (n : ℕ) :
+private lemma iteratedDeriv_mellin_kernel (n : ℕ) :
     iteratedDeriv n (mellin ZetaSix.P.f_modif) = mellin (logKernel n) := by
   induction n with
   | zero => rfl
@@ -739,7 +739,7 @@ lemma iteratedDeriv_mellin_kernel (n : ℕ) :
     rw [iteratedDeriv_succ, ih]
     exact funext fun s => (logKernel_mellin_hasDerivAt n s).deriv
 
-lemma completedZeta_derivative_moment (n : ℕ) (s : ℂ) :
+private lemma completedZeta_derivative_moment (n : ℕ) (s : ℂ) :
     iteratedDeriv n completedRiemannZeta₀ s =
       mellin (logKernel n) (s / 2) / (2 : ℂ) ^ (n + 1) := by
   have hf : Differentiable ℂ (mellin ZetaSix.P.f_modif) :=

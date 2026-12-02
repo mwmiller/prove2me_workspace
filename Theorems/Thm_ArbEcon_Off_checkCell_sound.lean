@@ -108,7 +108,7 @@ namespace Off
 /-! ## F. The partial sums. -/
 
 -- Proof mirrored from accepted submission db567a38-b295-4de7-b23e-e35cee09d866 (by Johan Mercedes).
-theorem psumK_succ (σ t : ℝ) (k n : ℕ) :
+private theorem psumK_succ (σ t : ℝ) (k n : ℕ) :
     psumK σ t k (n + 1) = psumK σ t k n
       + ((Real.log ((n + 1 : ℕ) : ℝ) : ℝ) : ℂ) ^ k * (((n + 1 : ℕ) : ℕ) : ℂ) ^ (-sOfG σ t) := by
   simp only [psumK]
@@ -167,7 +167,7 @@ namespace Off
 
 /-! ## A. The Taylor weights from the evaluator's partial sums. -/
 
-theorem Wk_eq_psumK (K N : ℕ) (hN : 1 ≤ N) (σ t : ℝ) (k : ℕ) :
+private theorem Wk_eq_psumK (K N : ℕ) (hN : 1 ≤ N) (σ t : ℝ) (k : ℕ) :
     Wk K N (sOfG σ t) k = psumK σ t k (N - 1)
       + (psumK σ t k N - psumK σ t k (N - 1)) * emCorr K (sOfG σ t) N := by
   have hNm : N - 1 + 1 = N := by omega

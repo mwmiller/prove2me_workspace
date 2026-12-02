@@ -71,7 +71,7 @@ theorem divisor_comp_const_add_apply {f : ℂ → ℂ} {U U' : Set ℂ} (c₀ : 
     the original-coordinate sum (over `s.image (c₀+·)`, the true zeros): the divisor translates and
     `(c₀+z) - (c₀+u) = z - u`.  This turns `bc_sum_blaschke`'s output sum into the form
     `hzero_of_blaschke` / `herglotz_re_ge` consume. -/
-theorem herglotz_sum_reindex {f : ℂ → ℂ} {U U' : Set ℂ} (c₀ z : ℂ)
+private theorem herglotz_sum_reindex {f : ℂ → ℂ} {U U' : Set ℂ} (c₀ z : ℂ)
     (hf : MeromorphicOn f U) (hf' : MeromorphicOn (fun w => f (c₀ + w)) U')
     (s : Finset ℂ) (hs_dom : ∀ u ∈ s, u ∈ U' ∧ c₀ + u ∈ U) :
     (∑ u ∈ s, (divisor (fun w => f (c₀ + w)) U' u : ℂ) / (z - u))
@@ -114,7 +114,7 @@ namespace ZeroFreeBridge
 /-- **(b) Recentring the log-derivative.**  `logDeriv (fun w => f (c + w)) z = logDeriv f (c + z)`
     (chain rule; `deriv (c + ·) = 1`).  Sends ζ's log-derivative into `bc_sum_blaschke`'s `ball 0 R`
     coordinates. -/
-theorem logDeriv_comp_const_add (f : ℂ → ℂ) (c z : ℂ) (hf : DifferentiableAt ℂ f (c + z)) :
+private theorem logDeriv_comp_const_add (f : ℂ → ℂ) (c z : ℂ) (hf : DifferentiableAt ℂ f (c + z)) :
     logDeriv (fun w => f (c + w)) z = logDeriv f (c + z) := by
   have hg : DifferentiableAt ℂ (fun w => c + w) z := by fun_prop
   have := logDeriv_comp hf hg

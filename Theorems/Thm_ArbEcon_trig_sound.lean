@@ -100,8 +100,8 @@ namespace ArbEcon
 
 
 
-@[simp] theorem sgn_true : sgn true = 1 := rfl
-@[simp] theorem sgn_false : sgn false = -1 := rfl
+@[simp] private theorem sgn_true : sgn true = 1 := rfl
+@[simp] private theorem sgn_false : sgn false = -1 := rfl
 theorem sgn_not (b : Bool) : sgn (!b) = -sgn b := by cases b <;> simp [sgn]
 theorem abs_sgn (b : Bool) : |sgn b| = 1 := by cases b <;> simp [sgn]
 

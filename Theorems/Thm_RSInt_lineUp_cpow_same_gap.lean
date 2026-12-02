@@ -143,7 +143,7 @@ theorem differentiable_rsD : Differentiable ℂ rsD := by
 
 /-- On the slanted strip `c1 <= Re x - Im x <= c2`, `‖x‖ <= 2 |Im x| + D`, `D = |c1| + |c2|`. -/
 
-theorem gauss_tail_small {C a b : ℝ} (ha : 0 < a) :
+private theorem gauss_tail_small {C a b : ℝ} (ha : 0 < a) :
     ∀ ε > 0, ∃ Y : ℝ, 1 ≤ Y ∧ ∀ y : ℝ, Y ≤ |y| → C * Real.exp (-a * y ^ 2 + b * |y|) ≤ ε := by
   intro ε hε
   set K := Real.exp (b ^ 2 / (2 * a)) with hK
@@ -186,7 +186,7 @@ theorem gauss_tail_small {C a b : ℝ} (ha : 0 < a) :
 
 
 
-theorem lineUp_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 + I)).im = v := by simp
+private theorem lineUp_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 + I)).im = v := by simp
 
 
 

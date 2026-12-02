@@ -54,7 +54,7 @@ namespace ZetaZeroConfinement
 /-- **The functional-equation reflection of an off-real zeta zero.**  `ζ ρ = 0` with `ρ.im ≠ 0`
     forces `ζ (1 - ρ) = 0`. -/
 -- Proof mirrored from accepted submission 37d7622d-0848-4321-905b-6c0352aa594a (by Johan Mercedes).
-theorem zeta_zero_reflect {ρ : ℂ} (him : ρ.im ≠ 0) (hzero : riemannZeta ρ = 0) :
+private theorem zeta_zero_reflect {ρ : ℂ} (him : ρ.im ≠ 0) (hzero : riemannZeta ρ = 0) :
     riemannZeta (1 - ρ) = 0 := by
   have hΛ : completedRiemannZeta ρ = 0 := (zeta_zero_iff_completed_zero_of_im_ne him).1 hzero
   have hΛ' : completedRiemannZeta (1 - ρ) = 0 := by

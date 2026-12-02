@@ -159,7 +159,7 @@ open Q
 
 
 
-theorem eqB_sound {a b : Q} (h : eqB a b = true) : a.val = b.val := by
+private theorem eqB_sound {a b : Q} (h : eqB a b = true) : a.val = b.val := by
   simp only [eqB, Bool.and_eq_true] at h
   exact le_antisymm (le_sound h.1) (le_sound h.2)
 

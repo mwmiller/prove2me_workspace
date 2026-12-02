@@ -35,7 +35,7 @@ namespace RHInBoxAnalytic
 
 /-- Log-derivatives agree wherever the functions agree on a NEIGHBORHOOD. -/
 -- Proof mirrored from accepted submission ac965e27-f855-4eab-8d98-20a48881bec6 (by Johan Mercedes).
-theorem logDeriv_congr_nhds {f₁ f₂ : ℂ → ℂ} {z : ℂ} (h : f₁ =ᶠ[nhds z] f₂) :
+private theorem logDeriv_congr_nhds {f₁ f₂ : ℂ → ℂ} {z : ℂ} (h : f₁ =ᶠ[nhds z] f₂) :
     logDeriv f₁ z = logDeriv f₂ z := by
   rw [logDeriv_apply, logDeriv_apply, h.deriv_eq, h.eq_of_nhds]
 
@@ -131,7 +131,7 @@ theorem meromorphicOrderAt_zeta_ne_top :
 
 
 
-theorem mem_zeroFinset {c : ℂ} {R : ℝ} (hs1 : (1 : ℂ) ∉ Metric.ball c R) {ρ : ℂ} :
+private theorem mem_zeroFinset {c : ℂ} {R : ℝ} (hs1 : (1 : ℂ) ∉ Metric.ball c R) {ρ : ℂ} :
     ρ ∈ zeroFinset c R hs1 ↔
       ρ ∈ (MeromorphicOn.divisor riemannZeta (Metric.ball c R)).support := by
   rw [zeroFinset, Set.Finite.mem_toFinset]

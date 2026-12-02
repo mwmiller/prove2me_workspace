@@ -35,7 +35,7 @@ open Complex
 
 namespace ZeroFreeBridge
 
-theorem gammaRArch_hasDerivAt (s : ℂ) :
+private theorem gammaRArch_hasDerivAt (s : ℂ) :
     HasDerivAt gammaRArch
       (Complex.exp (Complex.log (Real.pi : ℂ) * (-s / 2))
         * (Complex.log (Real.pi : ℂ) * (-(1 / 2)))) s := by

@@ -242,7 +242,7 @@ lemma series_sum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c z : ℂ) :
   simp only [coefficient,smul_eq_mul]
   ring
 
-lemma remainder_eq_tsum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c z : ℂ) (N : ℕ) :
+private lemma remainder_eq_tsum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c z : ℂ) (N : ℕ) :
     remainder f c N z = ∑' n : ℕ, coefficient f c (n+N)*(z-c)^(n+N) := by
   have hs := series_sum f hf c z
   have h := hs.summable.sum_add_tsum_nat_add N
@@ -251,7 +251,7 @@ lemma remainder_eq_tsum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c z : ℂ
   apply sub_eq_iff_eq_add.mpr
   simpa [add_comm] using h.symm
 
-lemma remainder_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
+private lemma remainder_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
     (R M r : ℝ) (hR : 0< R) (hM : 0≤ M) (hr : 0≤ r) (hrR : r< R)
     (hb : ∀ z ∈ sphere c R, ‖f z‖≤ M) (N : ℕ) (z : ℂ) (hz : ‖z-c‖≤ r) :
     ‖remainder f c N z‖≤ M*(r/R)^N/(1-r/R) := by
@@ -269,7 +269,7 @@ lemma remainder_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
       _ = _ := by rw [div_pow,div_pow,pow_add,pow_add]; ring
   simpa only [div_eq_mul_inv] using tsum_of_norm_bounded hgeo hterms
 
-lemma coefficient_sub (f g : ℂ → ℂ) (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
+private lemma coefficient_sub (f g : ℂ → ℂ) (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
     (c : ℂ) (n : ℕ) :
     coefficient (fun z => f z-g z) c n = coefficient f c n-coefficient g c n := by
   unfold coefficient
@@ -277,7 +277,7 @@ lemma coefficient_sub (f g : ℂ → ℂ) (hf : Differentiable ℂ f) (hg : Diff
   rw [iteratedDeriv_sub hf.contDiff.contDiffAt hg.contDiff.contDiffAt,sub_div]
 
 /-- Uniform global approximation on one circle transfers to every local Taylor coefficient. -/
-lemma coefficient_error (f g : ℂ → ℂ) (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
+private lemma coefficient_error (f g : ℂ → ℂ) (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
     (c : ℂ) (R δ : ℝ) (hR : 0< R) (hb : ∀ z ∈ sphere c R, ‖f z-g z‖≤ δ) (n : ℕ) :
     ‖coefficient f c n-coefficient g c n‖≤ δ/R^n := by
   rw [← coefficient_sub f g hf hg]
@@ -299,12 +299,12 @@ private noncomputable def maj (t : ℝ) : ℝ :=
   if t ≤  1 then 21 / 10 * (t ^ (-14 : ℝ) * rexp (-π / t))
   else 21 / 10 * (t ^ (12 : ℝ) * rexp (-π * t))
 
-lemma integrableOn_outer :
+private lemma integrableOn_outer :
     IntegrableOn (fun t : ℝ => t ^ (12 : ℝ) * rexp (-π * t)) (Ioi 1) := by
   simpa only [Real.rpow_ofNat] using
     (ZetaSix.integrableOn_pow_mul_exp 12).mono_set (Ioi_subset_Ioi zero_le_one)
 
-lemma outer_le :
+private lemma outer_le :
     (∫ t in Ioi (1 : ℝ), t ^ (12 : ℝ) * rexp (-π * t)) ≤  (640 : ℝ) / (21 / 10) := by
   have h := MeasureTheory.setIntegral_mono_set
     (ZetaSix.integrableOn_pow_mul_exp 12)
@@ -358,7 +358,7 @@ private lemma cov_ptwise (x : ℝ) (hx : x ∈ Ioi (0 : ℝ)) :
       Set.indicator_of_notMem (by simp [not_lt.2 h1])]
     simp
 
-lemma integrableOn_inner :
+private lemma integrableOn_inner :
     IntegrableOn (fun x : ℝ => x ^ (-14 : ℝ) * rexp (-π / x)) (Ioc (0 : ℝ) 1) := by
   have h1 : IntegrableOn
       (fun x : ℝ => (|(-1 : ℝ)| * x ^ ((-1 : ℝ) - 1)) • gInd (x ^ (-1 : ℝ))) (Ioi 0) :=
@@ -375,7 +375,7 @@ lemma integrableOn_inner :
     (Ioo_ae_eq_Ioc (a := (0 : ℝ)) (b := 1))]
   exact h3
 
-lemma integral_inner : (∫ x in Ioc (0 : ℝ) 1, x ^ (-14 : ℝ) * rexp (-π / x))
+private lemma integral_inner : (∫ x in Ioc (0 : ℝ) 1, x ^ (-14 : ℝ) * rexp (-π / x))
     = ∫ u in Ioi (1 : ℝ), u ^ (12 : ℝ) * rexp (-π * u) := by
   have hcov := MeasureTheory.integral_comp_rpow_Ioi gInd (by norm_num : (-1 : ℝ) ≠ 0)
   rw [integral_gInd] at hcov
@@ -386,25 +386,25 @@ lemma integral_inner : (∫ x in Ioc (0 : ℝ) 1, x ^ (-14 : ℝ) * rexp (-π / 
   rw [← MeasureTheory.Measure.restrict_congr_set (Ioo_ae_eq_Ioc (a := (0 : ℝ)) (b := 1))]
   exact hcov
 
-lemma integrableOn_maj_Ioc : IntegrableOn maj (Ioc (0 : ℝ) 1) := by
+private lemma integrableOn_maj_Ioc : IntegrableOn maj (Ioc (0 : ℝ) 1) := by
   have h : IntegrableOn (fun x : ℝ => 21 / 10 * (x ^ (-14 : ℝ) * rexp (-π / x)))
       (Ioc (0 : ℝ) 1) := integrableOn_inner.const_mul (21 / 10)
   refine h.congr_fun ?_ measurableSet_Ioc
   intro t ht
   simp [maj, ht.2]
 
-lemma integrableOn_maj_Ioi : IntegrableOn maj (Ioi (1 : ℝ)) := by
+private lemma integrableOn_maj_Ioi : IntegrableOn maj (Ioi (1 : ℝ)) := by
   have h : IntegrableOn (fun t : ℝ => 21 / 10 * (t ^ (12 : ℝ) * rexp (-π * t)))
       (Ioi (1 : ℝ)) := integrableOn_outer.const_mul (21 / 10)
   refine h.congr_fun ?_ measurableSet_Ioi
   intro t ht
   simp [maj, not_le.2 (mem_Ioi.mp ht)]
 
-lemma integrableOn_maj : IntegrableOn maj (Ioi 0) := by
+private lemma integrableOn_maj : IntegrableOn maj (Ioi 0) := by
   rw [show Ioi (0 : ℝ) = Ioc 0 1 ∪ Ioi 1 from (Ioc_union_Ioi_eq_Ioi zero_le_one).symm]
   exact integrableOn_maj_Ioc.union integrableOn_maj_Ioi
 
-lemma integral_maj_le : ∫ t in Ioi (0 : ℝ), maj t ≤  1280 := by
+private lemma integral_maj_le : ∫ t in Ioi (0 : ℝ), maj t ≤  1280 := by
   have hsplit : ∫ t in Ioi (0 : ℝ), maj t
       = (∫ t in Ioc (0 : ℝ) 1, maj t) + ∫ t in Ioi (1 : ℝ), maj t := by
     rw [show Ioi (0 : ℝ) = Ioc 0 1 ∪ Ioi 1 from (Ioc_union_Ioi_eq_Ioi zero_le_one).symm]
@@ -424,7 +424,7 @@ lemma integral_maj_le : ∫ t in Ioi (0 : ℝ), maj t ≤  1280 := by
   have hJ := outer_le
   linarith
 
-lemma norm_integrand_le {s : ℂ} (h0 : -24 ≤  s.re) (h1 : s.re ≤  25) {t : ℝ} (ht : 0 < t) :
+private lemma norm_integrand_le {s : ℂ} (h0 : -24 ≤  s.re) (h1 : s.re ≤  25) {t : ℝ} (ht : 0 < t) :
     ‖(t : ℂ) ^ (s / 2 - 1) • P.f_modif t‖ ≤  maj t := by
   rw [norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos ht,
     show (s / 2 - 1).re = s.re / 2 - 1 by simp]
@@ -463,7 +463,7 @@ lemma norm_integrand_le {s : ℂ} (h0 : -24 ≤  s.re) (h1 : s.re ≤  25) {t : 
 /-- **Sharpened bound on the entire part of the completed zeta function.**
 In the critical strip, `‖Λ₀ s‖ ≤  640`. -/
 -- Proof mirrored from accepted submission 23fcfafb-e425-4a7a-bb2e-1aa4b14958c7 (by Johan Mercedes).
-theorem norm_completedRiemannZeta₀_le {s : ℂ} (h0 : -24 ≤  s.re) (h1 : s.re ≤  25) :
+private theorem norm_completedRiemannZeta₀_le {s : ℂ} (h0 : -24 ≤  s.re) (h1 : s.re ≤  25) :
     ‖completedRiemannZeta₀ s‖ ≤  640 := by
   have hdef : completedRiemannZeta₀ s = mellin P.f_modif (s / 2) / 2 := rfl
   rw [hdef, norm_div, Complex.norm_ofNat]
@@ -487,7 +487,7 @@ private noncomputable def xi (s : ℂ) : ℂ :=
   1/2+s*(s-1)/2*completedRiemannZeta₀ s
 private noncomputable def center (T : ℝ) : ℂ := 1/2+(T:ℂ)*I
 
-lemma xi_entire : Differentiable ℂ xi := by
+private lemma xi_entire : Differentiable ℂ xi := by
   unfold xi
   have hΛ := differentiable_completedZeta₀
   fun_prop
@@ -509,11 +509,11 @@ private noncomputable def rotatedVariable (T : ℝ) (z : ℂ) : ℂ := -I*(z-cen
 private noncomputable def rotatedPolynomial (b : ℕ → ℝ) (T : ℝ) (z : ℂ) : ℂ :=
   ∑ n ∈ range 60, (b n : ℂ)*rotatedVariable T z^n
 
-lemma rotatedVariable_norm (T : ℝ) (z : ℂ) :
+private lemma rotatedVariable_norm (T : ℝ) (z : ℂ) :
     ‖rotatedVariable T z‖=‖z-center T‖ := by
   simp [rotatedVariable]
 
-lemma scaled_taylor_rotated (S T : ℝ) (z : ℂ) :
+private lemma scaled_taylor_rotated (S T : ℝ) (z : ℂ) :
     (S:ℂ)*CertifiedComplexTaylor.polynomial xi (center T) 60 z=
       ∑ n ∈ range 60,
         ((S:ℂ)*CertifiedTaylorQuadrature.coefficient xi (center T) n*I^n)*
@@ -562,17 +562,17 @@ end RH128Proof
 
 namespace RH128Proof.CertifiedLocalXi
 open Complex Metric
-lemma center_norm_bound_1000 (T : ℝ) (hT : |T| ≤ 1000) : ‖center T‖ ≤ 1001 := by
+private lemma center_norm_bound_1000 (T : ℝ) (hT : |T| ≤ 1000) : ‖center T‖ ≤ 1001 := by
   have h := Complex.norm_le_abs_re_add_abs_im (center T)
   norm_num [center] at h
   unfold center
   linarith
-lemma center_sub_one_norm_bound_1000 (T : ℝ) (hT : |T| ≤ 1000) : ‖center T-1‖ ≤ 1001 := by
+private lemma center_sub_one_norm_bound_1000 (T : ℝ) (hT : |T| ≤ 1000) : ‖center T-1‖ ≤ 1001 := by
   have h := Complex.norm_le_abs_re_add_abs_im (center T-1)
   norm_num [center] at h
   unfold center
   linarith
-lemma xi_circle_bound_1000 (T : ℝ) (hT : |T| ≤ 1000) (z : ℂ)
+private lemma xi_circle_bound_1000 (T : ℝ) (hT : |T| ≤ 1000) (z : ℂ)
     (hz : z ∈ Metric.sphere (center T) 24) : ‖xi z‖ ≤ 400000000 := by
   have hzdist : ‖z-center T‖=24 := mem_sphere_iff_norm.mp hz
   have hre : |z.re-1/2| ≤ 24 := by

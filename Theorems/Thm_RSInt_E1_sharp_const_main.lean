@@ -104,7 +104,7 @@ namespace RSInt
 
 
 -- Proof mirrored from accepted submission 3022e453-d144-4714-bae9-34aa6cb3b30a (by Johan Mercedes).
-theorem sqrt_two_le_three_halves : Real.sqrt 2 ≤ 3 / 2 := by
+private theorem sqrt_two_le_three_halves : Real.sqrt 2 ≤ 3 / 2 := by
   nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num), Real.sqrt_nonneg 2]
 
 
@@ -311,7 +311,7 @@ theorem gaussMom_7 {b : ℝ} (hb : 0 < b) : gaussMom b 7 = 6 / b ^ 4 := by
 
 
 
-theorem sqrt_two_le_141422 : Real.sqrt 2 ≤ 141422 / 100000 := by
+private theorem sqrt_two_le_141422 : Real.sqrt 2 ≤ 141422 / 100000 := by
   calc Real.sqrt 2 ≤ Real.sqrt ((141422 / 100000) ^ 2) := Real.sqrt_le_sqrt (by norm_num)
     _ = 141422 / 100000 := Real.sqrt_sq (by norm_num)
 
@@ -349,7 +349,7 @@ theorem sqrt_two_le_141422 : Real.sqrt 2 ≤ 141422 / 100000 := by
 
 /-! ## 4. The error integral, sharpened -/
 
-theorem sqrt_pi_div_four_pi : Real.sqrt (π / (4 * π)) = 1 / 2 := by
+private theorem sqrt_pi_div_four_pi : Real.sqrt (π / (4 * π)) = 1 / 2 := by
   rw [show π / (4 * π) = (1 / 2) ^ 2 by rw [div_eq_iff (by positivity)]; ring]
   exact Real.sqrt_sq (by norm_num)
 

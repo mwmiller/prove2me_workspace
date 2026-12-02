@@ -161,13 +161,13 @@ namespace RSInt
 
 
 
-theorem norm_exp_piI (x : ℂ) : ‖cexp (↑π * I * x)‖ = Real.exp (-(π * x.im)) := by
+private theorem norm_exp_piI (x : ℂ) : ‖cexp (↑π * I * x)‖ = Real.exp (-(π * x.im)) := by
   rw [Complex.norm_exp]; congr 1; simp [mul_re, mul_im]
 
-theorem norm_exp_neg_piI (x : ℂ) : ‖cexp (-(↑π * I * x))‖ = Real.exp (π * x.im) := by
+private theorem norm_exp_neg_piI (x : ℂ) : ‖cexp (-(↑π * I * x))‖ = Real.exp (π * x.im) := by
   rw [Complex.norm_exp]; congr 1; simp [mul_re, mul_im]
 
-theorem norm_rsD_ge (x : ℂ) :
+private theorem norm_rsD_ge (x : ℂ) :
     Real.exp (π * |x.im|) - Real.exp (-(π * |x.im|)) ≤ ‖rsD x‖ := by
   unfold rsD
   rcases le_total 0 x.im with h | h
@@ -405,7 +405,7 @@ namespace RSInt
 
 /-! ## 8. Integrability of the two pieces on (0, oo) -/
 
-theorem le_exp_sub_exp {ρ : ℝ} (hρ : 0 ≤ ρ) :
+private theorem le_exp_sub_exp {ρ : ℝ} (hρ : 0 ≤ ρ) :
     ρ ≤ Real.exp (ρ / 2) - Real.exp (-(ρ / 2)) := by
   have h := Real.self_le_sinh_iff.mpr (by linarith : 0 ≤ ρ / 2)
   rw [Real.sinh_eq] at h
@@ -479,7 +479,7 @@ namespace RSInt
 
 /-! ## 2. Lower bound for the denominator -/
 
-theorem norm_rsD_ge_two_pi_im (z : ℂ) : 2 * π * |z.im| ≤ ‖rsD z‖ := by
+private theorem norm_rsD_ge_two_pi_im (z : ℂ) : 2 * π * |z.im| ≤ ‖rsD z‖ := by
   have h1 := norm_rsD_ge z
   have h2 := le_exp_sub_exp (ρ := 2 * π * |z.im|) (by positivity)
   rw [show 2 * π * |z.im| / 2 = π * |z.im| by ring] at h2
@@ -521,15 +521,15 @@ theorem norm_rsD_ge_two_pi_im (z : ℂ) : 2 * π * |z.im| ≤ ‖rsD z‖ := by
 
 /-! ## 6. The error integral `rsE1` is `O(1/a)` -/
 
-theorem norm_w_eq (v : ℝ) : ‖(v : ℂ) * (1 + I)‖ = Real.sqrt 2 * |v| := by
+private theorem norm_w_eq (v : ℝ) : ‖(v : ℂ) * (1 + I)‖ = Real.sqrt 2 * |v| := by
   rw [norm_mul, Complex.norm_real, norm_one_add_I, Real.norm_eq_abs, mul_comm]
 
-theorem sqrt_two_le_three_halves : Real.sqrt 2 ≤ 3 / 2 := by
+private theorem sqrt_two_le_three_halves : Real.sqrt 2 ≤ 3 / 2 := by
   nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num), Real.sqrt_nonneg 2]
 
 
 
-theorem norm_exp_gauss_diag (v : ℝ) :
+private theorem norm_exp_gauss_diag (v : ℝ) :
     ‖cexp (2 * ↑π * I * ((v : ℂ) * (1 + I)) ^ 2)‖ = Real.exp (-(4 * π) * v ^ 2) := by
   rw [Complex.norm_exp]; congr 1; simp [pow_two, mul_re, mul_im]; ring
 

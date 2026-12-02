@@ -42,7 +42,7 @@ namespace ArbEcon
 
 /-! ## A. floor division / shifts, cast to ℝ -/
 
-theorem shr_eq (a d : ℕ) : Nat.shiftRight a d = a / 2 ^ d := Nat.shiftRight_eq_div_pow a d
+private theorem shr_eq (a d : ℕ) : Nat.shiftRight a d = a / 2 ^ d := Nat.shiftRight_eq_div_pow a d
 
 
 

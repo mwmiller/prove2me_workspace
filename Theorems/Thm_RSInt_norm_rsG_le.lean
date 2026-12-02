@@ -75,19 +75,19 @@ namespace RSInt
 /-! ## 2. Norm bounds -/
 
 -- Proof mirrored from accepted submission 4eb0f5c4-d4c6-4061-93d0-84afda2b85fc (by Johan Mercedes).
-theorem norm_exp_piI_sq (x : ℂ) :
+private theorem norm_exp_piI_sq (x : ℂ) :
     ‖cexp (↑π * I * x ^ 2)‖ = Real.exp (-(2 * π * x.re * x.im)) := by
   rw [Complex.norm_exp]; congr 1; simp [pow_two, mul_re, mul_im]; ring
 
 
 
-theorem norm_exp_piI (x : ℂ) : ‖cexp (↑π * I * x)‖ = Real.exp (-(π * x.im)) := by
+private theorem norm_exp_piI (x : ℂ) : ‖cexp (↑π * I * x)‖ = Real.exp (-(π * x.im)) := by
   rw [Complex.norm_exp]; congr 1; simp [mul_re, mul_im]
 
-theorem norm_exp_neg_piI (x : ℂ) : ‖cexp (-(↑π * I * x))‖ = Real.exp (π * x.im) := by
+private theorem norm_exp_neg_piI (x : ℂ) : ‖cexp (-(↑π * I * x))‖ = Real.exp (π * x.im) := by
   rw [Complex.norm_exp]; congr 1; simp [mul_re, mul_im]
 
-theorem norm_rsD_ge (x : ℂ) :
+private theorem norm_rsD_ge (x : ℂ) :
     Real.exp (π * |x.im|) - Real.exp (-(π * |x.im|)) ≤ ‖rsD x‖ := by
   unfold rsD
   rcases le_total 0 x.im with h | h

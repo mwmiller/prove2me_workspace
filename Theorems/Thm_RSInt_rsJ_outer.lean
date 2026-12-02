@@ -63,11 +63,11 @@ namespace RSInt
 
 
 
-theorem lineDn_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 - I)).im = -v := by simp
+private theorem lineDn_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 - I)).im = -v := by simp
 
 
 
-theorem integrable_lineDn {F : ℂ → ℂ} {c₁ c₂ c : ℝ} (hc : c ∈ Icc c₁ c₂)
+private theorem integrable_lineDn {F : ℂ → ℂ} {c₁ c₂ c : ℝ} (hc : c ∈ Icc c₁ c₂)
     (hcont : ContinuousOn F {x : ℂ | x.re + x.im ∈ Icc c₁ c₂})
     {C a b : ℝ} (ha : 0 < a)
     (hbound : ∀ x : ℂ, x.re + x.im ∈ Icc c₁ c₂ → 1 ≤ |x.im| →
@@ -101,14 +101,14 @@ theorem lineDn_congr {F G : ℂ → ℂ} {c : ℝ}
 
 
 
-theorem differentiableAt_rsH {x : ℂ} (h : rsD x ≠ 0) : DifferentiableAt ℂ rsH x := by
+private theorem differentiableAt_rsH {x : ℂ} (h : rsD x ≠ 0) : DifferentiableAt ℂ rsH x := by
   unfold rsH
   exact ((by fun_prop : Differentiable ℂ (fun x : ℂ => cexp (-(↑π * I * x ^ 2)))) x).div
     (differentiable_rsD x) h
 
 
 
-theorem lineDn_pt_ne_int {c : ℝ} (hc : ∀ m : ℤ, (m : ℝ) ≠ c) (v : ℝ) (n : ℤ) :
+private theorem lineDn_pt_ne_int {c : ℝ} (hc : ∀ m : ℤ, (m : ℝ) ≠ c) (v : ℝ) (n : ℤ) :
     (c : ℂ) + v * (1 - I) ≠ n := by
   intro h
   have him := congrArg Complex.im h
@@ -162,7 +162,7 @@ theorem lineDn_sub {F G : ℂ → ℂ} {c : ℝ}
   rw [← integral_sub (hF.mul_const _) (hG.mul_const _)]
   congr 1; ext v; ring
 
-theorem lineUp_shift (p : ℝ) (H : ℂ → ℂ) : lineUp 0 (fun w => H (p + w)) = lineUp p H := by
+private theorem lineUp_shift (p : ℝ) (H : ℂ → ℂ) : lineUp 0 (fun w => H (p + w)) = lineUp p H := by
   unfold lineUp; congr 1; ext v; congr 2; push_cast; ring
 
 theorem lineDn_shift (p : ℝ) (H : ℂ → ℂ) : lineDn 0 (fun u => H (u + p)) = lineDn p H := by

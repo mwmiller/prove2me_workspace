@@ -54,11 +54,11 @@ namespace RSInt
 
 /-! ## 1. The kernels and their algebra -/
 open ComplexConjugate in
-theorem conj_lineUp_pt (c v : ℝ) : conj ((c : ℂ) + v * (1 + I)) = (c : ℂ) + v * (1 - I) := by
+private theorem conj_lineUp_pt (c v : ℝ) : conj ((c : ℂ) + v * (1 + I)) = (c : ℂ) + v * (1 - I) := by
   simp only [map_add, map_mul, Complex.conj_ofReal, map_one, Complex.conj_I]; ring
 
 open ComplexConjugate in
-theorem lineDn_eq_conj (c : ℝ) (F : ℂ → ℂ) :
+private theorem lineDn_eq_conj (c : ℝ) (F : ℂ → ℂ) :
     lineDn c F = conj (lineUp c (fun x => conj (F (conj x)))) := by
   unfold lineDn lineUp
   rw [← integral_conj]
@@ -68,14 +68,14 @@ theorem lineDn_eq_conj (c : ℝ) (F : ℂ → ℂ) :
   simp only [map_add, map_one, Complex.conj_I]; ring
 
 open ComplexConjugate in
-theorem conj_rsD_conj (x : ℂ) : conj (rsD (conj x)) = -rsD x := by
+private theorem conj_rsD_conj (x : ℂ) : conj (rsD (conj x)) = -rsD x := by
   unfold rsD
   rw [map_sub, ← Complex.exp_conj, ← Complex.exp_conj]
   simp only [map_neg, map_mul, Complex.conj_ofReal, Complex.conj_I, Complex.conj_conj]
   ring_nf
 
 open ComplexConjugate in
-theorem conj_rsH_conj (x : ℂ) : conj (rsH (conj x)) = -rsG x := by
+private theorem conj_rsH_conj (x : ℂ) : conj (rsH (conj x)) = -rsG x := by
   unfold rsH rsG
   rw [map_div₀, conj_rsD_conj, ← Complex.exp_conj]
   simp only [map_neg, map_mul, map_pow, Complex.conj_ofReal, Complex.conj_I, Complex.conj_conj]
@@ -83,7 +83,7 @@ theorem conj_rsH_conj (x : ℂ) : conj (rsH (conj x)) = -rsG x := by
   ring_nf
 
 open ComplexConjugate in
-theorem lineDn_rsH_eq (c : ℝ) (ψ : ℂ → ℂ) :
+private theorem lineDn_rsH_eq (c : ℝ) (ψ : ℂ → ℂ) :
     lineDn c (fun x => rsH x * ψ x) =
       -conj (lineUp c (fun x => rsG x * conj (ψ (conj x)))) := by
   rw [lineDn_eq_conj, ← map_neg]
@@ -94,14 +94,14 @@ theorem lineDn_rsH_eq (c : ℝ) (ψ : ℂ → ℂ) :
   rw [this, lineUp_const_mul]; ring
 
 open ComplexConjugate in
-theorem conj_mem_dnStrip {x : ℂ} {c₁ c₂ : ℝ} (hx : x.re - x.im ∈ Icc c₁ c₂) :
+private theorem conj_mem_dnStrip {x : ℂ} {c₁ c₂ : ℝ} (hx : x.re - x.im ∈ Icc c₁ c₂) :
     (conj x).re + (conj x).im ∈ Icc c₁ c₂ := by
   simpa [sub_eq_add_neg] using hx
 
 /-- **Crossing a pole, slope (-1).**  For `n - 1 < c1 < n < c2 < n + 1` and `psi` holomorphic on the
     closed slope-(-1) strip with at most exponential growth:
         lineDn c2 (rsH * psi) = lineDn c1 (rsH * psi) - psi n. -/
-theorem lineDn_cross {ψ : ℂ → ℂ} {n : ℤ} {c₁ c₂ : ℝ}
+private theorem lineDn_cross {ψ : ℂ → ℂ} {n : ℤ} {c₁ c₂ : ℝ}
     (h₁ : (n : ℝ) - 1 < c₁) (h₁' : c₁ < n) (h₂ : (n : ℝ) < c₂) (h₂' : c₂ < n + 1)
     (hψ : ∀ x : ℂ, x.re + x.im ∈ Icc c₁ c₂ → DifferentiableAt ℂ ψ x)
     {A B : ℝ} (hgrow : ∀ x : ℂ, x.re + x.im ∈ Icc c₁ c₂ → ‖ψ x‖ ≤ A * Real.exp (B * ‖x‖)) :

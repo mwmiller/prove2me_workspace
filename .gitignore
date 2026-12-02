@@ -20,3 +20,6 @@ scripts/.prop_classes.json
 .DS_Store
 *.swp
 *.log
+
+# local backups made by scripts/privatize_selfcontained.py --apply
+.pre_privbak/

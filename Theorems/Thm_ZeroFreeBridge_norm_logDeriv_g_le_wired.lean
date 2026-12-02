@@ -26,7 +26,7 @@ namespace ZeroFreeBridge
 /-- **The canonical-decomposition part `g` is analytic on the ball.**  From a `CanonicalDecomp f g R`,
     `g` is analytic at every point of `ball 0 R` (normal form + nonvanishing ⟹ order 0 ⟹ analytic). -/
 -- Proof mirrored from accepted submission e7bdc55f-bad2-4df6-8b3e-58365281dd91 (by Johan Mercedes).
-theorem canonicalDecomp_analyticOnNhd {f g : ℂ → ℂ} {R : ℝ} (D : CanonicalDecomp f g R) :
+private theorem canonicalDecomp_analyticOnNhd {f g : ℂ → ℂ} {R : ℝ} (D : CanonicalDecomp f g R) :
     AnalyticOnNhd ℂ g (ball 0 R) := by
   intro z hz
   have hzc : z ∈ closedBall (0 : ℂ) R := ball_subset_closedBall hz
@@ -36,7 +36,7 @@ theorem canonicalDecomp_analyticOnNhd {f g : ℂ → ℂ} {R : ℝ} (D : Canonic
     (le_of_eq (hnf.meromorphicOrderAt_eq_zero_iff.mpr hne).symm)
 
 /-- `g` is zero-free on `ball 0 R` (a restatement of `CanonicalDecomp.ne_zero`). -/
-theorem canonicalDecomp_ne_zero {f g : ℂ → ℂ} {R : ℝ} (D : CanonicalDecomp f g R) :
+private theorem canonicalDecomp_ne_zero {f g : ℂ → ℂ} {R : ℝ} (D : CanonicalDecomp f g R) :
     ∀ z ∈ ball (0 : ℂ) R, g z ≠ 0 := D.ne_zero
 
 end ZeroFreeBridge
@@ -155,7 +155,7 @@ namespace ZeroFreeBridge
 
 /-- ζ is nonzero right of the 1-line (`Re s > 1`) — the `f c ≠ 0` hypothesis of Jensen's
     `sum_divisor_le` at a disk center like `2 + iγ`. -/
-theorem zeta_ne_zero_of_one_lt_re (c : ℂ) (hc : 1 < c.re) : riemannZeta c ≠ 0 :=
+private theorem zeta_ne_zero_of_one_lt_re (c : ℂ) (hc : 1 < c.re) : riemannZeta c ≠ 0 :=
   riemannZeta_ne_zero_of_one_le_re (le_of_lt hc)
 
 /-- ζ is analytic on any closed disk that avoids the pole `s = 1` — the `AnalyticOnNhd`

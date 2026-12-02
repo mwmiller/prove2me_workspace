@@ -70,7 +70,7 @@ namespace RSInt
 
 
 -- Proof mirrored from accepted submission 3772a220-ae18-4d5c-82fc-991220d33630 (by Johan Mercedes).
-theorem norm_one_sub_I : ‖(1 - I : ℂ)‖ = Real.sqrt 2 := by
+private theorem norm_one_sub_I : ‖(1 - I : ℂ)‖ = Real.sqrt 2 := by
   rw [Complex.norm_def, Complex.normSq_apply]; simp; norm_num
 
 
@@ -221,7 +221,7 @@ theorem rsD_ne_zero_of_ne {x : ℂ} (h : ∀ n : ℤ, x ≠ n) : rsD x ≠ 0 := 
 
 
 
-theorem differentiableAt_rsH {x : ℂ} (h : rsD x ≠ 0) : DifferentiableAt ℂ rsH x := by
+private theorem differentiableAt_rsH {x : ℂ} (h : rsD x ≠ 0) : DifferentiableAt ℂ rsH x := by
   unfold rsH
   exact ((by fun_prop : Differentiable ℂ (fun x : ℂ => cexp (-(↑π * I * x ^ 2)))) x).div
     (differentiable_rsD x) h
@@ -433,7 +433,7 @@ namespace RSInt
 
 /-! ## 1. Growth of `x^w` -/
 
-theorem norm_cpow_le_exp {w : ℂ} (hw : 0 ≤ w.re) (x : ℂ) :
+private theorem norm_cpow_le_exp {w : ℂ} (hw : 0 ≤ w.re) (x : ℂ) :
     ‖x ^ w‖ ≤ Real.exp (π * |w.im|) * Real.exp (w.re * ‖x‖) := by
   have h1 : 1 ≤ Real.exp (π * |w.im|) * Real.exp (w.re * ‖x‖) := by
     rw [← Real.exp_add]; exact Real.one_le_exp (by positivity)
@@ -522,7 +522,7 @@ theorem continuous_rsFdn {s : ℂ} (hs : 2 < s.re) : Continuous (rsFdn s) := by
     exact ContinuousAt.comp (g := fun x => rsH x * x ^ (s - 1))
       (f := fun v : ℝ => (v : ℂ) * (1 - I)) h1 h2
 
-theorem growth_cpow_sub_one {s : ℂ} (hs : 1 ≤ s.re) (x : ℂ) :
+private theorem growth_cpow_sub_one {s : ℂ} (hs : 1 ≤ s.re) (x : ℂ) :
     ‖x ^ (s - 1)‖ ≤ Real.exp (π * |s.im|) * Real.exp ((s.re - 1) * ‖x‖) := by
   have := norm_cpow_le_exp (w := s - 1) (by simp; linarith) x
   simpa using this

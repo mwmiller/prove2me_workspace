@@ -220,7 +220,7 @@ namespace Off
 
 /-! ## D. The validated amplitude bracket. -/
 
-theorem rpow_neg_sigma_pow (m : ℕ) (hm : 1 ≤ m) (a b q : ℕ) (hq : 1 ≤ q) :
+private theorem rpow_neg_sigma_pow (m : ℕ) (hm : 1 ≤ m) (a b q : ℕ) (hq : 1 ≤ q) :
     ((m : ℝ) ^ (-(((a : ℝ) - b) / q))) ^ q * (m : ℝ) ^ a = (m : ℝ) ^ b := by
   have hmpos : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
   have hqR : (q : ℝ) ≠ 0 := by exact_mod_cast (show q ≠ 0 by omega)

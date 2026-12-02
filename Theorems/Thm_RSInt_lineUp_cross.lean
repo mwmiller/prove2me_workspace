@@ -85,7 +85,7 @@ namespace RSInt
 
 /-! ## 1. The kernels and their algebra -/
 
-theorem rsD_int (n : ℤ) : rsD n = 0 := (rsD_eq_zero_iff _).mpr ⟨n, rfl⟩
+private theorem rsD_int (n : ℤ) : rsD n = 0 := (rsD_eq_zero_iff _).mpr ⟨n, rfl⟩
 
 
 
@@ -93,7 +93,7 @@ theorem rsD_int (n : ℤ) : rsD n = 0 := (rsD_eq_zero_iff _).mpr ⟨n, rfl⟩
 
 
 
-theorem lineUp_sub_mul {F G : ℂ → ℂ} {c : ℝ} (k : ℂ)
+private theorem lineUp_sub_mul {F G : ℂ → ℂ} {c : ℝ} (k : ℂ)
     (hF : Integrable (fun v : ℝ => F (c + v * (1 + I))))
     (hG : Integrable (fun v : ℝ => G (c + v * (1 + I)))) :
     lineUp c (fun x => F x - k * G x) = lineUp c F - k * lineUp c G := by

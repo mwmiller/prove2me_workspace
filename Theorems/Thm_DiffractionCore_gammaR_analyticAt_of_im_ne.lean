@@ -72,7 +72,7 @@ theorem gammaRArch_exp :
     gammaRArch = fun z => Complex.exp (Complex.log (Real.pi : ℂ) * (-z / 2)) :=
   funext fun z => Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero) _
 
-theorem gammaRArch_hasDerivAt (s : ℂ) :
+private theorem gammaRArch_hasDerivAt (s : ℂ) :
     HasDerivAt gammaRArch
       (Complex.exp (Complex.log (Real.pi : ℂ) * (-s / 2))
         * (Complex.log (Real.pi : ℂ) * (-(1 / 2)))) s := by

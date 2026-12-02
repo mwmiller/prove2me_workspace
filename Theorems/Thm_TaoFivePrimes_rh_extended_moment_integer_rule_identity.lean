@@ -10,15 +10,15 @@ open Finset
 namespace RHNextMomentIntegerProof
 open RHNextMomentInteger
 
-lemma denominator_pos : 0 < weightDenominator := by
+private lemma denominator_pos : 0 < weightDenominator := by
   unfold weightDenominator RH14MomentEnclosureProof.CertifiedMomentWeights.denominator
   decide
 
-lemma denominator_divisible : ∀ j : Fin 184, j.val+1 ∣ weightDenominator := by
+private lemma denominator_divisible : ∀ j : Fin 184, j.val+1 ∣ weightDenominator := by
   unfold weightDenominator RH14MomentEnclosureProof.CertifiedMomentWeights.denominator
   decide +kernel
 
-lemma weight_eq (j : ℕ) : RHNextMomentRule.weight j =
+private lemma weight_eq (j : ℕ) : RHNextMomentRule.weight j =
     if j%2=0 then 2/(j+1:ℚ) else 0 := by
   unfold RHNextMomentRule.weight
   rw [neg_one_pow_eq_pow_mod_two]
@@ -29,7 +29,7 @@ lemma weight_eq (j : ℕ) : RHNextMomentRule.weight j =
   · have hh : (j+1)%2=0 := by omega
     simp [hh,h]
 
-lemma weight_scaled (j : ℕ) (hj : j<184) :
+private lemma weight_scaled (j : ℕ) (hj : j<184) :
     (weight j:ℚ)/(weightDenominator:ℚ)=RHNextMomentRule.weight j := by
   have hd := denominator_divisible ⟨j,hj⟩
   change (j+1) ∣ RH14MomentEnclosureProof.CertifiedMomentWeights.denominator at hd
@@ -44,7 +44,7 @@ lemma weight_scaled (j : ℕ) (hj : j<184) :
     rfl
   · simp [h]
 
-lemma correlation_scaled (i m : ℕ) (hm : m<184) :
+private lemma correlation_scaled (i m : ℕ) (hm : m<184) :
     (correlation i m:ℚ)/((CertifiedFixedPoint.scale310:ℚ)*(weightDenominator:ℚ))=
       RHNextMomentRule.correlation (RHNextMomentRule.jet i) m := by
   have hS : (CertifiedFixedPoint.scale310:ℚ)≠0 := by norm_num [CertifiedFixedPoint.scale310]

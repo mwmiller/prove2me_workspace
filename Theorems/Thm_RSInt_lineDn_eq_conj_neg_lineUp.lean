@@ -196,11 +196,11 @@ theorem lineUp_const_mul (k : ℂ) (F : ℂ → ℂ) (c : ℝ) :
 /-! ## 9. The slope-(-1) side by conjugation -/
 
 open ComplexConjugate in
-theorem conj_lineUp_pt (c v : ℝ) : conj ((c : ℂ) + v * (1 + I)) = (c : ℂ) + v * (1 - I) := by
+private theorem conj_lineUp_pt (c v : ℝ) : conj ((c : ℂ) + v * (1 + I)) = (c : ℂ) + v * (1 - I) := by
   simp only [map_add, map_mul, Complex.conj_ofReal, map_one, Complex.conj_I]; ring
 
 open ComplexConjugate in
-theorem lineDn_eq_conj (c : ℝ) (F : ℂ → ℂ) :
+private theorem lineDn_eq_conj (c : ℝ) (F : ℂ → ℂ) :
     lineDn c F = conj (lineUp c (fun x => conj (F (conj x)))) := by
   unfold lineDn lineUp
   rw [← integral_conj]
@@ -210,14 +210,14 @@ theorem lineDn_eq_conj (c : ℝ) (F : ℂ → ℂ) :
   simp only [map_add, map_one, Complex.conj_I]; ring
 
 open ComplexConjugate in
-theorem conj_rsD_conj (x : ℂ) : conj (rsD (conj x)) = -rsD x := by
+private theorem conj_rsD_conj (x : ℂ) : conj (rsD (conj x)) = -rsD x := by
   unfold rsD
   rw [map_sub, ← Complex.exp_conj, ← Complex.exp_conj]
   simp only [map_neg, map_mul, Complex.conj_ofReal, Complex.conj_I, Complex.conj_conj]
   ring_nf
 
 open ComplexConjugate in
-theorem conj_rsH_conj (x : ℂ) : conj (rsH (conj x)) = -rsG x := by
+private theorem conj_rsH_conj (x : ℂ) : conj (rsH (conj x)) = -rsG x := by
   unfold rsH rsG
   rw [map_div₀, conj_rsD_conj, ← Complex.exp_conj]
   simp only [map_neg, map_mul, map_pow, Complex.conj_ofReal, Complex.conj_I, Complex.conj_conj]
@@ -286,7 +286,7 @@ namespace RSInt
 
 
 
-theorem upLine_mem_slitPlane {c : ℝ} (hc : 0 < c) (v : ℝ) : (c : ℂ) + v * (1 + I) ∈ slitPlane := by
+private theorem upLine_mem_slitPlane {c : ℝ} (hc : 0 < c) (v : ℝ) : (c : ℂ) + v * (1 + I) ∈ slitPlane := by
   rw [mem_slitPlane_iff]
   rcases eq_or_ne v 0 with rfl | hv
   · left; simpa using hc
