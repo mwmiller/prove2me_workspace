@@ -72,7 +72,7 @@ theorem cast_den_mul (a b : Q) :
     (((a.dm * b.dm + a.dm + b.dm : ℕ) : ℝ) + 1) = ((a.dm : ℝ) + 1) * ((b.dm : ℝ) + 1) := by
   push_cast; ring
 
-theorem val_add (a b : Q) : (add a b).val = a.val + b.val := by
+private theorem val_add (a b : Q) : (add a b).val = a.val + b.val := by
   have h1 := den_ne a
   have h2 := den_ne b
   simp only [val, add]
