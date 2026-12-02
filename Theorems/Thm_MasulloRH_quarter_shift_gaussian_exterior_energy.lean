@@ -113,7 +113,7 @@ theorem MasulloRH.quarter_shift_gaussian_exterior_energy (c b : ℝ) (hl : 1/2 �
     constructor <;> linarith [(sh i).1,(sh i).2]
   let F0 (x : ℝ) := Real.exp (2*(3/4)*x+2*0*|x|)*‖err x‖^2
   have h0 : Integrable F0 :=
-    (MasulloRH.finite_theta_residual_tail_bound 25 0 (3/4) 0 7 _ _ (by norm_num) (by norm_num)
+    (N4FiniteResidualProof.MasulloRH.finite_theta_residual_tail_bound 25 0 (3/4) 0 7 _ _ (by norm_num) (by norm_num)
       (by norm_num) (by norm_num) hshift).1
   let ratio (x : ℝ) := Real.exp ((2*c-2*(3/4))*x+2*b*|x|)
   have hc : Continuous ratio := by unfold ratio;fun_prop

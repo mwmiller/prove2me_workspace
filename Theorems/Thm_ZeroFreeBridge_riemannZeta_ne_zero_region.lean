@@ -19,7 +19,7 @@ open Complex MeromorphicOn Metric
 
 namespace ZeroFreeBridge
 
-/-- `1 ∉ closedBall c₀ R` from `R + 2 ≤ |c₀.im|` (the height dominates the radius). -/
+-- `1 ∉ closedBall c₀ R` from `R + 2 ≤ |c₀.im|` (the height dominates the radius). -/
 end ZeroFreeBridge
 
 
@@ -46,7 +46,7 @@ namespace ZeroFreeBridge
 
 
 
-/-- The constant is positive: `0 < 2 - π²/6`  (since `π < 3.15 ⟹ π² < 9.93 < 12`). -/
+-- The constant is positive: `0 < 2 - π²/6`  (since `π < 3.15 ⟹ π² < 9.93 < 12`). -/
 end ZeroFreeBridge
 
 

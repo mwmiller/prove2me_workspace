@@ -327,7 +327,7 @@ namespace EMHigh
 
 
 /-! ## M8. The exact Bernoulli numbers `B_2 … B_12` (the constants of K ≤ 6). -/
-/-- The odd Bernoulli numbers `B_3, …, B_13` vanish. -/
+-- The odd Bernoulli numbers `B_3, …, B_13` vanish. -/
 end EMHigh
 
 end ZetaReflection

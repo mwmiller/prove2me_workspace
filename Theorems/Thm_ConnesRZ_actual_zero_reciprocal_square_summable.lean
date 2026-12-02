@@ -118,10 +118,10 @@ private def totalWeight : ℝ := ∑' n : ℤ, Real.log (|(n : ℝ)| + 3) / (1 +
 /-- unit-window key of an ordinate: n := ⌈y⌉ − 1, so that n < y ≤ n + 1. -/
 private def key (y : ℝ) : ℤ := ⌈y⌉ - 1
 
-lemma key_lt (y : ℝ) : (key y : ℝ) < y := by
+private lemma key_lt (y : ℝ) : (key y : ℝ) < y := by
   have := Int.ceil_lt_add_one y; unfold key; push_cast; linarith
 
-lemma le_key_add_one (y : ℝ) : y ≤ (key y : ℝ) + 1 := by
+private lemma le_key_add_one (y : ℝ) : y ≤ (key y : ℝ) + 1 := by
   have := Int.le_ceil y; unfold key; push_cast; linarith
 
 /-- if n < y ≤ n+1 then 1 + y² ≥ (1 + n²)/4. -/

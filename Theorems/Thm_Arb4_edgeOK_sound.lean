@@ -144,7 +144,7 @@ theorem lt_sound {a b : Q} (h : lt a b = true) : a.val < b.val := by
 
 
 
-/-- `0 ≤ n` makes the value nonnegative. -/
+-- `0 ≤ n` makes the value nonnegative. -/
 end Q
 
 end Arb4
