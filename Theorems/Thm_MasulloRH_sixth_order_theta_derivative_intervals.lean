@@ -13,6 +13,8 @@ open Set MasulloRH MasulloRH.CentralInterval MasulloRH.InteriorEvaluator
 open MasulloRH.ThetaDerivativeCertificate MasulloRH.GaussianApproximation
 private abbrev ok := MasulloRH.central_interval_arithmetic_sound
 open MasulloRH.HeightTwoCurvature
+private noncomputable def mass (b : Bool) (h : ℝ) := (if b then Real.pi/16 else Real.pi)*h^2
+private noncomputable def atom (b : Bool) (h z : ℝ) := Real.exp (rho b*z - mass b h*Real.exp (rate b*z))
 private def signs (i : Fin 3) : ℝ := ![1,-3,2] i
 private def modes (i : Fin 3) : ℝ := ![1,2,4] i
 private def atomWeight (b : Bool) (i : Fin 6 × Fin 3) := (if b then 1 else 2)*signs i.2

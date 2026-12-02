@@ -71,12 +71,12 @@ private noncomputable def convolution : List ℕ → List ℕ → List ℕ
   | [], _ => []
   | x::xs, ys => addLists (ys.map (x*·)) (0::convolution xs ys)
 
-lemma coefficient_eq_getD (xs : List ℕ) (k : ℕ) : coefficient xs k=xs.getD k 0 := by
+private lemma coefficient_eq_getD (xs : List ℕ) (k : ℕ) : coefficient xs k=xs.getD k 0 := by
   induction xs generalizing k with
   | nil => simp [coefficient,List.getD]
   | cons x xs ih => cases k <;> simp [coefficient,List.getD,ih]
 
-lemma coefficient_add (xs ys : List ℕ) (k : ℕ) :
+private lemma coefficient_add (xs ys : List ℕ) (k : ℕ) :
     coefficient (addLists xs ys) k=coefficient xs k+coefficient ys k := by
   induction xs generalizing ys k with
   | nil => simp [addLists,coefficient]
@@ -85,13 +85,13 @@ lemma coefficient_add (xs ys : List ℕ) (k : ℕ) :
     | nil => simp [addLists,coefficient]
     | cons y ys => cases k <;> simp [addLists,coefficient,ih]
 
-lemma coefficient_map (a : ℕ) (xs : List ℕ) (k : ℕ) :
+private lemma coefficient_map (a : ℕ) (xs : List ℕ) (k : ℕ) :
     coefficient (xs.map (a*·)) k=a*coefficient xs k := by
   induction xs generalizing k with
   | nil => simp [coefficient]
   | cons x xs ih => cases k <;> simp [coefficient,ih]
 
-lemma ofDigits_add (B : ℕ) (xs ys : List ℕ) :
+private lemma ofDigits_add (B : ℕ) (xs ys : List ℕ) :
     Nat.ofDigits B (addLists xs ys)=Nat.ofDigits B xs+Nat.ofDigits B ys := by
   induction xs generalizing ys with
   | nil => simp [addLists]
@@ -100,13 +100,13 @@ lemma ofDigits_add (B : ℕ) (xs ys : List ℕ) :
     | nil => simp [addLists]
     | cons y ys => simp only [addLists,Nat.ofDigits_cons,ih]; ring
 
-lemma ofDigits_map_mul (B a : ℕ) (xs : List ℕ) :
+private lemma ofDigits_map_mul (B a : ℕ) (xs : List ℕ) :
     Nat.ofDigits B (xs.map (a*·))=a*Nat.ofDigits B xs := by
   induction xs with
   | nil => simp
   | cons x xs ih => simp only [List.map_cons,Nat.ofDigits_cons,ih]; ring
 
-lemma ofDigits_convolution (B : ℕ) (xs ys : List ℕ) :
+private lemma ofDigits_convolution (B : ℕ) (xs ys : List ℕ) :
     Nat.ofDigits B (convolution xs ys)=Nat.ofDigits B xs*Nat.ofDigits B ys := by
   induction xs with
   | nil => simp [convolution]
@@ -114,10 +114,10 @@ lemma ofDigits_convolution (B : ℕ) (xs ys : List ℕ) :
     rw [convolution,ofDigits_add,ofDigits_map_mul,Nat.ofDigits_cons,ih,Nat.ofDigits_cons]
     ring
 
-lemma sum_convolution (xs ys : List ℕ) : (convolution xs ys).sum=xs.sum*ys.sum := by
+private lemma sum_convolution (xs ys : List ℕ) : (convolution xs ys).sum=xs.sum*ys.sum := by
   simpa only [Nat.ofDigits_one] using ofDigits_convolution 1 xs ys
 
-lemma coefficient_convolution (xs ys : List ℕ) (k : ℕ) :
+private lemma coefficient_convolution (xs ys : List ℕ) (k : ℕ) :
     coefficient (convolution xs ys) k=
       ∑ i ∈ range (k+1), coefficient xs i*coefficient ys (k-i) := by
   induction xs generalizing k with
@@ -131,7 +131,7 @@ lemma coefficient_convolution (xs ys : List ℕ) (k : ℕ) :
       simp only [coefficient,Nat.add_sub_add_right,Nat.sub_zero]
       rw [add_comm]
 
-lemma member_le_sum (xs : List ℕ) (x : ℕ) (hx : x∈xs) : x≤ xs.sum := by
+private lemma member_le_sum (xs : List ℕ) (x : ℕ) (hx : x∈xs) : x≤ xs.sum := by
   induction xs with
   | nil => simp at hx
   | cons a xs ih =>
@@ -141,7 +141,7 @@ lemma member_le_sum (xs : List ℕ) (x : ℕ) (hx : x∈xs) : x≤ xs.sum := by
       simp only [List.sum_cons]
       omega
 
-lemma digit_ofDigits (B : ℕ) (hB : 0< B) (xs : List ℕ)
+private lemma digit_ofDigits (B : ℕ) (hB : 0< B) (xs : List ℕ)
     (hsmall : ∀ x∈xs,x< B) (k : ℕ) :
     (Nat.ofDigits B xs/B^k)%B=coefficient xs k := by
   induction k generalizing xs with
@@ -159,7 +159,7 @@ lemma digit_ofDigits (B : ℕ) (hB : 0< B) (xs : List ℕ)
 
 /-- One scalar no-carry check suffices for every convolution digit. -/
 -- Proof mirrored from accepted submission 4f342d88-de9e-4804-aaab-ef3180253ce9 (by Johan Mercedes).
-theorem packed_product_digit (B : ℕ) (hB : 0< B) (xs ys : List ℕ)
+private theorem packed_product_digit (B : ℕ) (hB : 0< B) (xs ys : List ℕ)
     (hcarry : xs.sum*ys.sum< B) (k : ℕ) :
     ((Nat.ofDigits B xs*Nat.ofDigits B ys)/B^k)%B =
       ∑ i ∈ range (k+1), xs.getD i 0*ys.getD (k-i) 0 := by
@@ -172,14 +172,14 @@ theorem packed_product_digit (B : ℕ) (hB : 0< B) (xs ys : List ℕ)
   rw [digit_ofDigits B hB _ hs,coefficient_convolution]
   simp_rw [coefficient_eq_getD]
 
-lemma encode_eq_ofDigits (bits : ℕ) (xs : List ℕ) :
+private lemma encode_eq_ofDigits (bits : ℕ) (xs : List ℕ) :
     encode bits xs=Nat.ofDigits (2^bits) xs := by
   induction xs with
   | nil => rfl
   | cons x xs ih => simp only [encode,Nat.ofDigits_cons,Nat.shiftLeft_eq',Nat.shiftLeft_eq,ih]; ring
 
 /-- Binary-stride encoding has the same verified digit-extraction rule. -/
-theorem shift_product_digit (bits : ℕ) (xs ys : List ℕ)
+private theorem shift_product_digit (bits : ℕ) (xs ys : List ℕ)
     (hcarry : xs.sum*ys.sum<2^bits) (k : ℕ) :
     ((encode bits xs*encode bits ys)/(2^bits)^k)%(2^bits) =
       ∑ i ∈ range (k+1), xs.getD i 0*ys.getD (k-i) 0 := by
@@ -187,7 +187,7 @@ theorem shift_product_digit (bits : ℕ) (xs ys : List ℕ)
   exact packed_product_digit _ (by positivity) xs ys hcarry k
 
 /-- Direct bit-shift extraction avoids constructing a large divisor in executable checks. -/
-theorem shiftRight_product_digit (bits : ℕ) (xs ys : List ℕ)
+private theorem shiftRight_product_digit (bits : ℕ) (xs ys : List ℕ)
     (hcarry : xs.sum*ys.sum<2^bits) (k : ℕ) :
     ((encode bits xs*encode bits ys) >>> (bits*k))%(2^bits) =
       ∑ i ∈ range (k+1), xs.getD i 0*ys.getD (k-i) 0 := by
@@ -207,7 +207,7 @@ open scoped BigOperators
 namespace CertifiedMomentConvolution
 open _root_.CertifiedMomentConvolution
 
-lemma sum_triangle {R : Type*} [AddCommMonoid R] (N : ℕ) (f : ℕ → ℕ → R) :
+private lemma sum_triangle {R : Type*} [AddCommMonoid R] (N : ℕ) (f : ℕ → ℕ → R) :
     (∑ j ∈ range N, ∑ m ∈ range (j+1), f m (j-m)) =
       ∑ m ∈ range N, ∑ l ∈ range (N-m), f m l := by
   classical
@@ -233,7 +233,7 @@ lemma sum_triangle {R : Type*} [AddCommMonoid R] (N : ℕ) (f : ℕ → ℕ → 
 
 /-- A truncated convolution can be integrated by first correlating the base
 coefficients with the integration weights. -/
-theorem integrated_convolution {R : Type*} [CommSemiring R]
+private theorem integrated_convolution {R : Type*} [CommSemiring R]
     (N : ℕ) (a h w : ℕ → R) :
     (∑ j ∈ range N, (∑ m ∈ range (j+1), a m * h (j-m)) * w j) =
       ∑ m ∈ range N, a m * (∑ l ∈ range (N-m), h l * w (m+l)) := by
@@ -277,7 +277,7 @@ private noncomputable def panel (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) 
   ∑ n ∈ range N, coefficient f c n *
     (((h:ℂ)^(n+1)-(-h:ℂ)^(n+1))/(n+1))
 
-lemma coefficient_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
+private lemma coefficient_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
     (R M : ℝ) (hR : 0< R) (hb : ∀ z ∈ sphere c R, ‖f z‖≤ M) (n : ℕ) :
     ‖coefficient f c n‖ ≤  M/R^n := by
   have hd := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hR
@@ -289,7 +289,7 @@ lemma coefficient_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
     ‖iteratedDeriv n f c‖ ≤  n.factorial*M/R^n := hd
     _ = M/R^n*n.factorial := by ring
 
-lemma series_sum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ) (x : ℝ) :
+private lemma series_sum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ) (x : ℝ) :
     HasSum (fun n : ℕ => coefficient f c n*(x:ℂ)^n) (f (c+x)) := by
   have h := Complex.hasSum_taylorSeries_of_entire hf c (c+x)
   convert! h using 1
@@ -297,7 +297,7 @@ lemma series_sum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ) (x : �
   simp only [coefficient, add_sub_cancel_left, smul_eq_mul]
   ring
 
-lemma point_error (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
+private lemma point_error (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
     (R M h : ℝ) (hR : 0< R) (hM : 0≤ M) (hh : 0≤ h) (hhR : h< R)
     (hb : ∀ z ∈ sphere c R, ‖f z‖≤ M) (N : ℕ) (x : ℝ) (hx : |x|≤ h) :
     ‖f (c+x)-polynomial f c N x‖ ≤  M*(h/R)^N/(1-h/R) := by
@@ -326,13 +326,13 @@ lemma point_error (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
   have ht := tsum_of_norm_bounded hgeo hterms
   simpa only [div_eq_mul_inv] using ht
 
-lemma polynomial_integrable (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (a b : ℝ) :
+private lemma polynomial_integrable (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (a b : ℝ) :
     IntervalIntegrable (polynomial f c N) volume a b := by
   apply Continuous.intervalIntegrable
   unfold polynomial
   fun_prop
 
-lemma integral_polynomial (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) :
+private lemma integral_polynomial (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) :
     (∫ x in -h..h, polynomial f c N x) = panel f c h N := by
   unfold polynomial panel
   rw [intervalIntegral.integral_finsetSum (fun n _ => (by
@@ -349,7 +349,7 @@ lemma integral_polynomial (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) :
 
 /-- A complex analytic function can be integrated by a finite Taylor polynomial with a
 geometric, arbitrarily high-order error bound. Every coefficient remains exact. -/
-theorem panel_error (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
+private theorem panel_error (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
     (R M h : ℝ) (hR : 0< R) (hM : 0≤ M) (hh : 0≤ h) (hhR : h< R)
     (hb : ∀ z ∈ sphere c R, ‖f z‖≤ M) (N : ℕ) :
     ‖(∫ x in -h..h, f (c+x))-panel f c h N‖ ≤ 
@@ -384,7 +384,7 @@ open _root_.CertifiedMomentConvolution
 open CertifiedTaylorQuadrature
 open _root_.CertifiedTaylorQuadrature
 
-lemma coefficient_mul (f g : ℂ → ℂ) (hf : Differentiable ℂ f)
+private lemma coefficient_mul (f g : ℂ → ℂ) (hf : Differentiable ℂ f)
     (hg : Differentiable ℂ g) (c : ℂ) (n : ℕ) :
     coefficient (fun z => f z * g z) c n =
       ∑ m ∈ range (n+1), coefficient f c m * coefficient g c (n-m) := by
@@ -399,7 +399,7 @@ lemma coefficient_mul (f g : ℂ → ℂ) (hf : Differentiable ℂ f)
   have h2 : ((n-m).factorial:ℂ)≠0 := by exact_mod_cast (n-m).factorial_ne_zero
   field_simp
 
-lemma power_moment_coefficient (a c : ℂ) (k m : ℕ) :
+private lemma power_moment_coefficient (a c : ℂ) (k m : ℕ) :
     coefficient (fun z => (a*z)^k / (k.factorial:ℂ)) c m =
       if m≤ k then a^k*c^(k-m)/(((k-m).factorial:ℂ)*m.factorial) else 0 := by
   have he : (fun z : ℂ => (a*z)^k/(k.factorial:ℂ)) =
@@ -420,7 +420,7 @@ lemma power_moment_coefficient (a c : ℂ) (k m : ℕ) :
 private noncomputable def scaledCoefficient (f : ℂ → ℂ) (c h : ℂ) (n : ℕ) : ℂ :=
   coefficient f c n * h^n
 
-lemma scaled_power_moment_coefficient (a c h : ℂ) (k m : ℕ) :
+private lemma scaled_power_moment_coefficient (a c h : ℂ) (k m : ℕ) :
     scaledCoefficient (fun z => (a*z)^k / (k.factorial:ℂ)) c h m =
       if m≤ k then (a*c)^(k-m)*(a*h)^m/(((k-m).factorial:ℂ)*m.factorial) else 0 := by
   rw [scaledCoefficient, power_moment_coefficient]
@@ -432,7 +432,7 @@ lemma scaled_power_moment_coefficient (a c h : ℂ) (k m : ℕ) :
     ring
   · simp [hmk]
 
-lemma scaled_coefficient_mul (f g : ℂ → ℂ) (hf : Differentiable ℂ f)
+private lemma scaled_coefficient_mul (f g : ℂ → ℂ) (hf : Differentiable ℂ f)
     (hg : Differentiable ℂ g) (c h : ℂ) (n : ℕ) :
     scaledCoefficient (fun z => f z * g z) c h n =
       ∑ m ∈ range (n+1), scaledCoefficient f c h m * scaledCoefficient g c h (n-m) := by
@@ -449,7 +449,7 @@ lemma scaled_coefficient_mul (f g : ℂ → ℂ) (hf : Differentiable ℂ f)
 private noncomputable def integrationWeight (j : ℕ) : ℂ :=
   (1 - (-1:ℂ)^(j+1)) / (j+1)
 
-lemma panel_eq_scaled (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) :
+private lemma panel_eq_scaled (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) :
     panel f c h N = (h:ℂ) *
       ∑ j ∈ range N, scaledCoefficient f c h j * integrationWeight j := by
   unfold panel
@@ -460,7 +460,7 @@ lemma panel_eq_scaled (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) :
   rw [show (-h:ℂ) = (-1:ℂ)*(h:ℂ) by ring, mul_pow, pow_succ]
   ring
 
-lemma sum_restrict_swap {R : Type*} [AddCommMonoid R] (N k : ℕ) (f : ℕ → R) :
+private lemma sum_restrict_swap {R : Type*} [AddCommMonoid R] (N k : ℕ) (f : ℕ → R) :
     (∑ m ∈ range N, if m≤ k then f m else 0) =
       ∑ m ∈ range (k+1), if m< N then f m else 0 := by
   classical
@@ -472,7 +472,7 @@ lemma sum_restrict_swap {R : Type*} [AddCommMonoid R] (N k : ℕ) (f : ℕ → R
 
 /-- All panel moments are a scalar convolution of a common correlation vector
 and the exponential coefficients of the center. -/
-theorem power_moment_panel (f : ℂ → ℂ) (hf : Differentiable ℂ f)
+private theorem power_moment_panel (f : ℂ → ℂ) (hf : Differentiable ℂ f)
     (a c : ℂ) (h : ℝ) (N k : ℕ) :
     panel (fun z => (a*z)^k / (k.factorial:ℂ) * f z) c h N =
       (h:ℂ) * ∑ m ∈ range (k+1),
@@ -508,7 +508,7 @@ open _root_.CertifiedExponentialJets
 open CertifiedTaylorQuadrature CertifiedMomentConvolution
 open _root_.CertifiedTaylorQuadrature _root_.CertifiedMomentConvolution
 
-lemma coefficient_deriv (f : ℂ → ℂ) (c : ℂ) (n : ℕ) :
+private lemma coefficient_deriv (f : ℂ → ℂ) (c : ℂ) (n : ℕ) :
     coefficient (deriv f) c n=(n+1:ℂ)*coefficient f c (n+1) := by
   unfold coefficient
   rw [← iteratedDeriv_succ',Nat.factorial_succ]
@@ -517,7 +517,7 @@ lemma coefficient_deriv (f : ℂ → ℂ) (c : ℂ) (n : ℕ) :
   have h1 : (n+1:ℂ)≠0 := by exact_mod_cast Nat.succ_ne_zero n
   field_simp
 
-lemma exp_coefficient_recurrence (g : ℂ → ℂ) (hg : Differentiable ℂ g) (c : ℂ) (n : ℕ) :
+private lemma exp_coefficient_recurrence (g : ℂ → ℂ) (hg : Differentiable ℂ g) (c : ℂ) (n : ℕ) :
     (n+1:ℂ)*coefficient (fun z => Complex.exp (g z)) c (n+1)=
       ∑ k ∈ range (n+1), (k+1:ℂ)*coefficient g c (k+1)*
         coefficient (fun z => Complex.exp (g z)) c (n-k) := by
@@ -529,7 +529,7 @@ lemma exp_coefficient_recurrence (g : ℂ → ℂ) (hg : Differentiable ℂ g) (
   rw [← coefficient_deriv,he,coefficient_mul _ _ hg.deriv hf]
   simp_rw [coefficient_deriv]
 
-lemma scaled_exp_coefficient_recurrence (g : ℂ → ℂ) (hg : Differentiable ℂ g)
+private lemma scaled_exp_coefficient_recurrence (g : ℂ → ℂ) (hg : Differentiable ℂ g)
     (c h : ℂ) (n : ℕ) :
     (n+1:ℂ)*scaledCoefficient (fun z => Complex.exp (g z)) c h (n+1)=
       ∑ k ∈ range (n+1), (k+1:ℂ)*scaledCoefficient g c h (k+1)*
@@ -542,7 +542,7 @@ lemma scaled_exp_coefficient_recurrence (g : ℂ → ℂ) (hg : Differentiable �
   conv_lhs => rw [he,pow_add]
   ring
 
-lemma product_error (a b x y : ℂ) (r s : ℝ)
+private lemma product_error (a b x y : ℂ) (r s : ℝ)
     (ha : ‖a-x‖≤ r) (hb : ‖b-y‖≤ s) :
     ‖a*b-x*y‖≤ ‖x‖*s+r*‖y‖+r*s := by
   have hr : 0≤ r := (norm_nonneg _).trans ha
@@ -562,7 +562,7 @@ private noncomputable def errorSum (G F : ℕ → ℂ) (r s : ℕ → ℝ) (n : 
   ∑ k ∈ range (n+1), (k+1:ℝ)*
     (‖G (k+1)‖*s (n-k)+r (k+1)*‖F (n-k)‖+r (k+1)*s (n-k))
 
-theorem enclosure_of_recurrence (A F G C : ℕ → ℂ) (r s : ℕ → ℝ) (N : ℕ)
+private theorem enclosure_of_recurrence (A F G C : ℕ → ℂ) (r s : ℕ → ℝ) (N : ℕ)
     (hrec : ∀ n : ℕ, (n+1:ℂ)*F (n+1)=
       ∑ k ∈ range (n+1), (k+1:ℂ)*A (k+1)*F (n-k))
     (hG : ∀ j< N, ‖A j-G j‖≤ r j)
@@ -631,7 +631,7 @@ private noncomputable def integerErrorSum (G C : ℕ → ℤ) (r s : ℕ → ℕ
 private noncomputable def fixedCenter (D : ℕ) (G : ℕ → ℤ) (n : ℕ) : ℂ := (G n:ℂ)/D
 private noncomputable def fixedRadius (D : ℕ) (r : ℕ → ℕ) (n : ℕ) : ℝ := (r n:ℝ)/D
 
-lemma residual_scale (D : ℕ) (hD : 0< D) (G C : ℕ → ℤ) (n : ℕ) :
+private lemma residual_scale (D : ℕ) (hD : 0< D) (G C : ℕ → ℤ) (n : ℕ) :
     CertifiedExponentialJets.residual (fixedCenter D G) (fixedCenter D C) n =
       (integerResidual D G C n:ℂ)/(D:ℂ)^2 := by
   have hd : (D:ℂ)≠0 := by exact_mod_cast Nat.ne_of_gt hD
@@ -646,7 +646,7 @@ lemma residual_scale (D : ℕ) (hD : 0< D) (G C : ℕ → ℤ) (n : ℕ) :
   rw [hs]
   field_simp
 
-lemma errorSum_scale (D : ℕ) (hD : 0< D) (G C : ℕ → ℤ) (r s : ℕ → ℕ) (n : ℕ) :
+private lemma errorSum_scale (D : ℕ) (hD : 0< D) (G C : ℕ → ℤ) (r s : ℕ → ℕ) (n : ℕ) :
     errorSum (fixedCenter D G) (fixedCenter D C) (fixedRadius D r) (fixedRadius D s) n =
       (integerErrorSum G C r s n:ℝ)/(D:ℝ)^2 := by
   have hd : (D:ℝ)≠0 := by exact_mod_cast Nat.ne_of_gt hD
@@ -658,7 +658,7 @@ lemma errorSum_scale (D : ℕ) (hD : 0< D) (G C : ℕ → ℤ) (r s : ℕ → �
   intro k _
   field_simp
 
-lemma integer_check_sound (D : ℕ) (hD : 0< D) (G C : ℕ → ℤ) (r s : ℕ → ℕ) (n : ℕ)
+private lemma integer_check_sound (D : ℕ) (hD : 0< D) (G C : ℕ → ℤ) (r s : ℕ → ℕ) (n : ℕ)
     (hc : |integerResidual D G C n|+integerErrorSum G C r s n≤ (n+1:ℤ)*s (n+1)*D) :
     ‖CertifiedExponentialJets.residual (fixedCenter D G) (fixedCenter D C) n‖+
       errorSum (fixedCenter D G) (fixedCenter D C) (fixedRadius D r) (fixedRadius D s) n ≤ 
@@ -674,7 +674,7 @@ lemma integer_check_sound (D : ℕ) (hD : 0< D) (G C : ℕ → ℤ) (r s : ℕ �
       div_le_div_of_nonneg_right hnum (sq_nonneg _)
     _ = _ := by unfold fixedRadius; field_simp
 
-theorem fixed_enclosure_of_recurrence (A F : ℕ → ℂ)
+private theorem fixed_enclosure_of_recurrence (A F : ℕ → ℂ)
     (D : ℕ) (hD : 0< D) (G C : ℕ → ℤ) (r s : ℕ → ℕ) (N : ℕ)
     (hrec : ∀ n : ℕ, (n+1:ℂ)*F (n+1)=
       ∑ k ∈ range (n+1), (k+1:ℂ)*A (k+1)*F (n-k))
@@ -711,7 +711,7 @@ private noncomputable def radiusDerivative (r : ℕ → ℕ) (k : ℕ) : ℕ := 
 private noncomputable def positive (C : ℕ → ℤ) (k : ℕ) : ℕ := (C k).toNat
 private noncomputable def negative (C : ℕ → ℤ) (k : ℕ) : ℕ := (-C k).toNat
 
-lemma signed_product (G C : ℕ → ℤ) (n : ℕ)
+private lemma signed_product (G C : ℕ → ℤ) (n : ℕ)
     (hG : ∀ k, k≤ n → G (k+1)≤ 0) :
     (∑ k ∈ range (n+1), (k+1:ℤ)*G (k+1)*C (n-k)) =
       -(conv (absDerivative G) (positive C) n:ℤ) +
@@ -727,7 +727,7 @@ lemma signed_product (G C : ℕ → ℤ) (n : ℕ)
       rw [Int.toNat_sub_toNat_neg]
     _ = _ := by rw [abs_of_nonpos hkg]; ring
 
-lemma error_product (G C : ℕ → ℤ) (r s : ℕ → ℕ) (n : ℕ) :
+private lemma error_product (G C : ℕ → ℤ) (r s : ℕ → ℕ) (n : ℕ) :
     integerErrorSum G C r s n =
       (conv (absDerivative G) s n:ℤ) +
         (conv (radiusDerivative r) (fun j => (C j).natAbs+s j) n:ℤ) := by
@@ -738,7 +738,7 @@ lemma error_product (G C : ℕ → ℤ) (r s : ℕ → ℕ) (n : ℕ) :
   intro k hk
   ring
 
-lemma residual_product (D : ℕ) (G C : ℕ → ℤ) (n : ℕ)
+private lemma residual_product (D : ℕ) (G C : ℕ → ℤ) (n : ℕ)
     (hG : ∀ k, k≤ n → G (k+1)≤ 0) :
     integerResidual D G C n = (n+1:ℤ)*C (n+1)*D +
       (conv (absDerivative G) (positive C) n:ℤ) -
@@ -746,7 +746,7 @@ lemma residual_product (D : ℕ) (G C : ℕ → ℤ) (n : ℕ)
   rw [integerResidual,signed_product G C n hG]
   ring
 
-theorem residual_check_of_convolutions (D : ℕ) (G C : ℕ → ℤ) (r s : ℕ → ℕ)
+private theorem residual_check_of_convolutions (D : ℕ) (G C : ℕ → ℤ) (r s : ℕ → ℕ)
     (n cp cm es er : ℕ) (hG : ∀ k, k≤ n → G (k+1)≤ 0)
     (hp : cp=conv (absDerivative G) (positive C) n)
     (hm : cm=conv (absDerivative G) (negative C) n)
@@ -775,37 +775,37 @@ open _root_.CertifiedSignedODEConvolution
 open Finset
 open scoped BigOperators
 
-lemma getD_mapIdx_zero {α β : Type*} [Zero α] [Zero β]
+private lemma getD_mapIdx_zero {α β : Type*} [Zero α] [Zero β]
     (l : List α) (f : ℕ → α → β) (hf : ∀ j,f j 0=0) (j : ℕ) :
     (l.mapIdx f).getD j 0=f j (l.getD j 0) := by
   simp only [List.getD_eq_getElem?_getD,List.getElem?_mapIdx]
   cases l[j]? <;> simp [hf]
 
-lemma getD_tail {α : Type*} (l : List α) (j : ℕ) (d : α) :
+private lemma getD_tail {α : Type*} (l : List α) (j : ℕ) (d : α) :
     l.tail.getD j d=l.getD (j+1) d := by
   simp only [List.getD_eq_getElem?_getD,List.getElem?_tail]
 
-lemma absDerivativeList_getD (g : List ℤ) (j : ℕ) :
+private lemma absDerivativeList_getD (g : List ℤ) (j : ℕ) :
     (absDerivativeList g).getD j 0=(j+1)*(g.getD (j+1) 0).natAbs := by
   rw [absDerivativeList,←List.mapIdx_eq_zipIdx_map (l := g.tail)
     (f := fun k (x : ℤ) => (k+1)*x.natAbs),
     getD_mapIdx_zero _ _ (by intro k; simp),getD_tail]
 
-lemma radiusDerivativeList_getD (r : List ℕ) (j : ℕ) :
+private lemma radiusDerivativeList_getD (r : List ℕ) (j : ℕ) :
     (radiusDerivativeList r).getD j 0=(j+1)*r.getD (j+1) 0 := by
   rw [radiusDerivativeList,←List.mapIdx_eq_zipIdx_map (l := r.tail)
     (f := fun k (x : ℕ) => (k+1)*x),
     getD_mapIdx_zero _ _ (by intro k; simp),getD_tail]
 
-lemma positiveList_getD (f : List ℤ) (j : ℕ) :
+private lemma positiveList_getD (f : List ℤ) (j : ℕ) :
     (positiveList f).getD j 0=(f.getD j 0).toNat := by
   exact List.getD_map f 0 Int.toNat
 
-lemma negativeList_getD (f : List ℤ) (j : ℕ) :
+private lemma negativeList_getD (f : List ℤ) (j : ℕ) :
     (negativeList f).getD j 0=(-f.getD j 0).toNat := by
   exact List.getD_map f 0 (fun x : ℤ => (-x).toNat)
 
-lemma radiusFactorList_getD (f : List ℤ) (s : List ℕ) (h : f.length=s.length) (j : ℕ) :
+private lemma radiusFactorList_getD (f : List ℤ) (s : List ℕ) (h : f.length=s.length) (j : ℕ) :
     (radiusFactorList f s).getD j 0=(f.getD j 0).natAbs+s.getD j 0 := by
   induction f generalizing s j with
   | nil => cases s <;> simp_all [radiusFactorList]
@@ -817,7 +817,7 @@ lemma radiusFactorList_getD (f : List ℤ) (s : List ℕ) (h : f.length=s.length
       | zero => rfl
       | succ j => exact ih ys (by simpa using h) j
 
-lemma list_all_nonpos (g : List ℤ) (h : g.all (fun x => decide (x≤ 0))=true) (j : ℕ) :
+private lemma list_all_nonpos (g : List ℤ) (h : g.all (fun x => decide (x≤ 0))=true) (j : ℕ) :
     g.getD j 0≤ 0 := by
   induction g generalizing j with
   | nil => simp
@@ -827,7 +827,7 @@ lemma list_all_nonpos (g : List ℤ) (h : g.all (fun x => decide (x≤ 0))=true)
     | zero => exact h.1
     | succ j => exact ih h.2 j
 
-lemma digit_lists (bits : ℕ) (xs ys : List ℕ) (a b : ℕ → ℕ) (n : ℕ)
+private lemma digit_lists (bits : ℕ) (xs ys : List ℕ) (a b : ℕ → ℕ) (n : ℕ)
     (hx : ∀ k≤ n,xs.getD k 0=a k) (hy : ∀ k≤ n,ys.getD k 0=b k)
     (hc : xs.sum*ys.sum<2^bits) :
     digit bits (CertifiedPackedConvolution.encode bits xs*CertifiedPackedConvolution.encode bits ys) n=
@@ -838,7 +838,7 @@ lemma digit_lists (bits : ℕ) (xs ys : List ℕ) (a b : ℕ → ℕ) (n : ℕ)
   have hk' := mem_range.mp hk
   rw [hx k (by omega),hy (n-k) (by omega)]
 
-lemma digit_truncate (bits p N k : ℕ) (hk : k< N) :
+private lemma digit_truncate (bits p N k : ℕ) (hk : k< N) :
     digit bits (p % 2^(bits*N)) k = digit bits p k := by
   unfold digit
   rw [Nat.shiftRight_eq_div_pow,Nat.shiftRight_eq_div_pow,
@@ -883,7 +883,7 @@ open scoped Real
 namespace ZetaSix
 open _root_.ZetaSix
 
-lemma evenKernel_zero_eq_F_int {t : ℝ} (ht : 0 < t) :
+private lemma evenKernel_zero_eq_F_int {t : ℝ} (ht : 0 < t) :
     evenKernel 0 t = HurwitzKernelBounds.F_int 0 0 t := by
   have h := (hasSum_int_evenKernel 0 ht).tsum_eq
   have h2 : HurwitzKernelBounds.F_int 0 ((0 : ℝ) : UnitAddCircle) t
@@ -894,7 +894,7 @@ lemma evenKernel_zero_eq_F_int {t : ℝ} (ht : 0 < t) :
   simp [HurwitzKernelBounds.f_int]
 
 /-- Explicit bound for the theta kernel: `|θ t - 1| ≤  2 e ^ (-π t) / (1 - e ^ (-π t))`. -/
-lemma abs_evenKernel_zero_sub_one_le {t : ℝ} (ht : 0 < t) :
+private lemma abs_evenKernel_zero_sub_one_le {t : ℝ} (ht : 0 < t) :
     |evenKernel 0 t - 1| ≤  2 * rexp (-π * t) / (1 - rexp (-π * t)) := by
   have h1 := HurwitzKernelBounds.F_nat_zero_zero_sub_le ht
   have h2 := HurwitzKernelBounds.F_nat_zero_le (a := 1) zero_le_one ht
@@ -912,7 +912,7 @@ lemma abs_evenKernel_zero_sub_one_le {t : ℝ} (ht : 0 < t) :
         add_le_add h1 h2
     _ = 2 * rexp (-π * t) / (1 - rexp (-π * t)) := by ring
 
-lemma exp_pi_ge_23 : (23 : ℝ) ≤  rexp π := by
+private lemma exp_pi_ge_23 : (23 : ℝ) ≤  rexp π := by
   have h1 : (0.7853 : ℝ) < π / 4 := by nlinarith [Real.pi_gt_d4]
   have hp : (0 : ℝ) < π / 4 := by positivity
   have h2 : (2.19 : ℝ) ≤  rexp (π / 4) := by
@@ -927,12 +927,12 @@ lemma exp_pi_ge_23 : (23 : ℝ) ≤  rexp π := by
   have h4 : (2.19 : ℝ) ^ 4 ≤  (rexp (π / 4)) ^ 4 := by gcongr
   rw [← h3]; nlinarith [h4]
 
-lemma exp_neg_pi_le_23 : rexp (-π) ≤  1 / 23 := by
+private lemma exp_neg_pi_le_23 : rexp (-π) ≤  1 / 23 := by
   have h := exp_pi_ge_23
   have hprod : rexp (-π) * rexp π = 1 := by rw [← Real.exp_add]; simp
   nlinarith [Real.exp_pos (-π), Real.exp_pos π]
 
-lemma abs_evenKernel_sub_one_le_of_one_le {t : ℝ} (ht : 1 ≤  t) :
+private lemma abs_evenKernel_sub_one_le_of_one_le {t : ℝ} (ht : 1 ≤  t) :
     |evenKernel 0 t - 1| ≤  21 / 10 * rexp (-π * t) := by
   have hexp : rexp (-π * t) ≤  rexp (-π) := by
     apply Real.exp_le_exp.2
@@ -944,7 +944,7 @@ lemma abs_evenKernel_sub_one_le_of_one_le {t : ℝ} (ht : 1 ≤  t) :
   rw [div_le_iff₀ hd]
   nlinarith
 
-lemma integrableOn_pow_mul_exp (k : ℕ) :
+private lemma integrableOn_pow_mul_exp (k : ℕ) :
     IntegrableOn (fun x : ℝ => x ^ k * rexp (-π * x)) (Ioi 0) := by
   have hg : IntegrableOn (fun y : ℝ => rexp (-y) * y ^ ((k : ℝ) + 1 - 1)) (Ioi 0) :=
     Real.GammaIntegral_convergent (by positivity)
@@ -972,7 +972,7 @@ open Real MeasureTheory Set HurwitzZeta HurwitzKernelBounds
 namespace TaoZetaBounds
 open _root_.TaoZetaBounds
 
-lemma F_nat_zero_shift (a : ℝ) {t : ℝ} (ht : 0 < t) :
+private lemma F_nat_zero_shift (a : ℝ) {t : ℝ} (ht : 0 < t) :
     F_nat 0 a t = exp (-π * a ^ 2 * t) + F_nat 0 (a + 1) t := by
   rw [F_nat, (summable_f_nat 0 a ht).tsum_eq_zero_add]
   simp only [f_nat, Nat.cast_zero, zero_add, pow_zero, one_mul]
@@ -996,7 +996,7 @@ open scoped Topology
 namespace TaoZetaBounds
 open _root_.TaoZetaBounds
 
-lemma exp_neg_nat_pi_le (n : ℕ) : exp (-(n : ℝ) * π) ≤  (1 / 23 : ℝ)^n := by
+private lemma exp_neg_nat_pi_le (n : ℕ) : exp (-(n : ℝ) * π) ≤  (1 / 23 : ℝ)^n := by
   have he : -(n : ℝ) * π = n * (-π) := by ring
   rw [he, exp_nat_mul]
   exact pow_le_pow_left₀ (exp_nonneg _) ZetaSix.exp_neg_pi_le_23 n
@@ -1014,7 +1014,7 @@ open _root_.CertifiedZetaQuadrature
 open TaoZetaBounds
 open _root_.TaoZetaBounds
 
-lemma polynomial_exp_majorant_general (m : ℕ) (A c t : ℝ) (hA : 0 < A) (ht : 0 < t) :
+private lemma polynomial_exp_majorant_general (m : ℕ) (A c t : ℝ) (hA : 0 < A) (ht : 0 < t) :
     t ^ m * exp (-c * t) ≤ 
       (A ^ m * exp (-m)) * exp (-(c - m / A) * t) := by
   have hl := log_le_sub_one_of_pos (div_pos ht hA)
@@ -1036,7 +1036,7 @@ lemma polynomial_exp_majorant_general (m : ℕ) (A c t : ℝ) (hA : 0 < A) (ht :
       congr 1
       ring
 
-lemma polynomial_exp_tail_general (m : ℕ) (A c : ℝ) (hA : 0 < A) (hd : 0 < c - m / A) :
+private lemma polynomial_exp_tail_general (m : ℕ) (A c : ℝ) (hA : 0 < A) (hd : 0 < c - m / A) :
     IntegrableOn (fun t : ℝ => t ^ m * exp (-c * t)) (Ioi A) ∧
     (∫ t in Ioi A, t ^ m * exp (-c * t)) ≤ 
       A ^ m * exp (-c * A) / (c - m / A) := by
@@ -1063,7 +1063,7 @@ lemma polynomial_exp_tail_general (m : ℕ) (A c : ℝ) (hA : 0 < A) (hd : 0 < c
         A ^ m * (exp (-m) * exp (-d * A)) / d := by ring
     _ = A ^ m * exp (-c * A) / d := by rw [← exp_add, he]
 
-lemma kernel_finite_remainder_eq (N : ℕ) {t : ℝ} (ht : 0< t) :
+private lemma kernel_finite_remainder_eq (N : ℕ) {t : ℝ} (ht : 0< t) :
     evenKernel 0 t-1-2*(∑ n ∈ range N, exp (-π*(n+1:ℝ)^2*t)) =
       2*F_nat 0 (N+1) t := by
   induction N with
@@ -1082,7 +1082,7 @@ lemma kernel_finite_remainder_eq (N : ℕ) {t : ℝ} (ht : 0< t) :
       _ = 2*F_nat 0 (N+1) t - 2*exp (-π*(N+1:ℝ)^2*t) := by rw [ih]
       _ = _ := by rw [F_nat_zero_shift (N+1) ht]; push_cast; ring
 
-lemma kernel_finite_remainder_bound (N : ℕ) {t : ℝ} (ht : 1≤ t) :
+private lemma kernel_finite_remainder_bound (N : ℕ) {t : ℝ} (ht : 1≤ t) :
     |evenKernel 0 t-1-2*(∑ n ∈ range N, exp (-π*(n+1:ℝ)^2*t))| ≤ 
       (21/10:ℝ)*exp (-π*(N+1:ℝ)^2*t) := by
   rw [kernel_finite_remainder_eq N (by linarith), abs_mul, abs_of_pos (by norm_num : (0:ℝ)<2)]
@@ -1097,7 +1097,7 @@ lemma kernel_finite_remainder_bound (N : ℕ) {t : ℝ} (ht : 1≤ t) :
       rw [← mul_div_assoc, div_le_iff₀ hd]
       nlinarith [exp_pos (-π*(N+1:ℝ)^2*t)]
 
-lemma theta_eight_moment_tail :
+private lemma theta_eight_moment_tail :
     (21/10:ℝ)*(∫ t in Ioi (1:ℝ), t^64*exp (-81*π*t)) ≤  1/10^100 := by
   have hb := (polynomial_exp_tail_general 64 1 (81*π) (by norm_num)
     (by nlinarith [pi_gt_three])).2
@@ -1107,7 +1107,7 @@ lemma theta_eight_moment_tail :
     _ ≤  (21/10:ℝ)*((1/23:ℝ)^81/179) := by gcongr; nlinarith [pi_gt_three]
     _ ≤  1/10^100 := by norm_num
 
-lemma large_moment_tail :
+private lemma large_moment_tail :
     (21/10:ℝ)*(∫ t in Ioi (400:ℝ), t^64*exp (-π*t)) ≤  1/10^100 := by
   have hb := (polynomial_exp_tail_general 64 400 π (by norm_num)
     (by nlinarith [pi_gt_three])).2
@@ -1155,15 +1155,15 @@ private noncomputable def twistedRaw (a : ℕ) (τ : ℝ) (k : ℕ) (t : ℝ) : 
 private noncomputable def twistedFinite (a : ℕ) (τ : ℝ) (k : ℕ) (t : ℝ) : ℂ :=
   (2*momentWeight a k t*(∑ n ∈ Finset.range 8, exp (-π*(n+1:ℝ)^2*t)):ℝ)*phase τ t
 
-lemma norm_phase (τ t : ℝ) : ‖phase τ t‖=1 := by
+private lemma norm_phase (τ t : ℝ) : ‖phase τ t‖=1 := by
   simp [phase,Complex.norm_exp,Complex.mul_re,Complex.mul_im]
 
-lemma momentWeight_nonneg (a k : ℕ) {t : ℝ} (ht : 1≤ t) : 0≤ momentWeight a k t := by
+private lemma momentWeight_nonneg (a k : ℕ) {t : ℝ} (ht : 1≤ t) : 0≤ momentWeight a k t := by
   have hl := log_nonneg ht
   unfold momentWeight
   positivity
 
-lemma momentWeight_bound (a k : ℕ) (ha : a≤ 64) {t : ℝ} (ht : 1≤ t) :
+private lemma momentWeight_bound (a k : ℕ) (ha : a≤ 64) {t : ℝ} (ht : 1≤ t) :
     momentWeight a k t≤ t^64 := by
   have ht0 : 0< t := by linarith
   have hl := log_nonneg ht
@@ -1178,7 +1178,7 @@ lemma momentWeight_bound (a k : ℕ) (ha : a≤ 64) {t : ℝ} (ht : 1≤ t) :
     _ ≤  t^a := by nlinarith [pow_nonneg ht0.le a]
     _ ≤  _ := hta
 
-lemma momentWeight_continuousOn (a k : ℕ) : ContinuousOn (momentWeight a k) (Ici 1) := by
+private lemma momentWeight_continuousOn (a k : ℕ) : ContinuousOn (momentWeight a k) (Ici 1) := by
   intro t ht
   have ht0 : t≠0 := by linarith [show 1≤ t from ht]
   apply ContinuousAt.continuousWithinAt
@@ -1186,7 +1186,7 @@ lemma momentWeight_continuousOn (a k : ℕ) : ContinuousOn (momentWeight a k) (I
   exact (((continuousAt_id.rpow_const (Or.inl ht0)).mul
     ((continuousAt_const.mul (Real.continuousAt_log ht0)).pow k)).div_const _)
 
-lemma phase_continuousOn (τ : ℝ) : ContinuousOn (phase τ) (Ici 1) := by
+private lemma phase_continuousOn (τ : ℝ) : ContinuousOn (phase τ) (Ici 1) := by
   intro t ht
   have ht0 : t≠0 := by linarith [show 1≤ t from ht]
   have hl := Real.continuousAt_log ht0
@@ -1194,7 +1194,7 @@ lemma phase_continuousOn (τ : ℝ) : ContinuousOn (phase τ) (Ici 1) := by
   unfold phase
   fun_prop
 
-lemma twistedRaw_continuousOn (a : ℕ) (τ : ℝ) (k : ℕ) :
+private lemma twistedRaw_continuousOn (a : ℕ) (τ : ℝ) (k : ℕ) :
     ContinuousOn (twistedRaw a τ k) (Ici 1) := by
   apply ContinuousOn.mul _ (phase_continuousOn τ)
   apply Complex.continuous_ofReal.comp_continuousOn
@@ -1202,13 +1202,13 @@ lemma twistedRaw_continuousOn (a : ℕ) (τ : ℝ) (k : ℕ) :
   exact ((continuousOn_evenKernel 0).mono (fun t ht => by
     change 0< t; linarith [show 1≤ t from ht])).sub continuousOn_const
 
-lemma twistedFinite_continuousOn (a : ℕ) (τ : ℝ) (k : ℕ) :
+private lemma twistedFinite_continuousOn (a : ℕ) (τ : ℝ) (k : ℕ) :
     ContinuousOn (twistedFinite a τ k) (Ici 1) := by
   apply ContinuousOn.mul _ (phase_continuousOn τ)
   apply Complex.continuous_ofReal.comp_continuousOn
   exact (continuousOn_const.mul (momentWeight_continuousOn a k)).mul (by fun_prop)
 
-lemma norm_twistedRaw_bound (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) {t : ℝ} (ht : 1≤ t) :
+private lemma norm_twistedRaw_bound (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) {t : ℝ} (ht : 1≤ t) :
     ‖twistedRaw a τ k t‖≤ (21/10:ℝ)*(t^64*exp (-π*t)) := by
   rw [twistedRaw,norm_mul,norm_phase,mul_one,Complex.norm_real,Real.norm_eq_abs,
     abs_mul,abs_of_nonneg (momentWeight_nonneg a k ht)]
@@ -1217,7 +1217,7 @@ lemma norm_twistedRaw_bound (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) {t : �
       (ZetaSix.abs_evenKernel_sub_one_le_of_one_le ht) (abs_nonneg _) (by positivity)
     _ = _ := by ring
 
-lemma norm_twisted_difference_bound (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64)
+private lemma norm_twisted_difference_bound (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64)
     {t : ℝ} (ht : 1≤ t) :
     ‖twistedRaw a τ k t-twistedFinite a τ k t‖≤ (21/10:ℝ)*(t^64*exp (-81*π*t)) := by
   have he : twistedRaw a τ k t-twistedFinite a τ k t =
@@ -1237,7 +1237,7 @@ lemma norm_twisted_difference_bound (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64
       hb (abs_nonneg _) (by positivity)
     _ = _ := by ring
 
-lemma twistedRaw_integrable (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) :
+private lemma twistedRaw_integrable (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) :
     IntegrableOn (twistedRaw a τ k) (Ioi 1) := by
   have hg := ((ZetaSix.integrableOn_pow_mul_exp 64).mono_set
     (Ioi_subset_Ioi (show (0:ℝ)≤ 1 by norm_num))).const_mul (21/10:ℝ)
@@ -1245,7 +1245,7 @@ lemma twistedRaw_integrable (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) :
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
   exact norm_twistedRaw_bound a τ k ha ht.le
 
-lemma integral_twisted_difference_bound (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) (B : ℝ) :
+private lemma integral_twisted_difference_bound (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) (B : ℝ) :
     ‖∫ t in Ioc (1:ℝ) B, twistedRaw a τ k t-twistedFinite a τ k t‖ ≤  1/10^100 := by
   have hg : IntegrableOn (fun t : ℝ => (21/10:ℝ)*(t^64*exp (-81*π*t))) (Ioi 1) :=
     by
@@ -1262,7 +1262,7 @@ lemma integral_twisted_difference_bound (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a�
   rw [integral_const_mul]
   exact theta_eight_moment_tail
 
-lemma integral_twisted_tail_bound (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64)
+private lemma integral_twisted_tail_bound (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64)
     (B : ℝ) (hB : 400≤ B) :
     ‖∫ t in Ioi B, twistedRaw a τ k t‖≤ 1/10^100 := by
   have hg : IntegrableOn (fun t : ℝ => (21/10:ℝ)*(t^64*exp (-π*t))) (Ioi 400) :=
@@ -1278,7 +1278,7 @@ lemma integral_twisted_tail_bound (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64)
   rw [integral_const_mul]
   exact large_moment_tail
 
-lemma twisted_cutoff (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) (B : ℝ) (hB : 400≤ B) :
+private lemma twisted_cutoff (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) (B : ℝ) (hB : 400≤ B) :
     ‖(∫ t in Ioi (1:ℝ), twistedRaw a τ k t) -
       ∫ t in Ioc (1:ℝ) B, twistedFinite a τ k t‖≤ 2/10^100 := by
   have h1B : (1:ℝ)≤ B := by linarith
@@ -1314,7 +1314,7 @@ open _root_.CertifiedZetaQuadrature
 private noncomputable def globalKernelMoment (k : ℕ) (z : ℂ) : ℂ :=
   2*Complex.exp (z/4) * ((64*z)^k/(k.factorial:ℂ)) * thetaTruncation z
 
-lemma globalKernelMoment_entire (k : ℕ) : Differentiable ℂ (globalKernelMoment k) := by
+private lemma globalKernelMoment_entire (k : ℕ) : Differentiable ℂ (globalKernelMoment k) := by
   unfold globalKernelMoment thetaTruncation
   fun_prop
 
@@ -1332,19 +1332,19 @@ private noncomputable def transformedMoment (a : ℕ) (τ : ℝ) (k : ℕ) (z : 
   2*Complex.exp (z/4) * (((a:ℂ)*z)^k/(k.factorial:ℂ)) *
     Complex.exp (Complex.I*(τ:ℂ)*z) * thetaTruncation z
 
-lemma exp_six_ge_four_hundred : (400:ℝ)≤ exp 6 := by
+private lemma exp_six_ge_four_hundred : (400:ℝ)≤ exp 6 := by
   have h1 : (2718/1000:ℝ)≤ exp 1 := by linarith [Real.exp_one_gt_d9]
   have hp := pow_le_pow_left₀ (by norm_num : (0:ℝ)≤ 2718/1000) h1 6
   norm_num at hp
   linarith
 
-lemma finite_theta_cast (u : ℝ) :
+private lemma finite_theta_cast (u : ℝ) :
     ((∑ n ∈ range 8, exp (-π*(n+1:ℝ)^2*exp u):ℝ):ℂ)=thetaTruncation (u:ℂ) := by
   unfold thetaTruncation
   push_cast
   rfl
 
-lemma weight_exp_identity (a k : ℕ) (u : ℝ) :
+private lemma weight_exp_identity (a k : ℕ) (u : ℝ) :
     exp u*momentWeight a k (exp u)=exp (u/4)*(a*u)^k/(k.factorial:ℝ) := by
   unfold momentWeight
   rw [log_exp,← Real.exp_mul]
@@ -1353,7 +1353,7 @@ lemma weight_exp_identity (a k : ℕ) (u : ℝ) :
     _ = (exp u*exp (u*(-3/4)))*(a*u)^k/(k.factorial:ℝ) := by ring
     _ = _ := by rw [← exp_add,he]
 
-lemma transformedMoment_point (a : ℕ) (τ : ℝ) (k : ℕ) (u : ℝ) :
+private lemma transformedMoment_point (a : ℕ) (τ : ℝ) (k : ℕ) (u : ℝ) :
     exp u • twistedFinite a τ k (exp u)=transformedMoment a τ k (u:ℂ) := by
   have hw := congrArg (fun x : ℝ => (x:ℂ)) (weight_exp_identity a k u)
   push_cast at hw
@@ -1368,7 +1368,7 @@ lemma transformedMoment_point (a : ℕ) (τ : ℝ) (k : ℕ) (u : ℝ) :
         ((∑ n ∈ range 8, exp (-π*(n+1:ℝ)^2*exp u):ℝ):ℂ) := by push_cast; ring
     _ = _ := by rw [Complex.ofReal_exp,hw]; push_cast; ring
 
-lemma transformedMoment_integral (a : ℕ) (τ : ℝ) (k : ℕ) :
+private lemma transformedMoment_integral (a : ℕ) (τ : ℝ) (k : ℕ) :
     (∫ u in (0:ℝ)..6, transformedMoment a τ k (u:ℂ)) =
       ∫ t in Ioc (1:ℝ) (exp 6), twistedFinite a τ k t := by
   have he := intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg
@@ -1382,13 +1382,13 @@ lemma transformedMoment_integral (a : ℕ) (τ : ℝ) (k : ℕ) :
   intro u _
   exact (transformedMoment_point a τ k u).symm
 
-lemma twisted_cutoff_transformed (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) :
+private lemma twisted_cutoff_transformed (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) :
     ‖(∫ t in Ioi (1:ℝ), twistedRaw a τ k t) -
       ∫ u in (0:ℝ)..6, transformedMoment a τ k (u:ℂ)‖ ≤  2/10^100 := by
   rw [transformedMoment_integral]
   exact twisted_cutoff a τ k ha (exp 6) exp_six_ge_four_hundred
 
-lemma transformedMoment_sixtyfour (k : ℕ) (z : ℂ) :
+private lemma transformedMoment_sixtyfour (k : ℕ) (z : ℂ) :
     transformedMoment 64 0 k z=globalKernelMoment k z := by
   simp [transformedMoment,globalKernelMoment]
 

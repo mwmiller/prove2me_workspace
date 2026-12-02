@@ -65,12 +65,6 @@ open scoped Real
 namespace ZetaReflection
 
 /-! ## A. The periodized ("saw") Bernoulli functions -/
-
-
-
-
-
-/-- The saw is measurable: `bernoulliFun k` is continuous and `Int.fract` is measurable. -/
 end ZetaReflection
 
 
@@ -136,8 +130,6 @@ namespace EMHigh
 
 
 /-! ## M2. The general saw-order-raising step on the tail `[N, ∞)`. -/
-
-/-- Every periodized Bernoulli function is bounded (`bernoulliFun k` is continuous on `[0,1]`). -/
 end EMHigh
 
 end ZetaReflection

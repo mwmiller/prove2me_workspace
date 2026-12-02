@@ -93,7 +93,6 @@ noncomputable section
 namespace Zeta23.ZeroConfig
 
 variable (Z : ZeroConfig) (T₁ T₂ : ℝ)
-/-- Monotonicity of Σ m_ρ over finite subsets of a window. -/
 end Zeta23.ZeroConfig
 end
 end
