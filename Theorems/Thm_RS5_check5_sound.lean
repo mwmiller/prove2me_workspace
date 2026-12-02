@@ -831,7 +831,7 @@ noncomputable section
 section Facts
 
 variable {c : Cfg} {t : ℝ} {K : ℕ} {z : Cert}
-/-- `a = rsAlpha t` squared. -/
+-- `a = rsAlpha t` squared. -/
 /-- `(a 2^P)^2 * (2^tq * 4 * (pi/2 * 2^P)) = tn * 2^(3P)`. -/
 
 theorem frac_pos (hv : Valid c t K) (hk : Checks5 c z) : 0 < RSInt.rsFrac t := by

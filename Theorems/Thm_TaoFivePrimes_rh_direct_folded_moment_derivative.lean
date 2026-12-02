@@ -1,5 +1,5 @@
 import Definitions.Def_TaoFivePrimes_RHDirectOscillatoryQuadrature
-import Theorems.Thm_TaoFivePrimes_rh_moments_336_enclosed_1e55
+import Theorems.Thm_TaoFivePrimes_rh_direct_base_theta_jets
 import Mathlib.Tactic
 import Mathlib.NumberTheory.LSeries.HurwitzZetaEven
 import Mathlib.Analysis.MellinTransform
@@ -17,7 +17,7 @@ The analytic foundations and proposed Mellin moments are retained from the
 ACCEPTED height-14–100 pilot: original proof/certificate sometik179,
 theta/Mellin foundations Gabewhigham. New local coefficients are computed
 exactly at height 106.5 and will be checked by ordinary Lean proofs. -/
-import Theorems.Thm_TaoFivePrimes_rh_moments_336_enclosed_1e55
+import Theorems.Thm_TaoFivePrimes_rh_direct_base_theta_jets
 import Mathlib.Tactic
 import Mathlib.NumberTheory.LSeries.HurwitzZetaEven
 import Mathlib.Analysis.MellinTransform

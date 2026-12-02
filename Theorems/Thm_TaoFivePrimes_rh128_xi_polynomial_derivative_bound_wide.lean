@@ -28,7 +28,6 @@ import Definitions.Def_TaoFivePrimes_RHLocalRationalPolynomial
 import Definitions.Def_TaoFivePrimes_RH128RoundedCoefficients14
 import Theorems.Thm_TaoFivePrimes_rh128_translation_precision14
 import Theorems.Thm_TaoFivePrimes_rh128_translation_tail60
-import Theorems.Thm_TaoFivePrimes_rh14to100_moments_enclosed
 set_option autoImplicit false
 set_option maxHeartbeats 0
 set_option maxRecDepth 100000

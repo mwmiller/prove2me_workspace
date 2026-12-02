@@ -405,9 +405,9 @@ namespace ArgZetaTwo
 
 
 
-/-- The Euler product in exponential form (Mathlib). -/
-/-- `exp G = π²/6`: the Euler product at the real point `2`. -/
-/-- `G = log (π²/6) = log ζ(2)`. -/
+-- The Euler product in exponential form (Mathlib). -/
+-- `exp G = π²/6`: the Euler product at the real point `2`. -/
+-- `G = log (π²/6) = log ζ(2)`. -/
 /-- `arg ζ(2 + i t) = Im L(2 + i t)`. -/
 theorem arg_zeta_eq_im_primeLog (t : ℝ) :
     Complex.arg (riemannZeta ((2 : ℂ) + (t : ℂ) * I)) = (primeLog ((2 : ℂ) + (t : ℂ) * I)).im := by

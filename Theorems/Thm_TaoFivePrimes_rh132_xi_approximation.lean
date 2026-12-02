@@ -24,7 +24,6 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Definitions.Def_TaoFivePrimes_RHLocalRationalPolynomial
-import Theorems.Thm_TaoFivePrimes_rh14to100_moments_enclosed
 set_option autoImplicit false
 set_option maxHeartbeats 0
 set_option maxRecDepth 100000
@@ -143,10 +142,10 @@ open scoped Real
 
 namespace ZetaSix
 
-/-- The Jacobi-theta functional-equation pair underlying Mathlib's completed zeta function. -/
-/-- Explicit bound for the theta kernel: `|θ t - 1| ≤  2 e ^ (-π t) / (1 - e ^ (-π t))`. -/
-/-- The theta functional equation in the form we need. -/
-/-- `∫_0^∞ x^k e^{-π x} dx = k! / π^{k+1}`. -/
+-- The Jacobi-theta functional-equation pair underlying Mathlib's completed zeta function. -/
+-- Explicit bound for the theta kernel: `|θ t - 1| ≤  2 e ^ (-π t) / (1 - e ^ (-π t))`. -/
+-- The theta functional equation in the form we need. -/
+-- `∫_0^∞ x^k e^{-π x} dx = k! / π^{k+1}`. -/
 end ZetaSix
 
 end Height100Module9

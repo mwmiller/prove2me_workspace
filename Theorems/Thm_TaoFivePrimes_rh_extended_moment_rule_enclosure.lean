@@ -103,12 +103,6 @@ namespace CertifiedMomentConvolution
 open _root_.CertifiedMomentConvolution
 open CertifiedTaylorQuadrature
 open _root_.CertifiedTaylorQuadrature
-
-private noncomputable def scaledCoefficient (f : ℂ → ℂ) (c h : ℂ) (n : ℕ) : ℂ :=
-  coefficient f c n * h^n
-
-private noncomputable def integrationWeight (j : ℕ) : ℂ :=
-  (1 - (-1:ℂ)^(j+1)) / (j+1)
 end CertifiedMomentConvolution
 
 end Height100Module3
@@ -280,9 +274,6 @@ section Height100Module15
 open Complex MeasureTheory Metric Set Finset
 namespace CertifiedZetaQuadrature
 open _root_.CertifiedZetaQuadrature
-
-private noncomputable def globalKernelMoment (k : ℕ) (z : ℂ) : ℂ :=
-  2*Complex.exp (z/4) * ((64*z)^k/(k.factorial:ℂ)) * thetaTruncation z
 end CertifiedZetaQuadrature
 
 end Height100Module15
@@ -292,10 +283,6 @@ section Height100Module16
 open Real MeasureTheory Set Filter Finset
 namespace CertifiedZetaQuadrature
 open _root_.CertifiedZetaQuadrature
-
-private noncomputable def transformedMoment (a : ℕ) (τ : ℝ) (k : ℕ) (z : ℂ) : ℂ :=
-  2*Complex.exp (z/4) * (((a:ℂ)*z)^k/(k.factorial:ℂ)) *
-    Complex.exp (Complex.I*(τ:ℂ)*z) * thetaTruncation z
 end CertifiedZetaQuadrature
 
 end Height100Module16
@@ -773,8 +760,6 @@ open _root_.CertifiedTaylorQuadrature _root_.CertifiedMomentConvolution
 
 private noncomputable def fullThetaTerm (n : ℕ) (z : ℂ) : ℂ :=
   2*Complex.exp (z/4-(Real.pi:ℂ)*(n+1)^2*Complex.exp z)
-
-private noncomputable def baseKernel (z : ℂ) : ℂ := ∑ n ∈ range 8, fullThetaTerm n z
 end CertifiedZetaQuadrature
 
 end Height100Module51
@@ -816,12 +801,6 @@ namespace CertifiedMomentConvolution
 open _root_.CertifiedMomentConvolution
 open CertifiedTaylorQuadrature
 open _root_.CertifiedTaylorQuadrature
-
-private noncomputable def scalarPanel (q : ℕ → ℂ) (a c : ℂ) (h : ℝ) (N k : ℕ) : ℂ :=
-  (h:ℂ) * ∑ m ∈ range (k+1),
-    (if m< N then (a*(h:ℂ))^m/(m.factorial:ℂ) *
-      correlation N q integrationWeight m else 0) *
-        ((a*c)^(k-m)/((k-m).factorial:ℂ))
 end CertifiedMomentConvolution
 
 end Height100Module54
@@ -861,16 +840,6 @@ section Height100Module58
 open Complex Metric MeasureTheory
 namespace CertifiedZetaQuadrature
 open _root_.CertifiedZetaQuadrature
-private lemma global_moment_panel_error_184 (k : ℕ) (c : ℝ) (hc : 0≤ c) :
-    ‖(∫ x in -(3/16:ℝ)..(3/16:ℝ), globalKernelMoment k ((c:ℂ)+x)) -
-      CertifiedTaylorQuadrature.panel (globalKernelMoment k) c (3/16) 184‖≤ 1/10^50 := by
-  have hb : ∀ z ∈ sphere (c:ℂ) (1:ℝ), ‖globalKernelMoment k z‖≤ 10^84 := by
-    intro z hz
-    exact globalKernelMoment_unit_disk_84 k c hc z (mem_sphere_iff_norm.mp hz).le
-  have he := CertifiedTaylorQuadrature.panel_error (globalKernelMoment k) (globalKernelMoment_entire k)
-    c 1 (10^84) (3/16) (by norm_num) (by positivity) (by norm_num) (by norm_num) hb 184
-  apply he.trans
-  norm_num
 end CertifiedZetaQuadrature
 
 end Height100Module58
@@ -882,8 +851,6 @@ namespace CertifiedGlobalQuadrature
 open _root_.CertifiedGlobalQuadrature
 open CertifiedZetaQuadrature CertifiedTaylorQuadrature
 open _root_.CertifiedZetaQuadrature _root_.CertifiedTaylorQuadrature
-
-private noncomputable def grid (i : ℕ) : ℝ := 3*(i:ℝ)/8
 
 private lemma integral_error (k : ℕ) :
     ‖(∫ u in (0:ℝ)..6, globalKernelMoment k (u:ℂ))-rule k‖≤ 16/10^50 := by
@@ -915,9 +882,6 @@ private lemma global_moment_panel_jet_error (c : ℝ) (hc0 : 0≤ c) (hc1 : c≤
     ‖panel (globalKernelMoment k) c (3/16) 184-scalarPanel q 64 c (3/16) 184 k‖≤ 1/10^60 := by
   rw [global_moment_panel_eq]
   exact (scalarPanel_error_sharp _ _ c hc0 hc1 k (1/10^234) (by positivity) hq).trans_eq (by norm_num)
-
-private noncomputable def approximateRule (q : ℕ → ℕ → ℂ) (k : ℕ) : ℂ :=
-  ∑ i ∈ range 16, scalarPanel (q i) 64 (CertifiedGlobalQuadrature.panelCenter i) (3/16) 184 k
 
 private lemma global_rule_jet_error (q : ℕ → ℕ → ℂ)
     (hq : ∀ i<16, ∀ j<184,
@@ -978,8 +942,6 @@ open _root_.CertifiedMomentConvolution _root_.CertifiedZetaQuadrature
 
 private noncomputable def baseCenter (i : Fin 16) (j : ℕ) : ℂ :=
   ((centerNumerators i).getD j 0:ℂ)/scale310
-
-private noncomputable def centers (i : ℕ) : List ℤ := if hi : i<16 then centerNumerators ⟨i,hi⟩ else []
 end CertifiedGlobalJetCenters
 
 end Height100Module62

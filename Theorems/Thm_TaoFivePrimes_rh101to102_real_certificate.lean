@@ -285,7 +285,7 @@ section Height100Module24
 open Complex Metric TaoZetaCertificate
 namespace CertifiedLocalXi
 
-private noncomputable def center (T : ℝ) : ℂ := 1/2+(T:ℂ)*I
+noncomputable def center (T : ℝ) : ℂ := 1/2+(T:ℂ)*I
 
 end CertifiedLocalXi
 
@@ -334,8 +334,8 @@ section Height100Module29
 open Complex Finset
 namespace CertifiedLocalXi
 
-private noncomputable def rotatedVariable (T : ℝ) (z : ℂ) : ℂ := -I*(z-center T)
-private noncomputable def rotatedPolynomial (b : ℕ → ℝ) (T : ℝ) (z : ℂ) : ℂ :=
+noncomputable def rotatedVariable (T : ℝ) (z : ℂ) : ℂ := -I*(z-center T)
+noncomputable def rotatedPolynomial (b : ℕ → ℝ) (T : ℝ) (z : ℂ) : ℂ :=
   ∑ n ∈ range 32, (b n : ℂ)*rotatedVariable T z^n
 
 end CertifiedLocalXi
@@ -1079,13 +1079,13 @@ set_option maxHeartbeats 0
 
 namespace TaoZetaNumerics
 
-private noncomputable def bernsteinValue (n i : ℕ) (x : ℝ) : ℝ :=
+noncomputable def bernsteinValue (n i : ℕ) (x : ℝ) : ℝ :=
   (n.choose i : ℝ) * x ^ i * (1 - x) ^ (n - i)
 
-private noncomputable def chooseFast (n k : ℕ) : ℕ :=
+noncomputable def chooseFast (n k : ℕ) : ℕ :=
   if k ≤  n then n.factorial / (k.factorial * (n - k).factorial) else 0
 
-private noncomputable def bernsteinTransform (n : ℕ) (a : Fin (n + 1) → ℚ) (i : Fin (n + 1)) : ℚ :=
+noncomputable def bernsteinTransform (n : ℕ) (a : Fin (n + 1) → ℚ) (i : Fin (n + 1)) : ℚ :=
   ∑ j : Fin (n + 1), a j * (chooseFast i j : ℚ) / chooseFast n j
 end TaoZetaNumerics
 
@@ -1097,7 +1097,7 @@ namespace CertifiedLocalPolynomial
 open TaoZetaPoly Complex Finset TaoZetaNumerics
 open scoped unitInterval
 
-private noncomputable def bivariatePowerValue (m n : ℕ)
+noncomputable def bivariatePowerValue (m n : ℕ)
     (a : Fin (m+1) → Fin (n+1) → ℚ) (x y : ℝ) : ℝ :=
   ∑ i : Fin (m+1), ∑ j : Fin (n+1), (a i j:ℝ)*x^(i:ℕ)*y^(j:ℕ)
 end CertifiedLocalPolynomial
@@ -1241,8 +1241,8 @@ end RH102Proof
 
 namespace RH102Numerical
 open Finset
-private noncomputable def roundedNumerators : List ℤ := [4866968715, 22013961324, -25022939073, 5053576357, 2992204322, -1551557643, 160404139, 53205217, -16609352, 915159, 315029, -62270, 1777, 773, -104, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-private noncomputable def rounded (n : ℕ) : ℤ := roundedNumerators.getD n 0
+noncomputable def roundedNumerators : List ℤ := [4866968715, 22013961324, -25022939073, 5053576357, 2992204322, -1551557643, 160404139, 53205217, -16609352, 915159, 315029, -62270, 1777, 773, -104, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+noncomputable def rounded (n : ℕ) : ℤ := roundedNumerators.getD n 0
 end RH102Numerical
 
 set_option autoImplicit false
@@ -1253,7 +1253,7 @@ set_option linter.unusedSimpArgs false
 namespace RH102Numerical
 open Finset
 
-private noncomputable def proposed (n : ℕ) : ℝ := (rounded n:ℝ)/(10^8:ℝ)
+noncomputable def proposed (n : ℕ) : ℝ := (rounded n:ℝ)/(10^8:ℝ)
 end RH102Numerical
 
 open Complex Metric MeasureTheory Set Finset
@@ -1284,7 +1284,7 @@ open Complex
 end RH102Numerical
 
 namespace RH102Numerical
-private noncomputable def rePower : List (List ℚ) := [
+noncomputable def rePower : List (List ℚ) := [
   [(973393743:ℚ)/20000000, (5503490331:ℚ)/50000000, (-25022939073:ℚ)/400000000, (5053576357:ℚ)/800000000, (1496102161:ℚ)/800000000, (-1551557643:ℚ)/3200000000, (160404139:ℚ)/6400000000, (53205217:ℚ)/12800000000, (-2076169:ℚ)/3200000000, (915159:ℚ)/51200000000, (315029:ℚ)/102400000000, (-6227:ℚ)/20480000000, (1777:ℚ)/409600000000, (773:ℚ)/819200000000, (-13:ℚ)/204800000000, (1:ℚ)/3276800000000, (1:ℚ)/6553600000000],
   [(25022939073:ℚ)/400000000, (-15160729071:ℚ)/800000000, (-4488306483:ℚ)/400000000, (1551557643:ℚ)/320000000, (-481212417:ℚ)/1280000000, (-1117309557:ℚ)/12800000000, (14533183:ℚ)/800000000, (-8236431:ℚ)/12800000000, (-2835261:ℚ)/20480000000, (68497:ℚ)/4096000000, (-58641:ℚ)/204800000000, (-30147:ℚ)/409600000000, (1183:ℚ)/204800000000, (-21:ℚ)/655360000000, (-3:ℚ)/163840000000, 0, 0],
   [(1496102161:ℚ)/800000000, (-1551557643:ℚ)/640000000, (481212417:ℚ)/1280000000, (372436519:ℚ)/2560000000, (-14533183:ℚ)/320000000, (57655017:ℚ)/25600000000, (6615609:ℚ)/10240000000, (-205491:ℚ)/2048000000, (175923:ℚ)/81920000000, (110539:ℚ)/163840000000, (-13013:ℚ)/204800000000, (273:ℚ)/655360000000, (91:ℚ)/327680000000, 0, 0, 0, 0],
@@ -1314,8 +1314,8 @@ noncomputable def reBern : List (List ℚ) := [
   [(1107661997482869:ℚ)/11468800000000, (37613877330645241:ℚ)/367001600000000, (19783073413274561:ℚ)/183500800000000, (1156639853823374631:ℚ)/10276044800000000, (19495851182025106237:ℚ)/166985728000000000, (16085771592075839799:ℚ)/133588582400000000, (90784526161229218907:ℚ)/734737203200000000, (6623945606575177011:ℚ)/52481228800000000, (75808374906982614541:ℚ)/590413824000000000, (17073639514061769141:ℚ)/131203072000000000, (928559824656619247:ℚ)/7064780800000000, (3314613800369725829:ℚ)/25047859200000000, (693207189006646883:ℚ)/5218304000000000, (427057294928213877:ℚ)/3211264000000000, (91376519190785531:ℚ)/688128000000000, (606794593268869:ℚ)/4587520000000, (53842034500799:ℚ)/409600000000],
   [(214618054917:ℚ)/2048000000, (46356364733685209:ℚ)/419430400000000, (121267516248248057:ℚ)/1048576000000000, (1764479249329212639:ℚ)/14680064000000000, (5924641549462518053:ℚ)/47710208000000000, (152222642282574571:ℚ)/1192755200000000, (1370239033490769703:ℚ)/10496245760000000, (9969195315555506659:ℚ)/74973184000000000, (11379653785722376459:ℚ)/84344832000000000, (2556810946472661149:ℚ)/18743296000000000, (1803700245695949109:ℚ)/13120307200000000, (988505417970402169:ℚ)/7156531200000000, (58952598489464737:ℚ)/425984000000000, (2265774579868129:ℚ)/16384000000000, (6775571410450621:ℚ)/49152000000000, (898404837263093:ℚ)/6553600000000, (55714772009409:ℚ)/409600000000],
   [(741025038415729:ℚ)/6553600000000, (6218739922633693:ℚ)/52428800000000, (16193044098452169:ℚ)/131072000000000, (58666057511863231:ℚ)/458752000000000, (392566288390291987:ℚ)/2981888000000000, (160866829641521229:ℚ)/1192755200000000, (902435422173100317:ℚ)/6560153600000000, (327427781547351423:ℚ)/2342912000000000, (745718350121308039:ℚ)/5271552000000000, (334360337707245687:ℚ)/2342912000000000, (235390455941017257:ℚ)/1640038400000000, (32189185377564401:ℚ)/223641600000000, (5365475355665253:ℚ)/37273600000000, (4117287160298029:ℚ)/28672000000000, (175605693732859:ℚ)/1228800000000, (29060494860753:ℚ)/204800000000, (899761004293:ℚ)/6400000000]]
-private noncomputable def entry (m : List (List ℚ)) (i j : ℕ) : ℚ := (m.getD i []).getD j 0
-private noncomputable def are (i : Fin 9) (j : Fin 17) : ℚ := entry rePower i j
+noncomputable def entry (m : List (List ℚ)) (i j : ℕ) : ℚ := (m.getD i []).getD j 0
+noncomputable def are (i : Fin 9) (j : Fin 17) : ℚ := entry rePower i j
 noncomputable def rre (i : Fin 9) (j : Fin 17) : ℚ := entry reRows i j
 noncomputable def bre (i : Fin 9) (j : Fin 17) : ℚ := entry reBern i j
 -- Proof mirrored from accepted submission 8e17d297-9ddf-4ab0-97e0-117201c7c941 (by raresbuhai).
@@ -1323,8 +1323,8 @@ theorem re_checked :
     (∀ i : Fin 9, ∀ j : Fin 17, rre i j=RH102Proof.TaoZetaNumerics.bernsteinTransform 16 (are i) j) ∧
     (∀ i : Fin 9, ∀ j : Fin 17, bre i j=RH102Proof.TaoZetaNumerics.bernsteinTransform 8 (fun u => rre u j) i) ∧
     (∀ i : Fin 9, ∀ j : Fin 17, (1:ℚ)≤bre i j) := by decide +kernel
-private noncomputable def c (n : ℕ) : ℝ := (rounded n:ℝ)/(10^8:ℝ)
-private noncomputable def imaginaryValue (x y : ℝ) : ℝ :=
+noncomputable def c (n : ℕ) : ℝ := (rounded n:ℝ)/(10^8:ℝ)
+noncomputable def imaginaryValue (x y : ℝ) : ℝ :=
   (-5503490331:ℝ)/25000000*x^1*y^0 +
   (25022939073:ℝ)/50000000*x^1*y^1 +
   (-15160729071:ℝ)/100000000*x^1*y^2 +
