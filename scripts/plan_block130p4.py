@@ -174,56 +174,159 @@ def main():
     imports = collections.defaultdict(set)  # consumer -> {keeper modules}
     keepers, unresolvable, needs_import = {}, [], []
 
+    # What the tree looks like after the fold, for the conflict check below.
+    # `dead` holds private declarations being renamed out of the way.
+    dead = collections.defaultdict(set)
+    renames = []                    # (file, line_idx, fqn)
+
+    def priv_after(X):
+        """Declarations of X that end up `private`."""
+        s = set()
+        for fqn, ispriv, *_ in decls[X]:
+            if fqn in dead[X]:
+                continue
+            if ispriv:
+                s.add(fqn)
+            elif fqn in clashes and keepers.get(fqn) not in (None, X):
+                s.add(fqn)
+        return s
+
+    def pub_after(X):
+        """Declarations of X that end up exported."""
+        s = set()
+        for fqn, ispriv, *_ in decls[X]:
+            if ispriv:
+                continue
+            if fqn in clashes and keepers.get(fqn) != X:
+                continue
+            s.add(fqn)
+        return s
+
+    def blockers(C, P):
+        return priv_after(C) & pub_after(P)
+
+    def removable(O, x):
+        """Is private declaration `x` of O referenced anywhere in O?
+
+        A private declaration nothing in its own file mentions cannot be
+        relied on, so it may be renamed out of the way.  That is what unlocks
+        the RH14 trio: Thm_TaoFivePrimes_rh_direct_132_rational_quadrature
+        carries a byte-identical private copy of
+        CertifiedMomentConvolution.correlation with zero uses, and that one
+        shadow is the only thing stopping it from importing the keeper.
+        Renaming beats deleting -- it is a one-line edit and needs no block
+        parsing -- and beats touching the declarations that ARE used
+        (coefficient and phase, 3 and 2 uses).
+        """
+        for fqn, ispriv, idx, name, kind in decls[O]:
+            if fqn == x and ispriv:
+                short = name.split('.')[-1]
+                return not any(l.count(short)
+                               for i, l in enumerate(scopes[O].lines)
+                               if i != idx)
+        return False
+
+    def import_is_legal(C, P):
+        """(ok, {(module, fqn)} private declarations that must be renamed).
+
+        Checks the target file and everything downstream of it: an added
+        import republishes the keeper's declarations to every importer of the
+        target, and Lean rejects any of them that a downstream file already
+        declares privately.
+        """
+        need = set()
+        for O in [C] + [O for O in dependents(C)
+                        if O != C and O not in dependents(P)]:
+            b = blockers(O, P)
+            if not b:
+                continue
+            if not all(removable(O, x) for x in b):
+                return False, set()
+            need |= {(O, x) for x in b}
+        return True, need
+
+    info = {}
     for n, prov in sorted(clashes.items()):
-        inprov, outprov = set(prov), allpub[n] - set(prov)
+        outprov = allpub[n] - set(prov)
         cons = consumers_of(n)
         # A consumer already seeing an untouched outside provider is fine no
         # matter which in-closure copy survives, so it binds nobody.
         binding = [C for C in cons if not (providers_of(n, C) & outprov)]
+        info[n] = (prov, binding)
 
-        def serves(P):
-            return all(P in providers_of(n, C) for C in binding)
+    def serves(n, P):
+        return all(P in providers_of(n, C) for C in info[n][1])
 
-        # Prefer an in-closure keeper: it keeps the closure self-contained
-        # and means fewer in-closure copies go private.
-        cands = [P for P in prov if serves(P)]
+    # ---- pass A: names a keeper can satisfy outright.  No import, so no
+    #      conflict is possible; prefer an in-closure keeper.
+    deferred = []
+    for n, (prov, binding) in sorted(info.items()):
+        cands = [P for P in prov if serves(n, P)]
         if not cands:
-            cands = [P for P in sorted(allpub[n] - set(prov)) if serves(P)]
-
+            cands = [P for P in sorted(allpub[n] - set(prov))
+                     if serves(n, P)]
         if cands:
-            keeper = cands[0]
-        elif binding:
-            # Split electorate: nobody satisfies everyone, so the keeper
-            # covers the most and the rest import it.  The additions are
-            # staged locally: an unresolvable name must not leave half of its
-            # imports behind for the apply step to write out.
-            keeper = max(prov, key=lambda P: sum(1 for C in binding
-                                                 if P in providers_of(n, C)))
-            pending = []
-            bad = None
-            for C in binding:
-                if keeper in providers_of(n, C):
-                    continue
-                if C not in closure:
-                    bad = f'{C} is outside the closure'
-                    break
-                if C in dependents(keeper):
-                    bad = f'importing {keeper} into {C} would cycle'
-                    break
-                pending.append(C)
-            if bad:
-                unresolvable.append((n, prov, cons, bad))
-                continue
-            for C in pending:
-                imports[C].add(keeper)
-            needs_import.append((n, keeper, sorted(pending)))
+            keepers[n] = cands[0]
+        elif not binding:
+            keepers[n] = prov[0]
         else:
-            keeper = prov[0]          # nobody uses it
+            deferred.append(n)
 
+    # ---- pass B: the split names.  A keeper covers the most consumers and
+    #      the rest import it, but only if that import is legal -- for the
+    #      target file AND for everything downstream of it, which inherits
+    #      the keeper's newly reachable declarations.  Blockers that are
+    #      unused private declarations get renamed; blockers that are actually
+    #      used make the candidate unusable.
+    for n in deferred:
+        prov, binding = info[n]
+        best = None
+        for P in prov + sorted(allpub[n] - set(prov)):
+            need = [C for C in binding if P not in providers_of(n, C)]
+            if any(C in dependents(P) for C in need):
+                continue              # import would cycle
+            if any(C not in closure for C in need):
+                continue              # only closure modules are edited
+            ok, rm = True, set()
+            for C in need:
+                good, r = import_is_legal(C, P)
+                if not good:
+                    ok = False
+                    break
+                rm |= r
+            if not ok:
+                continue              # Lean would reject the import
+            score = (len(need), 0 if P in set(prov) else 1, len(rm))
+            if best is None or score < best[0]:
+                best = (score, P, need, rm)
+        if best is None:
+            unresolvable.append((n, prov, binding, 'no conflict-free keeper'))
+            continue
+        _, keeper, need, rm = best
         keepers[n] = keeper
-        for P in prov:
+        for C in need:
+            imports[C].add(keeper)
+        for O, x in sorted(rm):
+            if x not in dead[O]:
+                dead[O].add(x)
+                renames.append((O, x))
+        if need:
+            needs_import.append((n, keeper, sorted(need)))
+
+    # every copy that is not the keeper goes private
+    for n, keeper in keepers.items():
+        for P in clashes[n]:
             if P != keeper:
                 plan[P].append(n)
+
+    # ---- final gate: re-check every import against the finished fold, since
+    #      keepers decided after an import was placed can change the answer.
+    for C, Ps in sorted(imports.items()):
+        for P in sorted(Ps):
+            good, _ = import_is_legal(C, P)
+            if not good:
+                unresolvable.append((f'import {P} into {C}', [], [],
+                                     'conflict discovered after keeper choice'))
 
     # locate the declaration lines to edit
     edits = []  # (file, line_idx, fqn, keeper)
@@ -245,12 +348,18 @@ def main():
     print(f"  imports to add             : "
           f"{sum(len(v) for v in imports.values())} "
           f"in {len(imports)} file(s)")
+    print(f"  unused private decls renamed : {len(renames)}")
     if needs_import:
         print("\n  NAMES NEEDING AN ADDED IMPORT:")
         for n, k, cs in needs_import:
             print(f"    {n}")
             print(f"      keeper={k.split('.')[-1]}  "
                   f"adds import to={[c.split('.')[-1] for c in cs]}")
+    if renames:
+        print("\n  UNUSED PRIVATE DECLS RENAMED (would otherwise block "
+              "the import):")
+        for m, x in renames:
+            print(f"    {m.split('.')[-1]:56s} {x}")
     if unresolvable:
         print("\n  UNRESOLVABLE (would leave block_130p4 broken):")
         for item in unresolvable:
@@ -265,6 +374,7 @@ def main():
         'needs_import': [{'name': n, 'keeper': k, 'to': cs}
                          for n, k, cs in needs_import],
         'imports': {m: sorted(v) for m, v in sorted(imports.items())},
+        'renames': [{'file': m, 'fqn': x} for m, x in renames],
         'edits': [{'file': f, 'line': i, 'fqn': n, 'keeper': k}
                   for f, i, n, k in edits],
     }
@@ -277,6 +387,38 @@ def main():
     if unresolvable:
         print("  refusing to apply while names are unresolvable", file=sys.stderr)
         return 1
+
+    # ---- 0. rename unused private declarations that would otherwise block
+    #         an added import.  Single-line edit: the declaration's own line
+    #         only, since nothing in the file references the old name.
+    renamed = 0
+    for m, x in renames:
+        hit = next((i for fqn, p, i, nm, k in decls[m] if fqn == x), None)
+        if hit is None:
+            print(f"  !! cannot locate {x} in {m}", file=sys.stderr)
+            continue
+        path = mods[m]
+        lines = open(path, errors='ignore').read().splitlines(keepends=True)
+        raw = lines[hit]
+        d = DECL_RE.match(raw)
+        if not d:
+            print(f"  !! cannot match {path}:{hit+1} to rename {x}",
+                  file=sys.stderr)
+            continue
+        taken = {fqn for fqn, *_ in decls[m]}
+        head_x, _, last_x = x.rpartition('.')
+        head_w, _, last_w = d['name'].rpartition('.')
+        cand = last_w
+        while True:
+            cand += '_unused'
+            new_fqn = (head_x + '.' if head_x else '') + cand
+            if new_fqn not in taken:
+                break
+        new_written = (head_w + '.' if head_w else '') + cand
+        lines[hit] = raw[:d.start('name')] + new_written + raw[d.end('name'):]
+        open(path, 'w').writelines(lines)
+        renamed += 1
+    print(f"  renamed {renamed} unused private declaration(s)")
 
     # ---- 1. privatize, bottom-up per file so line indices stay valid
     byfile = collections.defaultdict(list)
