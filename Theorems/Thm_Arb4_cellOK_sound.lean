@@ -177,6 +177,18 @@ private theorem val_nonneg {a : Q} (hn : 0 ≤ a.n) : 0 ≤ a.val := by
 
 
 
+
+  -- local copies of the shared Q helpers (file-scoped, private)
+
+@[simp] private theorem val_ofNat (m : ℕ) : (ofNat m).val = (m : ℝ) := by
+  simp [val, ofNat]
+
+private theorem val_frac (n : ℤ) {d : ℕ} (hd : 1 ≤ d) : (frac n d).val = (n : ℝ) / (d : ℝ) := by
+  simp only [val, frac]
+  rw [Nat.cast_sub hd]
+  push_cast
+  ring_nf
+
 end Q
 
 end Arb4
