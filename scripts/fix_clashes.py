@@ -12,14 +12,44 @@ name:
   * exactly ONE provider of a name stays public (`public[...] = module`); every
     other copy gets the `private` modifier, so it stops being exported;
   * a file that *references* a name but cannot see the surviving copy gets the
-    surviving module imported (this can never invent a new clash: with a single
-    public copy per name there is nothing to collide with);
+    surviving module imported;
   * a file that declares a copy of a name whose public provider it would now
     import loses its own duplicate (only performed when the two declarations
     are textually identical, so nothing changes semantically);
   * a name whose copies genuinely *differ* (different constants, so a consumer
     cannot switch between them) is kept private everywhere, and each consumer
     receives its own private copy of the declaration it was already using.
+
+KNOWN LIMITATIONS -- two ways this script has produced a WORSE tree.  Both
+were observed on 2026-12-03 and both runs were reverted.
+
+1. The import step's guarantee is FALSE.  It was written as "this can never
+   invent a new clash: with a single public copy per name there is nothing to
+   collide with".  An `import` pulls in EVERY public declaration of the target
+   module, not merely the name being deduplicated.  Adding the surviving
+   module to a file that already imported a near-copy sibling placed
+   `RH14MomentEnclosureProof.CertifiedJetRecords.Record.E_f` in one closure
+   twice and failed the build.  Check the target's entire public surface
+   against the consumer's existing closure BEFORE adding an import.
+
+2. The surviving copy is chosen without regard to which module the consumers
+   actually import.  On the 16 RH14 names it kept the copy in
+   `rh14to100_moments_enclosed` public and privatized the one in
+   `rh_moments_256_enclosed_1e55` -- but the consumers import the LATTER, so
+   59 references went invisible and 3 previously-building files failed.  Both
+   directions then failed: with the new import (clash above), without it
+   (unknown identifiers).  Choose the surviving copy that already sits in the
+   consumers' import closure.
+
+Net effect of that run: 0 of the 16 names it fixed were among those actually
+blocking the primary target (that clash is `RH128Proof.Zet*`, a different
+namespace family -- zero overlap), and 3 working files were broken.  For the
+mutually-unimportable near-copy family {rh14to100_moments_enclosed,
+rh_moments_256_enclosed_*, rh_direct_base_theta_jets}, prefer
+`closure_dups.py` plus a join-fix (cut the offending cross-family import
+edge) over blanket privatization: no module may hold 2+ of that family in its
+closure, and privatizing copies only hides names from the importers that need
+them.
 
 Modes:
     python3 scripts/fix_clashes.py            # print the plan (no writes)
