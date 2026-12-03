@@ -159,6 +159,43 @@ private theorem val_nonneg {a : Q} (hn : 0 ≤ a.n) : 0 ≤ a.val := by
 
 
 
+
+  -- local copies of the shared Q helpers (file-scoped, private)
+
+@[simp] private theorem val_ofNat (m : ℕ) : (ofNat m).val = (m : ℝ) := by
+  simp [val, ofNat]
+
+private theorem val_frac (n : ℤ) {d : ℕ} (hd : 1 ≤ d) : (frac n d).val = (n : ℝ) / (d : ℝ) := by
+  simp only [val, frac]
+  rw [Nat.cast_sub hd]
+  push_cast
+  ring_nf
+
+private theorem le_sound {a b : Q} (h : le a b = true) : a.val ≤ b.val := by
+  have hz : a.n * ((b.dm : ℤ) + 1) ≤ b.n * ((a.dm : ℤ) + 1) := of_decide_eq_true h
+  have hr : (a.n : ℝ) * ((b.dm : ℝ) + 1) ≤ (b.n : ℝ) * ((a.dm : ℝ) + 1) := by exact_mod_cast hz
+  simp only [val]
+  rw [div_le_div_iff₀ (den_pos a) (den_pos b)]
+  exact hr
+
+private theorem val_sub (a b : Q) : (sub a b).val = a.val - b.val := by
+  have h1 := den_ne a
+  have h2 := den_ne b
+  simp only [val, sub]
+  rw [cast_den_mul]
+  push_cast
+  field_simp
+
+@[simp] private theorem val_ofInt (m : ℤ) : (ofInt m).val = (m : ℝ) := by
+  simp [val, ofInt]
+
+private theorem lt_sound {a b : Q} (h : lt a b = true) : a.val < b.val := by
+  have hz : a.n * ((b.dm : ℤ) + 1) < b.n * ((a.dm : ℤ) + 1) := of_decide_eq_true h
+  have hr : (a.n : ℝ) * ((b.dm : ℝ) + 1) < (b.n : ℝ) * ((a.dm : ℝ) + 1) := by exact_mod_cast hz
+  simp only [val]
+  rw [div_lt_div_iff₀ (den_pos a) (den_pos b)]
+  exact hr
+
 end Q
 
 end Arb4
