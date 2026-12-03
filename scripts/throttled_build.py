@@ -18,6 +18,7 @@ Usage:
   --dry print the plan (topological order + batches) and exit
   --start K  skip the first K batches (resume)
 """
+import collections
 import os
 import tempfile
 import re
@@ -31,22 +32,50 @@ IMPORT_RE = re.compile(r'^\s*import\s+([A-Za-z_][\w\'.]*)', re.M)
 
 
 def needs_build():
-    """Modules with no olean, plus those whose source is newer than their olean.
+    """Modules Lake would actually rebuild: no olean, source newer than the
+    olean, OR transitively importing one of those.
 
-    The second group matters after the clash-repair ladder edits sources in
-    bulk: the olean still exists, so an existence-only check would skip a
-    module whose proof text changed underneath it.
+    The transitive clause is what keeps the ceiling honest.  After the
+    clash-repair ladder edits sources in bulk, the edited module's olean is
+    regenerated, which invalidates every importer -- even though those files
+    are untouched and so look fresh to a source-vs-olean check.  Planning only
+    the source-stale set left Lake to rebuild the unplanned importers itself,
+    fanning out well past N.  Planning them instead puts every rebuild in a
+    topologically ordered batch, so Lake only ever sees the batch size.
     """
-    out = []
+    mods = {}
+    stale = set()
     for d in ('Definitions', 'Theorems', 'Solutions'):
         for f in sorted(os.listdir(os.path.join(WS, d))):
             if not f.endswith('.lean'):
                 continue
+            mod = d + '.' + f[:-5]
             src = os.path.join(WS, d, f)
             olean = os.path.join(WS, '.lake/build/lib/lean', d, f[:-5] + '.olean')
+            mods[mod] = src
             if not os.path.exists(olean) or os.path.getmtime(src) > os.path.getmtime(olean):
-                out.append(d + '.' + f[:-5])
-    return out
+                stale.add(mod)
+
+    # reverse import edges, restricted to workspace modules
+    rev = collections.defaultdict(set)
+    for mod, src in mods.items():
+        try:
+            txt = open(src, errors='ignore').read()
+        except OSError:
+            continue
+        for imp in IMPORT_RE.findall(txt):
+            if imp in mods and imp != mod:
+                rev[imp].add(mod)
+
+    need = set(stale)
+    stack = list(stale)
+    while stack:
+        x = stack.pop()
+        for y in rev.get(x, ()):
+            if y not in need:
+                need.add(y)
+                stack.append(y)
+    return sorted(need)
 
 
 def read_imports(mod):
