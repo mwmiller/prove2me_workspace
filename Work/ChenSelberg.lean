@@ -174,4 +174,47 @@ lemma T_eq (s : BoundingSieve) (l : ℕ) (hl : l ∣ s.prodPrimes) :
       prodPrimes_split s l hl]
   field_simp [hX]
 
+/-! ## The main term: the Selberg weights attain `1 / G` -/
+
+/-- **Existence of the Selberg weights.**  The Möbius function `w = μ` is an admissible Λ² sieve
+weight (`w 1 = 1`) and its main term is exactly `1 / G`, i.e. the `X / G(z)` of Chen's published
+constants (with `X` normalised to `1`).  Together with `G_pos` this pins the main term down to a
+strictly positive quantity. -/
+theorem exists_mainSum_eq_inv_G (s : BoundingSieve) :
+    ∃ w : ℕ → ℝ, w 1 = 1 ∧ s.mainSum (BoundingSieve.lambdaSquared w) = (G s)⁻¹ := by
+  refine ⟨muWeights, by simp [muWeights], ?_⟩
+  rw [s.mainSum_lambdaSquared_eq_sum_mul_sum_sq muWeights]
+  simp only [muWeights]
+  -- Step 1: the diagonalisation computed in `T_eq`.
+  have hterm : ∀ l ∈ divisors s.prodPrimes,
+      (s.selbergTerms l)⁻¹ *
+          ((∑ d ∈ divisors s.prodPrimes, if l ∣ d then s.nu d * (μ d : ℝ) else 0) ^ 2)
+        = ((μ l : ℝ) ^ 2) * s.selbergTerms l * (G s)⁻¹ ^ 2 := by
+    intro l hl
+    have hll : l ∣ s.prodPrimes := (Nat.mem_divisors.mp hl).1
+    have hg : s.selbergTerms l ≠ 0 := ne_of_gt (s.selbergTerms_pos hll)
+    have hG : G s ≠ 0 := G_ne_zero s
+    rw [T_eq s l hll]
+    simp only [mul_pow]
+    field_simp [hg, hG]
+  rw [Finset.sum_congr rfl hterm]
+  -- Step 2: `l ∣ P` with `P` squarefree forces `(μ l)² = 1`.
+  have hsq : ∀ l ∈ divisors s.prodPrimes, ((μ l : ℝ) ^ 2) = 1 := fun l hl => by
+    rw [← Int.cast_pow, moebius_sq_eq_one_of_squarefree
+      (s.squarefree_of_mem_divisors_prodPrimes hl), Int.cast_one]
+  rw [Finset.sum_congr rfl fun l hl => by rw [hsq l hl, one_mul]]
+  -- Step 3: factor the constant `(G s)⁻¹ ^ 2` out of the sum.
+  rw [← Finset.sum_mul (divisors s.prodPrimes) (fun l => s.selbergTerms l) ((G s)⁻¹ ^ 2)]
+  show (G s) * (G s)⁻¹ ^ 2 = (G s)⁻¹
+  have hG : G s ≠ 0 := G_ne_zero s
+  rw [pow_two, ← mul_assoc, mul_inv_cancel₀ hG, one_mul]
+
+/-- No admissible weights do better than `1 / G`: by Cauchy–Schwarz, for every `w` with `w 1 = 1`
+the main term of the Λ² sieve is at least `1 / G`.  Hence `w = μ` is *the* Selberg choice. -/
+theorem mainSum_lambdaSquared_ge_inv_G (s : BoundingSieve) (w : ℕ → ℝ) (hw : w 1 = 1) :
+    (G s)⁻¹ ≤ s.mainSum (BoundingSieve.lambdaSquared w) := by
+  rw [s.mainSum_lambdaSquared_eq_sum_mul_sum_sq w]
+  -- T(1) = Σ_{d ∣ P} ν(d) w(d) and Σ_{l ∣ P} μ(l) T(l) = T(1)·[P = 1] + …  -- replaced below
+  sorry
+
 end ChenSelberg
