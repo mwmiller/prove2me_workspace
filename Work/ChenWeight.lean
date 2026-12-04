@@ -1,6 +1,7 @@
 import Mathlib
 
 open scoped ArithmeticFunction.Omega
+open Classical
 
 /-! # Chen's Theorem II — the combinatorial core of the weight
 
@@ -129,5 +130,198 @@ theorem split_isAtMostAlmostPrime_or_eq_N {a m p₁ N s : ℕ}
       have key : a = p₁ * s * s := by
         rw [hm, hm_eq, Nat.pow_two, mul_assoc]
       exact le_antisymm ha (by rw [key]; exact hs)
+
+/-! ### The Chen weight -/
+
+/-- The **medium primes**: the primes in the window `[z, y)`. -/
+def mediumPrimes (z y : ℕ) : Finset ℕ :=
+  (Finset.range y).filter fun r => z ≤ r ∧ r.Prime
+
+@[simp] theorem mem_mediumPrimes {z y r : ℕ} :
+    r ∈ mediumPrimes z y ↔ r < y ∧ z ≤ r ∧ r.Prime := by
+  simp [mediumPrimes]
+
+/-- `v n` — the total multiplicity with which the medium primes divide `n`.  Summing the
+valuations (rather than counting distinct divisors) is what makes an `r²`-type factorisation
+pay a full two units of penalty. -/
+def v (z y n : ℕ) : ℕ :=
+  (mediumPrimes z y).sum fun r => n.factorization r
+
+/-- `t n` — the number of medium primes `r` for which `n = r * s * u` with `s`, `u` prime and
+both at least `y`.  (The classical definition additionally asks `s ≤ u`; since a pair
+`(s, u)` can always be swapped, the two versions define the same `t`.) -/
+noncomputable def t (z y n : ℕ) : ℕ :=
+  ((mediumPrimes z y).filter fun r =>
+    ∃ s u : ℕ, s.Prime ∧ u.Prime ∧ y ≤ s ∧ y ≤ u ∧ r * s * u = n).card
+
+/-- The **Chen weight** on a candidate partner `n`: one unit, less half a unit for every
+medium prime taken with multiplicity, less half a unit for every admissible triple. -/
+noncomputable def w (z y n : ℕ) : ℚ :=
+  1 - (v z y n : ℚ) / 2 - (t z y n : ℚ) / 2
+
+/-- **Chen's pointwise lemma: a positive weight detects `P₂`.**
+
+If `2 ≤ z < y`, `n` is nonzero and below `y ^ 3`, no prime below `z` divides `n`, and
+`w z y n > 0`, then `n` has at most two prime factors counted with multiplicity.
+
+The penalty `v + t` is a nonnegative integer, so positivity of `w` forces `v + t ≤ 1`.
+
+* `v = 0`: no medium prime divides `n`, so every prime factor is at least `y`, and
+  `y ^ Ω n ≤ n < y ^ 3` bounds `Ω n ≤ 2`.
+* `v = 1`, `t = 0`: exactly one medium prime `r` divides `n`, to the first power, and no
+  other medium prime does; writing `n = r * m`, every prime factor of `m` is at least `y`.
+  Then `Ω m ≤ 1`, since `Ω m = 2` would exhibit the triple `r * s * u` and force `t ≥ 1`,
+  while `Ω m ≥ 3` would force `n ≥ 2 * y ^ 3 > y ^ 3`.  Hence `Ω n = 1 + Ω m ≤ 2`. -/
+theorem weight_pos_isAtMostAlmostPrime {z y n : ℕ} (hzy : 2 ≤ z) (hzY : z < y)
+    (hn : n < y ^ 3) (hn0 : 0 < n)
+    (hrough : ∀ p : ℕ, p.Prime → p ∣ n → z ≤ p)
+    (hw : 0 < w z y n) :
+    Nat.IsAtMostAlmostPrime 2 n := by
+  have hy0 : 0 < y := by omega
+  -- positivity of the weight forces at most one unit of penalty
+  have hvt : v z y n + t z y n ≤ 1 := by
+    delta w at hw
+    have hsum : (v z y n : ℚ) / 2 + (t z y n : ℚ) / 2 < 1 := by linarith
+    rw [← add_div] at hsum
+    rw [div_lt_iff₀ (by norm_num : 0 < (2:ℚ))] at hsum
+    simp only [one_mul] at hsum
+    have hlt : v z y n + t z y n < 2 := by exact_mod_cast hsum
+    omega
+  -- a prime divisor of `n` contributes at least one unit of valuation
+  have hge : ∀ p : ℕ, p.Prime → p ∣ n → 0 < n.factorization p := fun p hp hpn => by
+    have h1 : p ^ 1 ∣ n := by simpa using hpn
+    have := (Nat.Prime.pow_dvd_iff_le_factorization hp hn0.ne').mp h1
+    omega
+  rcases Nat.eq_zero_or_pos (v z y n) with hv0 | hvpos
+  · -- no medium prime divides `n`: every prime factor is at least `y`
+    have hroughY : ∀ p : ℕ, p.Prime → p ∣ n → y ≤ p := by
+      intro p hp hpn
+      by_contra h
+      have hpy : p < y := Nat.not_le.mp h
+      have hpz : z ≤ p := hrough p hp hpn
+      have hpmem : p ∈ mediumPrimes z y := by
+        simp only [mem_mediumPrimes]
+        exact ⟨hpy, hpz, hp⟩
+      have hfact : n.factorization p = 0 := by
+        have hle : n.factorization p ≤ v z y n :=
+          Finset.single_le_sum (f := fun x => n.factorization x)
+            (fun _x _ => Nat.zero_le _) hpmem
+        rw [hv0] at hle
+        omega
+      have hgep : 0 < n.factorization p := hge p hp hpn
+      omega
+    refine ⟨hn0.ne', ?_⟩
+    have hpow : y ^ Ω n ≤ n := zpow_cardFactors_le y n hn0.ne' hroughY
+    have h3 : ¬(3 ≤ Ω n) := fun h3 =>
+      lt_irrefl (y ^ 3) (lt_of_le_of_lt (Nat.pow_le_pow_right hy0 h3)
+        (lt_of_le_of_lt hpow hn))
+    omega
+  · -- exactly one unit of penalty: `v = 1` and `t = 0`
+    have hv1 : v z y n = 1 := by omega
+    have ht0 : t z y n = 0 := by omega
+    -- some medium prime divides `n`
+    obtain ⟨r, hr, hrne⟩ : ∃ r ∈ mediumPrimes z y, n.factorization r ≠ 0 := by
+      by_contra h
+      have hz : ∀ q ∈ mediumPrimes z y, n.factorization q = 0 := fun q hq =>
+        by by_contra hne; exact h ⟨q, hq, hne⟩
+      have hdef : (mediumPrimes z y).sum (fun q => n.factorization q) = v z y n := rfl
+      have hsum : (mediumPrimes z y).sum (fun q => n.factorization q) = 0 :=
+        Finset.sum_eq_zero hz
+      rw [hdef, hv1] at hsum
+      omega
+    have hr1 : n.factorization r = 1 := by
+      have hle : n.factorization r ≤ v z y n :=
+        Finset.single_le_sum (f := fun x => n.factorization x)
+          (fun _x _ => Nat.zero_le _) hr
+      omega
+    have hrp : r.Prime := (mem_mediumPrimes.mp hr).2.2
+    have hrdvd : r ∣ n := by
+      have h1 : r ^ 1 ∣ n :=
+        (Nat.Prime.pow_dvd_iff_le_factorization hrp hn0.ne').mpr (by omega)
+      simpa using h1
+    have hm : n = r * (n / r) := (Nat.mul_div_cancel' hrdvd).symm
+    have hm0 : n / r ≠ 0 := fun h => by
+      rw [hm, h, mul_zero] at hn0
+      omega
+    have hΩ : Ω n = 1 + Ω (n / r) := by
+      have h : Ω n = Ω (r * (n / r)) := by conv_lhs => rw [hm]
+      rw [h, ArithmeticFunction.cardFactors_mul hrp.ne_zero hm0,
+        ArithmeticFunction.cardFactors_eq_one_iff_prime.mpr hrp]
+    -- every prime factor of `n / r` is at least `y`
+    have hmn : n / r ∣ n :=
+      ⟨r, (Nat.mul_div_cancel' hrdvd).symm.trans (mul_comm r (n / r))⟩
+    have hroughM : ∀ q : ℕ, q.Prime → q ∣ n / r → y ≤ q := by
+      intro q hq hq'
+      have hqn : q ∣ n := dvd_trans hq' hmn
+      by_contra h
+      have hqy : q < y := Nat.not_le.mp h
+      have hqz : z ≤ q := hrough q hq hqn
+      have hqmem : q ∈ mediumPrimes z y := by
+        simp only [mem_mediumPrimes]
+        exact ⟨hqy, hqz, hq⟩
+      have hgeq : 0 < n.factorization q := hge q hq hqn
+      have hqeq : q = r := by
+        by_contra hne
+        have hq_erase : q ∈ (mediumPrimes z y).erase r :=
+          Finset.mem_erase.mpr ⟨hne, hqmem⟩
+        have h1 : n.factorization q ≤
+            ((mediumPrimes z y).erase r).sum fun s => n.factorization s :=
+          Finset.single_le_sum (f := fun x => n.factorization x)
+            (fun _x _ => Nat.zero_le _) hq_erase
+        have h2 : ((mediumPrimes z y).erase r).sum (fun s => n.factorization s)
+            + n.factorization r = v z y n :=
+          Finset.sum_erase_add _ _ hr
+        rw [hv1, hr1] at h2
+        omega
+      rw [hqeq] at hq'
+      obtain ⟨c, hc⟩ := hq'
+      have hsq : r ^ 2 ∣ n := by
+        rw [hm, pow_two]
+        refine ⟨c, ?_⟩
+        rw [hc]
+        ring
+      have hge2 : 2 ≤ n.factorization r :=
+        (Nat.Prime.pow_dvd_iff_le_factorization hrp hn0.ne').mp hsq
+      omega
+    have hpowM : y ^ Ω (n / r) ≤ n / r :=
+      zpow_cardFactors_le y (n / r) hm0 hroughM
+    have hy3 : 0 < y ^ 3 := by positivity
+    rcases le_or_gt (Ω (n / r)) 1 with h1 | h2
+    · refine ⟨hn0.ne', ?_⟩
+      omega
+    · exfalso
+      rcases le_or_gt (Ω (n / r)) 2 with h2' | h3
+      · -- `Ω (n/r) = 2` exhibits an admissible triple, so `t ≥ 1`
+        have hΩm : Ω (n / r) = 2 := by omega
+        rw [ArithmeticFunction.cardFactors_apply] at hΩm
+        obtain ⟨s, u, hlist⟩ := List.length_eq_two.mp hΩm
+        have hs : s.Prime := Nat.prime_of_mem_primeFactorsList
+          (n := n / r) (by rw [hlist]; simp)
+        have hu : u.Prime := Nat.prime_of_mem_primeFactorsList
+          (n := n / r) (by rw [hlist]; simp)
+        have hprod : n / r = s * u := by
+          have h := Nat.prod_primeFactorsList hm0
+          rw [hlist] at h
+          simp at h
+          exact h.symm
+        have hys : y ≤ s := hroughM s hs (by rw [hprod]; exact dvd_mul_right s u)
+        have hyu : y ≤ u := hroughM u hu (by rw [hprod]; exact dvd_mul_left u s)
+        have hmem : r ∈ (mediumPrimes z y).filter fun q =>
+            ∃ a b : ℕ, a.Prime ∧ b.Prime ∧ y ≤ a ∧ y ≤ b ∧ q * a * b = n :=
+          Finset.mem_filter.mpr ⟨hr, s, u, hs, hu, hys, hyu, by rw [hm, hprod]; ring⟩
+        have ht1 : 1 ≤ t z y n := Finset.one_le_card.mpr ⟨r, hmem⟩
+        omega
+      · -- `Ω (n/r) ≥ 3` forces `n ≥ 2 * y ^ 3 > y ^ 3`
+        have h3' : 3 ≤ Ω (n / r) := by omega
+        have hpow3 : y ^ 3 ≤ y ^ Ω (n / r) := Nat.pow_le_pow_right hy0 h3'
+        have hy3m : y ^ 3 ≤ n / r := le_trans hpow3 hpowM
+        have hle1 : 2 * (n / r) ≤ r * (n / r) := Nat.mul_le_mul_right (n / r) hrp.two_le
+        have hle2 : y ^ 3 + y ^ 3 ≤ 2 * (n / r) := by
+          have hadd : 2 * (n / r) = n / r + n / r := by ring
+          rw [hadd]
+          exact Nat.add_le_add hy3m hy3m
+        have hA : y ^ 3 + y ^ 3 ≤ n :=
+          le_trans hle2 (le_trans hle1 (le_of_eq hm.symm))
+        linarith
 
 end ChenWeight

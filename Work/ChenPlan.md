@@ -28,38 +28,56 @@ know the singular series is non-degenerate and that `2 ∤ p + h` for `p ≥ 3`.
 
 ## 1. The combinatorial core (elementary — no analysis)
 
-Set `z = N^{1/10}` (any exponent in `(0, 1/6)` works; see §3 for the constraint),
-`P_h(z) = ∏_{p < z, p ∤ h} p`, and let
+Set `z = max(2, ⌊N^{1/10}⌋)` and `y = ⌈N^{1/3}⌉`, `P_h(z) = ∏_{p < z, p ∤ h} p`, and let
 
     L = {p + h : p ≤ N prime, (p, h) = 1}.
 
-Define the **Chen weight** `w : ℕ → ℚ` on `a = p + h`:
+**Formalized** in `Work/ChenWeight.lean` (0 `sorry`, compiles clean):
 
-    w(a) = 1              if (a, P_h(z)) = 1
-    w(a) = 1/2            if a has exactly one prime factor p₁ ∈ [N^{1/10}, N^{1/3})
-                                and (a/p₁, P_h(N^{1/3})) = 1
-    w(a) = 0              otherwise
+* `mediumPrimes z y` — the primes in the window `[z, y)`.
+* `v z y n` — `∑_{r medium} ν_r(n)`, the total multiplicity of the medium prime divisors.
+  Summing *valuations* (not counting distinct divisors) is what makes an `r²` factorisation
+  pay two units of penalty.
+* `t z y n` — the number of medium `r` for which `n = r·s·u` with `s, u` prime `≥ y`.
+  (Chen also asks `s ≤ u`; a pair can always be swapped, so the two definitions agree.)
+* `w z y n = 1 − v/2 − t/2` — the **Chen weight**.
 
-(equivalently, the three-term display of Chen/Halberstam: `1 − ½·1 − ½·1`).
+**Theorem (proved).** `weight_pos_isAtMostAlmostPrime`: if `2 ≤ z < y`, `0 < n < y³`, no
+prime below `z` divides `n`, and `w z y n > 0`, then `n ∈ P₂`
+(`Nat.IsAtMostAlmostPrime 2 n`, i.e. prime or semiprime by
+`prime_or_semiprime_iff_atMostTwo`).
 
-**Claim (elementary).** `w(a) > 0 ⟹ a ∈ P₂`, with at most two exceptions:
-`a = N`, and `a = p₁·q²` with `q = (N/p₁)^{1/2}` prime. Both are `O_h(1)` in count.
+*Proof.* `v, t` are nonnegative integers, so `w > 0` forces `v + t ≤ 1`.
 
-*Proof sketch.* `w = 1`: no prime factor below `N^{1/3}` and `a ≤ N`, so `a` has at most
-two prime factors (three would give `a > N`). `w = 1/2`: exactly one factor `p₁` in the
-window, `a/p₁` has no factor below `N^{1/3}`; if `a/p₁ = p₂p₃` with `p₂ < p₃` then the
-inner range is empty so `p₂ ≥ (N/p₁)^{1/2}`, forcing `a = p₁p₂p₃ > N` — contradiction,
-unless `a/p₁` is the square `q²` at the boundary.
+* `v = 0`: no medium prime divides `n`, so every prime factor is `≥ y`, and
+  `y ^ Ω n ≤ n < y³` bounds `Ω n ≤ 2`.
+* `v = 1`, `t = 0`: exactly one medium prime `r` divides `n`, to the first power, and no
+  other medium prime does.  Writing `n = r·m`, every prime factor of `m` is `≥ y`.  Then
+  `Ω m ≤ 1`: `Ω m = 2` exhibits the triple `r·s·u` and forces `t ≥ 1`, while `Ω m ≥ 3`
+  forces `n ≥ 2·y³ > y³`.  Hence `Ω n = 1 + Ω m ≤ 2`. ∎
 
-**Decomposition.** Expanding `Σ_p w(p+h)` and dropping the `(p,h) = 1` restriction costs
-`O_h(1)`; removing squarefreeness costs `O(N^{9/10})` (each `p₁` contributes
-`N/p₁² + 1`, summed over `N^{1/10} ≤ p₁ < N^{1/3}`).
+Note the *strict* inequality `n < y³` (with `y = ⌈N^{1/3}⌉`) is what supplies the `P₂`
+conclusion at roughness level `z = N^{1/10}` — **not** `z³ > N`.  This is why the medium
+window exists at all: the roughness level stays small enough that
+`s = log D / log z ≈ 5` (see §3), and the penalty `v` pays for the medium factors instead.
+(An earlier draft of this section claimed `w = 1` needed "no prime factor below `N^{1/3}``;
+that was wrong — the mechanism is the penalty, and it is now formalized.)
 
-    #{p ≤ N : p + h ∈ P₂}  ≥  S(L, P_h, z)  −  ½ Σ_{N^{1/10} ≤ p₁ < N^{1/3}} S(L_{p₁}, P_h, z)
+Two supporting lemmas are also proved:
+
+* `rough_isAtMostAlmostPrime` — the `v = 0` case in isolation, in `N < z³` form.
+* `split_isAtMostAlmostPrime_or_eq_N` — the `w = 1/2` case with its single `a = N`
+  exception (an `O_h(1)` term in the decomposition).
+
+**Decomposition (next to formalize).** Expanding `Σ_p w(p+h)` and dropping the `(p,h) = 1`
+restriction costs `O_h(1)`; removing squarefreeness costs `O(N^{9/10})` (each `p₁`
+contributes `N/p₁² + 1`, summed over `N^{1/10} ≤ p₁ < N^{1/3}`).
+
+    #{p ≤ N : p + h ∈ P₂}  ≥  S(L, P_h, z)  −  ½ Σ_{N^{1/10} ≤ p₁ < N^{1/3}} S(L_{p₁}, P_h, y)
                                 −  ½·S₀  +  O_h(N^{9/10})
 
 where `L_{p₁} = {p₁(p+h)}` and `S₀` is the count of the three-factor terms
-`p₁p₂p₃ − h = p`.
+`p₁p₂p₃ − h = p`.  The `½` coefficients come straight from `w`.
 
 ## 2. The three sieve estimates
 
