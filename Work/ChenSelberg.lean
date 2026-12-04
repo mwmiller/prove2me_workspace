@@ -82,4 +82,44 @@ lemma G_pos (s : BoundingSieve) : 0 < G s := by
 
 lemma G_ne_zero (s : BoundingSieve) : G s ≠ 0 := ne_of_gt (G_pos s)
 
+/-! ## The Euler product for `G` -/
+
+/-- For a prime `p`, `1 + g(p) = (1 - ν(p))⁻¹`.  This is the Selberg identity that makes
+`G = ∏_{p ∣ P} (1 - ν p)⁻¹`. -/
+lemma one_add_selberg_eq_inv (s : BoundingSieve) {p : ℕ} (hp : p.Prime)
+    (hpP : p ∣ s.prodPrimes) : 1 + s.selbergTerms p = (1 - s.nu p)⁻¹ := by
+  have hlt : s.nu p < 1 := s.nu_lt_one_of_dvd_prodPrimes hpP hp.ne_one
+  have hne : 1 - s.nu p ≠ 0 := ne_of_gt (by linarith)
+  rw [s.selbergTerms_apply p, Prime.primeFactors hp, Finset.prod_singleton]
+  set u := 1 - s.nu p with hu
+  have hnu : s.nu p = 1 - u := by linarith
+  rw [hnu, sub_mul, one_mul, mul_inv_cancel₀ hne]
+  linarith
+
+/-- Splitting the Euler product over `P` into the part over `l` and the part over `P / l`. -/
+lemma prodPrimes_split (s : BoundingSieve) (l : ℕ) (hl : l ∣ s.prodPrimes) :
+    (∏ p ∈ s.prodPrimes.primeFactors, (1 - s.nu p))
+      = (∏ p ∈ l.primeFactors, (1 - s.nu p)) *
+        ∏ p ∈ (s.prodPrimes / l).primeFactors, (1 - s.nu p) := by
+  have hcop : l.Coprime (s.prodPrimes / l) :=
+    coprime_of_squarefree_mul
+      (by rw [Nat.mul_div_cancel' hl]; exact s.prodPrimes_squarefree)
+  have hm : s.prodPrimes = l * (s.prodPrimes / l) := (Nat.mul_div_cancel' hl).symm
+  conv_lhs => rw [hm]
+  rw [hcop.primeFactors_mul]
+  exact Finset.prod_union hcop.disjoint_primeFactors
+
+/-- `(G s)⁻¹ = ∏_{p ∣ P} (1 - ν p)`.  This is the bridge from the Selberg normaliser back to
+the Euler product that the reindexed Möbius sum produces. -/
+lemma G_inv_eq (s : BoundingSieve) :
+    (G s)⁻¹ = ∏ p ∈ s.prodPrimes.primeFactors, (1 - s.nu p) := by
+  have hprod : G s = ∏ p ∈ s.prodPrimes.primeFactors, (1 + s.selbergTerms p) :=
+    (s.selbergTerms_isMultiplicative.prodPrimeFactors_one_add_of_squarefree
+      s.prodPrimes_squarefree).symm
+  rw [hprod, Finset.prod_congr rfl fun p hp => by
+    exact one_add_selberg_eq_inv s (Nat.mem_primeFactors.mp hp).1
+      (Nat.mem_primeFactors.mp hp).2.1]
+  rw [Finset.prod_inv_distrib (f := fun p : ℕ => 1 - s.nu p)]
+  exact inv_inv _
+
 end ChenSelberg
