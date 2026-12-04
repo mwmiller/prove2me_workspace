@@ -140,10 +140,15 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
 6.  Selberg sieve weights λ_d,  G(z),  Σ₁ = 1/G(z)     [combinatorial]
 7.  Fundamental Lemma of the Sieve (Jurkat–Richert)     [combinatorial, given a level]
         ├── needs 5 for the Σ₂ error
-8.  Chen weight + decomposition (§1)                    [elementary]
-9.  Assemble §2  ──►  quantitative Chen bound
+8.  Chen weight + decomposition (§1)                    [elementary]   ✔ DONE
+9.  Assemble §2  ──►  quantitative Chen bound            ✔ DONE (Work/ChenStageA.lean)
 10. Apply published chen_theorem_two_of_lower_bound  ──►  chen_theorem_two
+        ✔ DONE, conditional on 6 + 7
 ```
+
+Nodes 6 and 7 are now the **entire** remaining gap: `Work/ChenStageA.lean` has exactly two
+`sorry`s, `chen_penalty_upper` (node 6 + node 7 upper + node 5) and `chen_sifted_lower`
+(node 7 lower + node 3).
 
 **Ordering rationale.** Nodes 6, 7, 8 are pure combinatorics: no analysis, no
 zero-free region, independently verifiable, and each is a published theorem of record that
@@ -156,6 +161,13 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   distribution hypotheses, and derive the quantitative Chen bound from them. This yields a
   *conditional* proof of `chen_theorem_two` whose remaining `sorry`s are precisely nodes
   1–5. Publishes as a reduction; fixes the architecture so later inputs slot in.
+  **DONE — `Work/ChenStageA.lean`, 0 errors.** Proved: the singular series `𝔖(h)` and its
+  positivity, `chen_params_ok` (node 8's remainder, so the input count drops from three to
+  two), the numerical core `p2Count_ge_chen_bound` (margin `0.6706 > 0`), the packaging
+  `quantitative_chen_bound` (including the bridge from `z`-rough candidates to *all*
+  primes `p ≤ N` with `p + h ∈ P₂` — free, since the restricted count is smaller), and
+  `chen_theorem_two_of_sieve` (the accepted reduction applied). Remaining `sorry`s: exactly
+  `chen_sifted_lower` (nodes 7 lower + 3) and `chen_penalty_upper` (nodes 6 + 7 upper + 5).
 * **Stage B — Fundamental Lemma of the Sieve.** Combinatorial, self-contained, no
   analysis. The single highest-value leaf.
 * **Stage C — Selberg weights / `G(z)`.** Combinatorial.
