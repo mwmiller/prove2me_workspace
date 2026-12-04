@@ -137,4 +137,99 @@ theorem sifted_eq_sum_moebius_multCount (N h z : ℕ) :
   refine Finset.sum_congr rfl fun d hd => ?_
   rw [sum_ite_eq_mul_sum_one, multCount_eq_sum_indicator]
 
+/-! ### The `A_d` as a prime-in-arithmetic-progression count -/
+
+/-- `X = |A|`, the cardinality of the ground set a sieve operates on: here the candidates
+(primes `p ≤ N` coprime to `h`).  This is `BoundingSieve.totalMass` in Mathlib's sieve
+API, and the denominator of every sieve density `A_d/X`. -/
+def totalMass (N h : ℕ) : ℕ := (candidates N h).card
+
+/-- **`A_1 = X`.**  At modulus `1` every candidate survives, so the sifting count is the
+ground set itself. -/
+theorem multCount_one (N h : ℕ) : multCount N h 1 = totalMass N h := by
+  simp [multCount, totalMass]
+
+/-- **The coprimality bridge.**  If `p` is coprime to `h` and `d` divides `p + h`, then `d`
+is itself coprime to `h`.
+
+Proof: `d.gcd h` divides `d`, hence divides `p + h`; it also divides `h`, hence divides
+`p`; so it divides `p.gcd h = 1`. -/
+theorem coprime_of_dvd_add {p h d : ℕ} (hp : p.Coprime h) (hd : d ∣ (p + h)) :
+    d.Coprime h := by
+  rw [Nat.coprime_iff_gcd_eq_one]
+  have hgd : d.gcd h ∣ d := Nat.gcd_dvd_left d h
+  have hgh : d.gcd h ∣ h := Nat.gcd_dvd_right d h
+  have hsub : d.gcd h ∣ (p + h) - h := Nat.dvd_sub (hgd.trans hd) hgh
+  rw [Nat.add_sub_cancel] at hsub
+  exact Nat.dvd_one.mp <|
+    (Nat.dvd_gcd hsub hgh).trans <|
+      by rw [Nat.coprime_iff_gcd_eq_one.mp hp]
+
+/-- **A modulus sharing a prime factor with `h` sifts out everything**: `A_d = 0`.
+
+Indeed `q ∣ d` and `q ∣ h` force `q ∣ p`, hence `q = p`, hence `p ∣ h` — contradicting the
+candidacy condition `(p, h) = 1`. -/
+theorem multCount_eq_zero_of_not_coprime (N h d : ℕ) (hd : ¬ d.Coprime h) :
+    multCount N h d = 0 := by
+  rw [multCount, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  rintro p hp hdvd
+  exact hd (coprime_of_dvd_add (Finset.mem_filter.mp hp).2.2 hdvd)
+
+/-- Core arithmetic: for `0 < d`, `x, y < d`, the sum `x + y` is a multiple of `d` exactly
+when `x` sits in the residue class `−y`. -/
+lemma mod_add_eq_zero {x y d : ℕ} (hd : 0 < d) (hx : x < d) (hy : y < d) :
+    (x + y) % d = 0 ↔ x = (d - y) % d := by
+  by_cases hy0 : y = 0
+  · subst hy0
+    rw [Nat.add_zero, Nat.mod_eq_of_lt hx, Nat.sub_zero, Nat.mod_self]
+  · have hypos : 0 < y := Nat.pos_of_ne_zero hy0
+    have hlt : d - y < d := Nat.sub_lt hd hypos
+    rw [Nat.mod_eq_of_lt hlt]
+    constructor
+    · intro h
+      obtain hdvd : d ∣ (x + y) := Nat.dvd_of_mod_eq_zero h
+      have heq : d * ((x + y) / d) = x + y := by
+        rw [mul_comm]
+        exact Nat.div_mul_cancel hdvd
+      have hsum : x + y < 2 * d := by linarith
+      have h2 : d * ((x + y) / d) < 2 * d := by linarith
+      rw [← mul_comm d 2] at h2
+      have hk : (x + y) / d < 2 := (Nat.mul_lt_mul_left hd).mp h2
+      have hfinal : x + y = d * ((x + y) / d) := heq.symm
+      by_cases hk0 : (x + y) / d = 0
+      · rw [hk0, mul_zero] at hfinal
+        omega
+      · have hks : (x + y) / d < Nat.succ 1 := hk
+        have hle : (x + y) / d ≤ 1 := Nat.lt_succ_iff.mp hks
+        have hge : 1 ≤ (x + y) / d := Nat.one_le_iff_ne_zero.mpr hk0
+        have hk1 : (x + y) / d = 1 := Nat.le_antisymm hle hge
+        rw [hk1, mul_one] at hfinal
+        exact Nat.eq_sub_of_add_eq hfinal
+    · intro h
+      rw [h, Nat.sub_add_cancel (Nat.le_of_lt hy), Nat.mod_self]
+
+/-- **`d ∣ p + h` is the arithmetic-progression condition `p ≡ −h (mod d)`.**
+
+This is the form in which `A_d` feeds Siegel–Walfisz: `A_d` counts the primes of a single
+residue class modulo `d`. -/
+theorem dvd_add_iff_mod (p h d : ℕ) (hd : 0 < d) :
+    d ∣ (p + h) ↔ p % d = (d - h % d) % d := by
+  rw [dvd_iff_mod_eq_zero, Nat.add_mod]
+  exact mod_add_eq_zero hd (Nat.mod_lt p hd) (Nat.mod_lt h hd)
+
+/-- **`A_d` counts candidates in the single residue class `−h mod d`.**
+
+Rewriting the divisibility in `multCount` as a congruence; this is the shape the
+level-of-distribution estimates (Siegel–Walfisz, Bombieri–Vinogradov) are stated in. -/
+theorem multCount_eq_card_filter_mod (N h d : ℕ) (hd : 0 < d) :
+    multCount N h d =
+      ((candidates N h).filter fun p => p % d = (d - h % d) % d).card := by
+  rw [multCount]
+  exact congrArg Finset.card (Finset.filter_congr fun p _ => dvd_add_iff_mod p h d hd)
+
+/-- A sifting count never exceeds the ground set. -/
+theorem multCount_le_totalMass (N h d : ℕ) : multCount N h d ≤ totalMass N h := by
+  simp only [multCount, totalMass]
+  exact Finset.card_filter_le ..
+
 end ChenSieve
