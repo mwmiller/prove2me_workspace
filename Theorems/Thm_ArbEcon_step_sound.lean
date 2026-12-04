@@ -99,7 +99,7 @@ private theorem logFix_spec (one m : ℕ) :
 
 /-! ## D. the theta interval -/
 
-theorem theta_bracket (P tn tq : ℕ) (L : ℝ) (lloN lhiN : ℕ)
+private theorem theta_bracket (P tn tq : ℕ) (L : ℝ) (lloN lhiN : ℕ)
     (hlo : (lloN : ℝ) ≤ L * 2 ^ P) (hhi : L * 2 ^ P ≤ lhiN) :
     ((Nat.shiftRight (Nat.mul tn lloN) tq : ℕ) : ℝ) ≤ ((tn : ℝ) / 2 ^ tq * L) * 2 ^ P ∧
     ((tn : ℝ) / 2 ^ tq * L) * 2 ^ P ≤ ((Nat.add (Nat.shiftRight (Nat.mul tn lhiN) tq) 1 : ℕ) : ℝ) := by

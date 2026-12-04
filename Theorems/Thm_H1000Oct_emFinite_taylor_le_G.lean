@@ -98,7 +98,7 @@ namespace Off
 
 
 -- Proof mirrored from accepted submission 658c3ce1-e707-41d1-8939-7b66ff78c4b5 (by Johan Mercedes).
-theorem Cp_nonneg (p : ℕ) : 0 ≤ Cp p := by unfold Cp; positivity
+private theorem Cp_nonneg (p : ℕ) : 0 ≤ Cp p := by unfold Cp; positivity
 
 private theorem exp_taylor_le (w : ℂ) (hw : ‖w‖ ≤ 1) (p : ℕ) :
     ‖Complex.exp w - ∑ k ∈ Finset.range (p + 1), w ^ k / (k ! : ℂ)‖ ≤ ‖w‖ ^ (p + 1) * Cp p := by

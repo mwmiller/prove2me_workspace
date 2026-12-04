@@ -44,6 +44,7 @@ import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.Tactic
 import Mathlib.Tactic.GCongr
+import Theorems.Thm_TaoFivePrimes_rh_moments_256_enclosed_1e55
 
 set_option autoImplicit false
 set_option maxHeartbeats 0
@@ -81,7 +82,7 @@ open scoped BigOperators
 namespace CertifiedMomentConvolution
 open _root_.CertifiedMomentConvolution
 /-- The common base correlation is independent of the moment order. -/
-private noncomputable def correlation {R : Type*} [Semiring R] (N : ℕ) (h w : ℕ → R) (m : ℕ) : R :=
+private noncomputable def correlation_unused {R : Type*} [Semiring R] (N : ℕ) (h w : ℕ → R) (m : ℕ) : R :=
   ∑ l ∈ range (N-m), h l * w (m+l)
 
 end CertifiedMomentConvolution

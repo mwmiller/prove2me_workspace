@@ -93,7 +93,7 @@ namespace RSInt
 
 
 
-theorem lineUp_const_mul (k : ℂ) (F : ℂ → ℂ) (c : ℝ) :
+private theorem lineUp_const_mul (k : ℂ) (F : ℂ → ℂ) (c : ℝ) :
     lineUp c (fun x => k * F x) = k * lineUp c F := by
   unfold lineUp; rw [← integral_const_mul]; congr 1; ext v; ring
 

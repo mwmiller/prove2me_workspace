@@ -8,6 +8,7 @@ import Definitions.Def_ArdaRH65K_RS_Kernel
 import Definitions.Def_ArdaRH65K_RS_Mellin
 import Definitions.Def_ArdaRH65K_RS_Strip
 import Mathlib
+import Theorems.Thm_RSInt_lineUp_eq_of_strip
 import Theorems.Thm_RSInt_near_eta_le_lin
 import Theorems.Thm_RSInt_near_eta_le_sq
 import Theorems.Thm_RSInt_norm_rsPhi_sub_one_le_prime

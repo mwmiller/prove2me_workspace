@@ -41,9 +41,9 @@ namespace ArbEcon
 /-! ## A. floor division / shifts, cast to ℝ -/
 
 -- Proof mirrored from accepted submission 3c1c0bc3-4519-4c6d-af7e-e2313c05dcaf (by Johan Mercedes).
-theorem natdiv_le (a b : ℕ) : ((a / b : ℕ) : ℝ) ≤ (a : ℝ) / b := Nat.cast_div_le
+private theorem natdiv_le (a b : ℕ) : ((a / b : ℕ) : ℝ) ≤ (a : ℝ) / b := Nat.cast_div_le
 
-theorem lt_natdiv_add_one (a b : ℕ) (hb : 0 < b) : (a : ℝ) / b < ((a / b : ℕ) : ℝ) + 1 := by
+private theorem lt_natdiv_add_one (a b : ℕ) (hb : 0 < b) : (a : ℝ) / b < ((a / b : ℕ) : ℝ) + 1 := by
   have hbR : (0 : ℝ) < b := by exact_mod_cast hb
   rw [div_lt_iff₀ hbR]
   have h1 : a < (a / b + 1) * b := by
@@ -57,20 +57,20 @@ private theorem shr_eq (a d : ℕ) : Nat.shiftRight a d = a / 2 ^ d := Nat.shift
 
 
 
-theorem two_pow_pos' (P : ℕ) : (0 : ℝ) < (2 : ℝ) ^ P := by positivity
+private theorem two_pow_pos' (P : ℕ) : (0 : ℝ) < (2 : ℝ) ^ P := by positivity
 
 /-! The evaluator calls the kernel primitives directly; these `rfl` lemmas translate them back to
     notation for the proofs. -/
 @[simp] private theorem p_add (a b : ℕ) : Nat.add a b = a + b := rfl
-@[simp] theorem p_mul (a b : ℕ) : Nat.mul a b = a * b := rfl
+@[simp] private theorem p_mul (a b : ℕ) : Nat.mul a b = a * b := rfl
 
 
 
-@[simp] theorem p_shr (a b : ℕ) : Nat.shiftRight a b = a >>> b := rfl
+@[simp] private theorem p_shr (a b : ℕ) : Nat.shiftRight a b = a >>> b := rfl
 
 
 /-- `⌊a / 2^d⌋ ≤ a / 2^d < ⌊a / 2^d⌋ + 1` over ℝ. -/
-theorem shr_bounds (a d : ℕ) :
+private theorem shr_bounds (a d : ℕ) :
     ((Nat.shiftRight a d : ℕ) : ℝ) ≤ (a : ℝ) / 2 ^ d ∧ (a : ℝ) / 2 ^ d < (Nat.shiftRight a d : ℝ) + 1 := by
   rw [shr_eq]
   have hpos : 0 < 2 ^ d := Nat.two_pow_pos d

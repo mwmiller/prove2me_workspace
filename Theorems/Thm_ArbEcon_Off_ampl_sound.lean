@@ -51,12 +51,12 @@ namespace ArbEcon
 
 
 -- Proof mirrored from accepted submission fc7c0683-64e8-4f59-8915-c5c9f5720a75 (by Johan Mercedes).
-theorem two_pow_pos' (P : ℕ) : (0 : ℝ) < (2 : ℝ) ^ P := by positivity
+private theorem two_pow_pos' (P : ℕ) : (0 : ℝ) < (2 : ℝ) ^ P := by positivity
 
 /-! The evaluator calls the kernel primitives directly; these `rfl` lemmas translate them back to
     notation for the proofs. -/
 
-@[simp] theorem p_mul (a b : ℕ) : Nat.mul a b = a * b := rfl
+@[simp] private theorem p_mul (a b : ℕ) : Nat.mul a b = a * b := rfl
 
 
 

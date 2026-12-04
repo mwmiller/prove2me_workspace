@@ -62,7 +62,7 @@ namespace RSInt
 
 
 -- Proof mirrored from accepted submission 636f1549-d8f0-4fbc-ba7f-daa548d4db8a (by Johan Mercedes).
-theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
+private theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
   unfold rsD
   rw [sub_eq_zero, Complex.exp_eq_exp_iff_exists_int]
   constructor
@@ -75,7 +75,7 @@ theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
 
 
 
-theorem differentiable_rsD : Differentiable ℂ rsD := by
+private theorem differentiable_rsD : Differentiable ℂ rsD := by
   unfold rsD; fun_prop
 
 
@@ -117,7 +117,7 @@ private theorem norm_rsD_ge (x : ℂ) :
     rw [norm_exp_piI, norm_exp_neg_piI] at this
     linarith
 
-theorem one_le_norm_rsD {x : ℂ} (h : 1 ≤ |x.im|) : 1 ≤ ‖rsD x‖ := by
+private theorem one_le_norm_rsD {x : ℂ} (h : 1 ≤ |x.im|) : 1 ≤ ‖rsD x‖ := by
   have h1 := norm_rsD_ge x
   have hp : π ≤ π * |x.im| := by nlinarith [Real.pi_pos]
   have h2 : Real.exp π ≤ Real.exp (π * |x.im|) := Real.exp_le_exp.mpr hp
@@ -191,7 +191,7 @@ theorem one_le_norm_rsD {x : ℂ} (h : 1 ≤ |x.im|) : 1 ≤ ‖rsD x‖ := by
 
 /-! ## 6. Holomorphy of the kernels off the integers -/
 
-theorem rsD_ne_zero_of_ne {x : ℂ} (h : ∀ n : ℤ, x ≠ n) : rsD x ≠ 0 := by
+private theorem rsD_ne_zero_of_ne {x : ℂ} (h : ∀ n : ℤ, x ≠ n) : rsD x ≠ 0 := by
   intro h0; obtain ⟨n, hn⟩ := (rsD_eq_zero_iff x).mp h0; exact h n hn
 
 
@@ -199,7 +199,7 @@ theorem rsD_ne_zero_of_ne {x : ℂ} (h : ∀ n : ℤ, x ≠ n) : rsD x ≠ 0 := 
 
 
 /-- A point of the slope-(+1) line through a non-integer `c` is never an integer. -/
-theorem lineUp_pt_ne_int {c : ℝ} (hc : ∀ m : ℤ, (m : ℝ) ≠ c) (v : ℝ) (n : ℤ) :
+private theorem lineUp_pt_ne_int {c : ℝ} (hc : ∀ m : ℤ, (m : ℝ) ≠ c) (v : ℝ) (n : ℤ) :
     (c : ℂ) + v * (1 + I) ≠ n := by
   intro h
   have him := congrArg Complex.im h
@@ -210,7 +210,7 @@ theorem lineUp_pt_ne_int {c : ℝ} (hc : ∀ m : ℤ, (m : ℝ) ≠ c) (v : ℝ)
 
 
 
-theorem notInt_of_Ioo {c : ℝ} {n : ℤ} (h₁ : (n : ℝ) < c) (h₂ : c < n + 1) :
+private theorem notInt_of_Ioo {c : ℝ} {n : ℤ} (h₁ : (n : ℝ) < c) (h₂ : c < n + 1) :
     ∀ m : ℤ, (m : ℝ) ≠ c := by
   intro m hm
   rw [← hm] at h₁ h₂

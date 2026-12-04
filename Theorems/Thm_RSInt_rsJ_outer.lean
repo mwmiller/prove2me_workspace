@@ -6,6 +6,7 @@ import Definitions.Def_ArdaRH65K_RS_Kernel
 import Definitions.Def_ArdaRH65K_RS_Mellin
 import Definitions.Def_ArdaRH65K_RS_Strip
 import Mathlib
+import Theorems.Thm_RSInt_continuousAt_rsH_cpow_zero
 import Theorems.Thm_RSInt_integrable_of_continuous_of_tail
 import Theorems.Thm_RSInt_lineUp_mordell
 import Theorems.Thm_RSInt_norm_rsH_mul_le

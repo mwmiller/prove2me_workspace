@@ -311,7 +311,7 @@ namespace Off
 
 
 
-theorem CK_nonneg (K : ℕ) : 0 ≤ CK K := by
+private theorem CK_nonneg (K : ℕ) : 0 ≤ CK K := by
   unfold CK
   have : (0 : ℝ) ≤ π ^ 2 / 6 - 1 := by nlinarith [Real.pi_gt_three]
   positivity

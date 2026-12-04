@@ -69,7 +69,7 @@ namespace ZetaReflection
 
 /-- On the half-open unit cell starting at an integer, the saw agrees with the raw Bernoulli
     function shifted to that cell. -/
-lemma sawBernoulli_eq_on_Ico (k : ℕ) {m : ℤ} {x : ℝ} (hx : x ∈ Ico (m : ℝ) (m + 1)) :
+private lemma sawBernoulli_eq_on_Ico (k : ℕ) {m : ℤ} {x : ℝ} (hx : x ∈ Ico (m : ℝ) (m + 1)) :
     sawBernoulli k x = bernoulliFun k (x - m) := by
   have hfloor : ⌊x⌋ = m := by
     rw [Int.floor_eq_iff]

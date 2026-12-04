@@ -64,11 +64,11 @@ namespace ZetaReflection
 
 
 /-- The saw is measurable: `bernoulliFun k` is continuous and `Int.fract` is measurable. -/
-lemma sawBernoulli_measurable (k : ℕ) : Measurable (sawBernoulli k) :=
+private lemma sawBernoulli_measurable (k : ℕ) : Measurable (sawBernoulli k) :=
   (contDiff_bernoulliFun (k := k)).continuous.measurable.comp measurable_fract
 
 /-- The order-1 saw is bounded by `1/2` (it is `{x} − 1/2` with `{x} ∈ [0, 1)`). -/
-lemma abs_sawBernoulli_one_le (x : ℝ) : |sawBernoulli 1 x| ≤ 1 / 2 := by
+private lemma abs_sawBernoulli_one_le (x : ℝ) : |sawBernoulli 1 x| ≤ 1 / 2 := by
   rw [sawBernoulli, bernoulliFun_one, abs_le]
   have h0 : (0 : ℝ) ≤ Int.fract x := Int.fract_nonneg x
   have h1 : Int.fract x < 1 := Int.fract_lt_one x

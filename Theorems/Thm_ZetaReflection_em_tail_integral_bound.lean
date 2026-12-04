@@ -65,7 +65,7 @@ namespace ZetaReflection
 
 
 /-- The saw is measurable: `bernoulliFun k` is continuous and `Int.fract` is measurable. -/
-lemma sawBernoulli_measurable (k : ℕ) : Measurable (sawBernoulli k) :=
+private lemma sawBernoulli_measurable (k : ℕ) : Measurable (sawBernoulli k) :=
   (contDiff_bernoulliFun (k := k)).continuous.measurable.comp measurable_fract
 
 

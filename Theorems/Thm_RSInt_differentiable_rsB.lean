@@ -133,7 +133,7 @@ namespace RSInt
 
 
 
-theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
+private theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
   unfold rsD
   rw [sub_eq_zero, Complex.exp_eq_exp_iff_exists_int]
   constructor
@@ -146,7 +146,7 @@ theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
 
 
 
-theorem differentiable_rsD : Differentiable ℂ rsD := by
+private theorem differentiable_rsD : Differentiable ℂ rsD := by
   unfold rsD; fun_prop
 
 
@@ -239,7 +239,7 @@ theorem differentiable_rsD : Differentiable ℂ rsD := by
 
 /-! ## 6. Holomorphy of the kernels off the integers -/
 
-theorem rsD_ne_zero_of_ne {x : ℂ} (h : ∀ n : ℤ, x ≠ n) : rsD x ≠ 0 := by
+private theorem rsD_ne_zero_of_ne {x : ℂ} (h : ∀ n : ℤ, x ≠ n) : rsD x ≠ 0 := by
   intro h0; obtain ⟨n, hn⟩ := (rsD_eq_zero_iff x).mp h0; exact h n hn
 
 

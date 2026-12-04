@@ -71,7 +71,7 @@ private theorem zeta_zero_reflect {ρ : ℂ} (him : ρ.im ≠ 0) (hzero : rieman
     is the same lemma applied to the functional-equation reflection `1 - ρ` (`zeta_zero_reflect`),
     whose real part `1 - ρ.re ≥ 1` when `ρ.re ≤ 0`.  Off-real is essential — the trivial zeros lie
     on the real axis at the negative even integers (`Re ≤ 0`). -/
-theorem zeta_zero_re_mem_strip {ρ : ℂ} (him : ρ.im ≠ 0) (hz : riemannZeta ρ = 0) :
+private theorem zeta_zero_re_mem_strip {ρ : ℂ} (him : ρ.im ≠ 0) (hz : riemannZeta ρ = 0) :
     0 < ρ.re ∧ ρ.re < 1 := by
   refine ⟨?_, ?_⟩
   · by_contra h

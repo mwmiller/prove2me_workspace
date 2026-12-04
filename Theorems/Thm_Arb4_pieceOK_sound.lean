@@ -54,6 +54,7 @@ import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.NumberTheory.ZetaValues
 import Mathlib.Tactic.IntervalCases
 import Theorems.Thm_Arb4_Q_val_div
+import Theorems.Thm_Arb4_arctan_mem
 import Theorems.Thm_Arb4_val_emcBQ
 import Theorems.Thm_ArbEcon_Off_initO_sound
 import Theorems.Thm_ArbEcon_Off_rpow_neg_le_of_pow

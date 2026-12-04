@@ -41,9 +41,9 @@ namespace ArbEcon
 /-! ## A. floor division / shifts, cast to ℝ -/
 
 -- Proof mirrored from accepted submission ec5dad83-a04a-426e-a5a7-55bebafb2aec (by Johan Mercedes).
-theorem natdiv_le (a b : ℕ) : ((a / b : ℕ) : ℝ) ≤ (a : ℝ) / b := Nat.cast_div_le
+private theorem natdiv_le (a b : ℕ) : ((a / b : ℕ) : ℝ) ≤ (a : ℝ) / b := Nat.cast_div_le
 
-theorem lt_natdiv_add_one (a b : ℕ) (hb : 0 < b) : (a : ℝ) / b < ((a / b : ℕ) : ℝ) + 1 := by
+private theorem lt_natdiv_add_one (a b : ℕ) (hb : 0 < b) : (a : ℝ) / b < ((a / b : ℕ) : ℝ) + 1 := by
   have hbR : (0 : ℝ) < b := by exact_mod_cast hb
   rw [div_lt_iff₀ hbR]
   have h1 : a < (a / b + 1) * b := by
@@ -57,7 +57,7 @@ theorem lt_natdiv_add_one (a b : ℕ) (hb : 0 < b) : (a : ℝ) / b < ((a / b : �
 
 
 
-theorem two_pow_pos' (P : ℕ) : (0 : ℝ) < (2 : ℝ) ^ P := by positivity
+private theorem two_pow_pos' (P : ℕ) : (0 : ℝ) < (2 : ℝ) ^ P := by positivity
 
 /-! The evaluator calls the kernel primitives directly; these `rfl` lemmas translate them back to
     notation for the proofs. -/

@@ -25,7 +25,7 @@ namespace ZeroFreeBridge
 
 /-- **Divisor under a constant shift.**  `divisor (fun w => f (c₀+w)) U' u = divisor f U (c₀+u)`. -/
 -- Proof mirrored from accepted submission 40e3a4c4-0b8c-44c8-badb-c1e7d374ff61 (by Johan Mercedes).
-theorem divisor_comp_const_add_apply {f : ℂ → ℂ} {U U' : Set ℂ} (c₀ : ℂ)
+private theorem divisor_comp_const_add_apply {f : ℂ → ℂ} {U U' : Set ℂ} (c₀ : ℂ)
     (hf : MeromorphicOn f U) (hf' : MeromorphicOn (fun w => f (c₀ + w)) U')
     {u : ℂ} (hu' : u ∈ U') (hu : c₀ + u ∈ U) :
     divisor (fun w => f (c₀ + w)) U' u = divisor f U (c₀ + u) := by

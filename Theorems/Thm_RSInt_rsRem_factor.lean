@@ -7,6 +7,7 @@ import Definitions.Def_ArdaRH65K_RS_Kernel
 import Definitions.Def_ArdaRH65K_RS_Mellin
 import Definitions.Def_ArdaRH65K_RS_Strip
 import Mathlib
+import Theorems.Thm_RSInt_continuousAt_rsH_cpow_zero
 import Theorems.Thm_RSInt_integrable_lineUp_rsG_mul
 import Theorems.Thm_RSInt_integrable_of_continuous_of_tail
 import Theorems.Thm_RSInt_lineUp_cpow_same_gap
@@ -57,13 +58,13 @@ namespace RSInt
 
 /-! ## 1. The kernels and their algebra -/
 
-theorem lineUp_congr {F G : ℂ → ℂ} {c : ℝ}
+private theorem lineUp_congr {F G : ℂ → ℂ} {c : ℝ}
     (h : ∀ v : ℝ, F (c + v * (1 + I)) = G (c + v * (1 + I))) : lineUp c F = lineUp c G := by
   unfold lineUp; congr 1; ext v; rw [h]
 
 
 
-theorem lineUp_const_mul (k : ℂ) (F : ℂ → ℂ) (c : ℝ) :
+private theorem lineUp_const_mul (k : ℂ) (F : ℂ → ℂ) (c : ℝ) :
     lineUp c (fun x => k * F x) = k * lineUp c F := by
   unfold lineUp; rw [← integral_const_mul]; congr 1; ext v; ring
 
@@ -81,7 +82,7 @@ private theorem lineUp_sub_mul {F G : ℂ → ℂ} {c : ℝ} (k : ℂ)
 
 /-! ## 6. Holomorphy of the kernels off the integers -/
 /-- A point of the slope-(+1) line through a non-integer `c` is never an integer. -/
-theorem lineUp_pt_ne_int {c : ℝ} (hc : ∀ m : ℤ, (m : ℝ) ≠ c) (v : ℝ) (n : ℤ) :
+private theorem lineUp_pt_ne_int {c : ℝ} (hc : ∀ m : ℤ, (m : ℝ) ≠ c) (v : ℝ) (n : ℤ) :
     (c : ℂ) + v * (1 + I) ≠ n := by
   intro h
   have him := congrArg Complex.im h
@@ -92,7 +93,7 @@ theorem lineUp_pt_ne_int {c : ℝ} (hc : ∀ m : ℤ, (m : ℝ) ≠ c) (v : ℝ)
 
 
 
-theorem notInt_of_Ioo {c : ℝ} {n : ℤ} (h₁ : (n : ℝ) < c) (h₂ : c < n + 1) :
+private theorem notInt_of_Ioo {c : ℝ} {n : ℤ} (h₁ : (n : ℝ) < c) (h₂ : c < n + 1) :
     ∀ m : ℤ, (m : ℝ) ≠ c := by
   intro m hm
   rw [← hm] at h₁ h₂

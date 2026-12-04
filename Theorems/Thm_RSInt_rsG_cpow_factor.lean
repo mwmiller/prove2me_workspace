@@ -71,10 +71,10 @@ namespace RSInt
 
 
 -- Proof mirrored from accepted submission e064155f-bd05-42cb-8b1f-1bc10362ee56 (by Johan Mercedes).
-theorem exp_neg_piI : cexp (-(↑π * I)) = -1 := by
+private theorem exp_neg_piI : cexp (-(↑π * I)) = -1 := by
   rw [Complex.exp_neg, Complex.exp_pi_mul_I]; norm_num
 
-theorem rsD_add_one (x : ℂ) : rsD (x + 1) = -rsD x := by
+private theorem rsD_add_one (x : ℂ) : rsD (x + 1) = -rsD x := by
   unfold rsD
   have e1 : cexp (↑π * I * (x + 1)) = -cexp (↑π * I * x) := by
     rw [show ↑π * I * (x + 1) = ↑π * I * x + ↑π * I by ring, Complex.exp_add,
@@ -317,7 +317,7 @@ namespace RSInt
 
 
 
-theorem ofReal_mul_cpow {r : ℝ} (hr : 0 < r) {z : ℂ} (hz : z ≠ 0) (w : ℂ) :
+private theorem ofReal_mul_cpow {r : ℝ} (hr : 0 < r) {z : ℂ} (hz : z ≠ 0) (w : ℂ) :
     ((r : ℂ) * z) ^ w = (r : ℂ) ^ w * z ^ w := by
   have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.mpr hr.ne'
   rw [Complex.cpow_def_of_ne_zero (mul_ne_zero hr0 hz), Complex.cpow_def_of_ne_zero hr0,

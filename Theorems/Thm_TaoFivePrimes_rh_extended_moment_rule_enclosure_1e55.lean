@@ -40,6 +40,7 @@ import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.Tactic
 import Mathlib.Tactic.GCongr
 import Theorems.Thm_TaoFivePrimes_rh_moments_256_enclosed_1e55
+import Theorems.Thm_TaoFivePrimes_rh_direct_base_theta_jets
 
 set_option autoImplicit false
 set_option maxHeartbeats 0
@@ -55,11 +56,6 @@ section Height100Module0
 open Finset
 namespace CertifiedPackedConvolution
 open _root_.CertifiedPackedConvolution
-
-private noncomputable def coefficient : List ℕ → ℕ → ℕ
-  | [], _ => 0
-  | x::_, 0 => x
-  | _::xs, n+1 => coefficient xs n
 
 private noncomputable def addLists : List ℕ → List ℕ → List ℕ
   | [], ys => ys
@@ -91,9 +87,6 @@ open Complex MeasureTheory Finset Metric Set
 
 namespace CertifiedTaylorQuadrature
 open _root_.CertifiedTaylorQuadrature
-
-private noncomputable def coefficient (f : ℂ → ℂ) (c : ℂ) (n : ℕ) : ℂ :=
-  iteratedDeriv n f c / (n.factorial:ℂ)
 
 private noncomputable def polynomial (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (x : ℝ) : ℂ :=
   ∑ n ∈ range N, coefficient f c n * (x:ℂ)^n
@@ -274,7 +267,6 @@ open Real MeasureTheory Set Filter HurwitzZeta
 namespace CertifiedZetaQuadrature
 open _root_.CertifiedZetaQuadrature
 
-private noncomputable def phase (τ t : ℝ) : ℂ := Complex.exp (Complex.I*(τ:ℂ)*(log t:ℂ))
 private noncomputable def twistedRaw (a : ℕ) (τ : ℝ) (k : ℕ) (t : ℝ) : ℂ :=
   (momentWeight a k t*(evenKernel 0 t-1):ℝ)*phase τ t
 private noncomputable def twistedFinite (a : ℕ) (τ : ℝ) (k : ℕ) (t : ℝ) : ℂ :=

@@ -82,7 +82,7 @@ namespace CertifiedTaylorQuadrature
 private noncomputable def coefficient (f : ℂ → ℂ) (c : ℂ) (n : ℕ) : ℂ :=
   iteratedDeriv n f c / (n.factorial:ℂ)
 
-lemma coefficient_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
+private lemma coefficient_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
     (R M : ℝ) (hR : 0< R) (hb : ∀ z ∈ sphere c R, ‖f z‖≤ M) (n : ℕ) :
     ‖coefficient f c n‖ ≤  M/R^n := by
   have hd := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hR
@@ -227,7 +227,7 @@ private lemma f_modif_of_lt_one {t : ℝ} (h0 : 0 < t) (h1 : t < 1) :
   simp [P, WeakFEPair.f_modif, hurwitzEvenFEPair, h0, h1, not_lt.2 h1.le]
   norm_num
 
-lemma f_modif_one : P.f_modif 1 = 0 := by
+private lemma f_modif_one : P.f_modif 1 = 0 := by
   simp [P, WeakFEPair.f_modif]
 
 private lemma exp_pi_ge_23 : (23 : ℝ) ≤  rexp π := by
@@ -262,14 +262,14 @@ private lemma abs_evenKernel_sub_one_le_of_one_le {t : ℝ} (ht : 1 ≤  t) :
   rw [div_le_iff₀ hd]
   nlinarith
 
-lemma norm_f_modif_le_of_one_lt {t : ℝ} (ht : 1 < t) :
+private lemma norm_f_modif_le_of_one_lt {t : ℝ} (ht : 1 < t) :
     ‖P.f_modif t‖ ≤  21 / 10 * rexp (-π * t) := by
   rw [f_modif_of_one_lt ht,
     show ((evenKernel 0 t : ℝ) : ℂ) - 1 = ((evenKernel 0 t - 1 : ℝ) : ℂ) by push_cast; ring,
     Complex.norm_real, Real.norm_eq_abs]
   exact abs_evenKernel_sub_one_le_of_one_le ht.le
 
-lemma norm_f_modif_le_of_lt_one {t : ℝ} (h0 : 0 < t) (h1 : t < 1) :
+private lemma norm_f_modif_le_of_lt_one {t : ℝ} (h0 : 0 < t) (h1 : t < 1) :
     ‖P.f_modif t‖ ≤  21 / 10 * t ^ (-(1 : ℝ) / 2) * rexp (-π / t) := by
   have ht1 : (1 : ℝ) ≤  1 / t := by rw [le_div_iff₀ h0]; linarith
   have hrpow : (0 : ℝ) < t ^ (-(1 : ℝ) / 2) := Real.rpow_pos_of_pos h0 _
@@ -285,7 +285,7 @@ lemma norm_f_modif_le_of_lt_one {t : ℝ} (h0 : 0 < t) (h1 : t < 1) :
   exact mul_le_mul_of_nonneg_left h hrpow.le
 
 /-- `∫_0^∞ x^k e^{-π x} dx = k! / π^{k+1}`. -/
-lemma integral_pow_mul_exp (k : ℕ) :
+private lemma integral_pow_mul_exp (k : ℕ) :
     (∫ x in Ioi (0 : ℝ), x ^ k * rexp (-π * x)) = (Nat.factorial k) / π ^ (k + 1) := by
   have h := Real.integral_rpow_mul_exp_neg_mul_Ioi (a := (k : ℝ) + 1) (r := π) (by positivity)
     Real.pi_pos
@@ -300,7 +300,7 @@ lemma integral_pow_mul_exp (k : ℕ) :
   rw [h, div_pow, one_pow]
   field_simp
 
-lemma integrableOn_pow_mul_exp (k : ℕ) :
+private lemma integrableOn_pow_mul_exp (k : ℕ) :
     IntegrableOn (fun x : ℝ => x ^ k * rexp (-π * x)) (Ioi 0) := by
   have hg : IntegrableOn (fun y : ℝ => rexp (-y) * y ^ ((k : ℝ) + 1 - 1)) (Ioi 0) :=
     Real.GammaIntegral_convergent (by positivity)
@@ -897,7 +897,7 @@ private noncomputable def polynomial (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (z : 
 private noncomputable def remainder (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (z : ℂ) : ℂ :=
   f z-polynomial f c N z
 
-lemma series_sum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c z : ℂ) :
+private lemma series_sum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c z : ℂ) :
     HasSum (fun n : ℕ => coefficient f c n*(z-c)^n) (f z) := by
   have h := Complex.hasSum_taylorSeries_of_entire hf c z
   convert! h using 1
@@ -2406,7 +2406,7 @@ private lemma bivariate_bernstein_identity (m n : ℕ)
       simp_rw [hcol,sum_mul]
       rw [sum_comm]
 
-lemma bivariate_bernstein_lower (m n : ℕ)
+private lemma bivariate_bernstein_lower (m n : ℕ)
     (a row result : Fin (m+1) → Fin (n+1) → ℚ)
     (hr : ∀ i, row i=bernsteinTransform n (a i))
     (hc : ∀ j, (fun i => result i j)=bernsteinTransform m (fun i => row i j))

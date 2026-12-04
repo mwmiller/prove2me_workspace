@@ -85,9 +85,9 @@ namespace ArbEcon
 /-! ## A. floor division / shifts, cast to ℝ -/
 
 -- Proof mirrored from accepted submission 0c1cfc56-0aff-4b20-a3ab-cbb2751e9304 (by Johan Mercedes).
-theorem natdiv_le (a b : ℕ) : ((a / b : ℕ) : ℝ) ≤ (a : ℝ) / b := Nat.cast_div_le
+private theorem natdiv_le (a b : ℕ) : ((a / b : ℕ) : ℝ) ≤ (a : ℝ) / b := Nat.cast_div_le
 
-theorem lt_natdiv_add_one (a b : ℕ) (hb : 0 < b) : (a : ℝ) / b < ((a / b : ℕ) : ℝ) + 1 := by
+private theorem lt_natdiv_add_one (a b : ℕ) (hb : 0 < b) : (a : ℝ) / b < ((a / b : ℕ) : ℝ) + 1 := by
   have hbR : (0 : ℝ) < b := by exact_mod_cast hb
   rw [div_lt_iff₀ hbR]
   have h1 : a < (a / b + 1) * b := by
@@ -263,7 +263,7 @@ noncomputable section
 
 
 
-theorem ONE_eq : ((ONE : ℕ) : ℝ) = 2 ^ 64 := by norm_num [ONE]
+private theorem ONE_eq : ((ONE : ℕ) : ℝ) = 2 ^ 64 := by norm_num [ONE]
 
 
 

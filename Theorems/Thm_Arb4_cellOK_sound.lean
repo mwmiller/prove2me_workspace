@@ -56,6 +56,7 @@ import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.NumberTheory.ZetaValues
 import Mathlib.Tactic.IntervalCases
 import Theorems.Thm_Arb4_Q_val_div
+import Theorems.Thm_Arb4_arctan_mem
 import Theorems.Thm_Arb4_val_emcBQ
 import Theorems.Thm_ArbEcon_Off_CK_le
 import Theorems.Thm_ArbEcon_Off_dist_le_of_box
@@ -469,7 +470,7 @@ namespace Off
 
 
 
-theorem runO_sound (c : Cfg) (o : OCfg) (σ t : ℝ) (K : ℕ) (hv : Valid c t K) (ho : OValid c o σ) :
+private theorem runO_sound (c : Cfg) (o : OCfg) (σ t : ℝ) (K : ℕ) (hv : Valid c t K) (ho : OValid c o σ) :
     ∀ (L n : ℕ) (s : StO), InvO c σ t n s → InvO c σ t (n + L) (runO c o L s) := by
   intro L
   induction L with
