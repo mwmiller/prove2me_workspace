@@ -137,7 +137,8 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
         ├──► 3. Siegel–Walfisz  (PNT in APs, q ≤ log^A x)
         └──► 4. Large sieve  (primitive character sums)
                     └──► 5. Bombieri–Vinogradov (level 1/2)
-6.  Selberg sieve weights λ_d,  G(z),  Σ₁ = 1/G(z)     [combinatorial]
+6.  Selberg sieve weights λ_d,  G(z),  Σ₁ = 1/G(z)     [combinatorial]   ✔ DONE (main term)
+        └── weights `w = μ`, `G > 0`, `Σ₁ = 1/G` proved in `Work/ChenSelberg.lean`
 7.  Fundamental Lemma of the Sieve (Jurkat–Richert)     [combinatorial, given a level]
         ├── needs 5 for the Σ₂ error
 8.  Chen weight + decomposition (§1)                    [elementary]   ✔ DONE
@@ -149,6 +150,15 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
 Nodes 6 and 7 are now the **entire** remaining gap: `Work/ChenStageA.lean` has exactly two
 `sorry`s, `chen_penalty_upper` (node 6 + node 7 upper + node 5) and `chen_sifted_lower`
 (node 7 lower + node 3).
+
+**Node 6 status (Stage C, `Work/ChenSelberg.lean`, 0 `sorry`).**  The *main term* half of
+node 6 is proved: `G s = ∑_{l ∣ P} g(l)` is strictly positive (`G_pos`), the Möbius weights
+`w = μ` are admissible (`w 1 = 1`) and attain `s.mainSum (lambdaSquared μ) = (G s)⁻¹`
+exactly (`exists_mainSum_eq_inv_G`), and no admissible weights do better
+(`mainSum_lambdaSquared_ge_inv_G`, via Titu/Cauchy–Schwarz — the constraint `w 1 = 1` forces
+`∑_{l ∣ P} μ(l)·T(l) = 1`).  What node 6 still owes Stage A is the *instantiation*: a
+`BoundingSieve` for Chen's sifted set built out of `Work/ChenWeight.lean`'s `sifted`/`rough`,
+so that the generic identity can be applied to `Σ₁`.  That is plumbing, not mathematics.
 
 **Ordering rationale.** Nodes 6, 7, 8 are pure combinatorics: no analysis, no
 zero-free region, independently verifiable, and each is a published theorem of record that
@@ -169,8 +179,18 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   `chen_theorem_two_of_sieve` (the accepted reduction applied). Remaining `sorry`s: exactly
   `chen_sifted_lower` (nodes 7 lower + 3) and `chen_penalty_upper` (nodes 6 + 7 upper + 5).
 * **Stage B — Fundamental Lemma of the Sieve.** Combinatorial, self-contained, no
-  analysis. The single highest-value leaf.
+  analysis. The single highest-value leaf.  **This is now the critical path.**
 * **Stage C — Selberg weights / `G(z)`.** Combinatorial.
+  **DONE — `Work/ChenSelberg.lean`, 288 lines, 0 `sorry`, 0 errors.**  Proves, on top of
+  Mathlib's `BoundingSieve`: `G_pos`/`G_ne_zero`; the divisor-reindexing identity
+  `sum_of_dvd_divisors`; the Selberg/Euler-product identities `one_add_selberg_eq_inv`,
+  `prodPrimes_split`, `G_inv_eq`; the diagonalisation `T_eq`
+  (`∑_{d ∣ P, l ∣ d} ν(d)μ(d) = μ(l)·g(l)/G`); **existence** `exists_mainSum_eq_inv_G`
+  (`w = μ` attains main term exactly `1/G`); and **optimality**
+  `mainSum_lambdaSquared_ge_inv_G` (no admissible `w` beats `1/G`).  The optimality proof is
+  `∑_{l ∣ P} μ(l)·T(l) = 1` from `w 1 = 1` (Möbius inversion, `sum_moebius_divisors`) followed
+  by Titu's lemma `Finset.sq_sum_div_le_sum_sq_div`.  Open follow-up: instantiate a
+  `BoundingSieve` over Chen's `sifted`/`rough` so these feed `Σ₁` in Stage A.
 * **Stage D — Siegel–Walfisz, then zero-free region, then BV.** The analytic stack; the
   long pole.
 
