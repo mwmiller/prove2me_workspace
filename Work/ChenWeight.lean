@@ -324,4 +324,85 @@ theorem weight_pos_isAtMostAlmostPrime {z y n : ℕ} (hzy : 2 ≤ z) (hzY : z < 
           le_trans hle2 (le_trans hle1 (le_of_eq hm.symm))
         linarith
 
+/-! ### From the weight to a count — the elementary half of Chen's decomposition -/
+
+/-- `P z = ∏_{p < z} p`, the product of all primes below `z`. -/
+def P (z : ℕ) : ℕ := ((Finset.range z).filter (·.Prime)).prod id
+
+/-- A prime below `z` divides `P z`. -/
+theorem prime_dvd_P {q z : ℕ} (hq : q.Prime) (hqz : q < z) : q ∣ P z := by
+  refine (Prime.dvd_finsetProd_iff (Nat.Prime.prime hq) id).2 ⟨q, ?_, dvd_rfl⟩
+  simp [Finset.mem_filter, hqz, hq]
+
+/-- The candidates: primes `p ≤ N` with `(p, h) = 1`. -/
+def candidates (N h : ℕ) : Finset ℕ :=
+  ((Finset.range (N + 1)).filter fun p => p.Prime ∧ Nat.Coprime p h)
+
+/-- The candidates whose partner `p + h` is `z`-rough: no prime below `z` divides it. -/
+def rough (N h z : ℕ) : Finset ℕ :=
+  (candidates N h).filter fun p => Nat.Coprime (p + h) (P z)
+
+/-- How many candidates land in `P₂` (prime or semiprime). -/
+noncomputable def p2Count (N h : ℕ) : ℕ :=
+  ((candidates N h).filter fun p => Nat.IsAtMostAlmostPrime 2 (p + h)).card
+
+/-- **The elementary half of Chen's decomposition: the weight bounds the count.**
+
+Summed over the candidates `p ≤ N` whose partner `p + h` is `z`-rough, Chen's weight never
+exceeds the number of those candidates whose partner is prime or semiprime.
+
+Together with `weight_pos_isAtMostAlmostPrime` this is the bridge from a pointwise statement
+about `w` to a lower bound on a count.  By linearity the sum on the right is exactly
+`S(L, P z) − ½·Σv − ½·Σt`, so bounding the three pieces is precisely the three sieve
+estimates tabulated in `Work/ChenPlan.md` §2. -/
+theorem p2Count_ge_sum_w (N h z y : ℕ) (hz : 2 ≤ z) (hzy : z < y)
+    (hy : N + h < y ^ 3) :
+    ((p2Count N h : ℕ) : ℚ) ≥ (rough N h z).sum fun p => w z y (p + h) := by
+  -- (a) each candidate's weight is at most the indicator of landing in `P₂`
+  have hpt : ∀ p ∈ rough N h z,
+      w z y (p + h) ≤ (if Nat.IsAtMostAlmostPrime 2 (p + h) then (1:ℚ) else 0) := by
+    intro p hpR
+    have hpR' := Finset.mem_filter.mp hpR
+    have hpC' := Finset.mem_filter.mp hpR'.1
+    have hpN : p ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hpC'.1)
+    have hp2 : 2 ≤ p := hpC'.2.1.two_le
+    have hpz : Nat.Coprime (p + h) (P z) := hpR'.2
+    have hn0 : 0 < p + h := by omega
+    have hlt : p + h < y ^ 3 := by linarith
+    -- roughness: every prime divisor of `p + h` is at least `z`
+    have hrough : ∀ q : ℕ, q.Prime → q ∣ (p + h) → z ≤ q := by
+      intro q hq hqd
+      by_contra hqle
+      have hqlt : q < z := Nat.not_le.mp hqle
+      have hqP : q ∣ P z := prime_dvd_P hq hqlt
+      have hg : q ∣ (p + h).gcd (P z) := Nat.dvd_gcd hqd hqP
+      have hg1 : (p + h).gcd (P z) = 1 := hpz
+      rw [hg1] at hg
+      have hqle1 : q ≤ 1 := Nat.le_of_dvd (by norm_num) hg
+      have hq2 : 2 ≤ q := hq.two_le
+      omega
+    by_cases hP2 : Nat.IsAtMostAlmostPrime 2 (p + h)
+    · simp only [hP2, if_true]
+      have hv : 0 ≤ (v z y (p + h) : ℚ) / 2 := by positivity
+      have ht : 0 ≤ (t z y (p + h) : ℚ) / 2 := by positivity
+      simp only [w]
+      linarith
+    · simp only [hP2, if_false]
+      rcases le_or_gt (w z y (p + h)) 0 with hle | hgt
+      · exact hle
+      · exact absurd (weight_pos_isAtMostAlmostPrime hz hzy hlt hn0 hrough hgt) hP2
+  -- the `P₂` partners among the rough candidates are among all candidates landing in `P₂`
+  have hsub : ((rough N h z).filter fun p => Nat.IsAtMostAlmostPrime 2 (p + h)).card
+      ≤ p2Count N h := by
+    show ((rough N h z).filter fun p => Nat.IsAtMostAlmostPrime 2 (p + h)).card
+        ≤ ((candidates N h).filter fun p => Nat.IsAtMostAlmostPrime 2 (p + h)).card
+    exact Finset.card_le_card fun p hp => Finset.mem_filter.mpr
+      ⟨(Finset.mem_filter.mp (Finset.mem_filter.mp hp).1).1,
+        (Finset.mem_filter.mp hp).2⟩
+  -- (b) summing the pointwise bound
+  refine le_trans (Finset.sum_le_sum hpt) ?_
+  rw [← Finset.sum_filter]
+  simp
+  exact_mod_cast hsub
+
 end ChenWeight
