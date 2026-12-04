@@ -12,13 +12,15 @@ already-published reduction `chen_theorem_two_of_lower_bound`.  It is the archit
 
 The chain is
 
-    [nodes 1–7: sieve inputs]  ──proved──►  quantitative_chen_bound
-                                          ──proved──►  chen_theorem_two_of_sieve
-                                          ──proved──►  chen_theorem_two   (Milestone 2)
+    [nodes 6–7: sieve inputs]  ──proved──►  quantitative_chen_bound
+                                           ──proved──►  chen_theorem_two_of_sieve
+                                           ──proved──►  chen_theorem_two   (Milestone 2)
 
 What is proved here:
 
 * the **singular series** `𝔖(h)` and its positivity;
+* `chen_params_ok` — Chen's parameter constraints of `Work/ChenPlan.md` §3, i.e. node 8's
+  remainder: `2 ≤ z`, `z < y`, `N + h < y³`.  Elementary, and *proved*;
 * `p2Count_ge_chen_bound` — the *numerical core*: Chen's margin
   `2.6408 − 3.9404/2 = 0.6706 > 0` applied to the exact decomposition of `Work/ChenWeight.lean`
   (`p2Count_ge_sifted_sub_penalties`);
@@ -26,17 +28,17 @@ What is proved here:
   bridge from the `z`-rough candidates to all primes `p ≤ N` with `p + h ∈ P₂`;
 * `chen_theorem_two_of_sieve` — applying the published reduction.
 
-What is assumed (exactly the plan's nodes 1–7, each tagged at its declaration):
+What is assumed — exactly two `sorry`s, both the deep sieve/analysis stack of
+`Work/ChenPlan.md`, each tagged at its declaration:
 
-* `chen_sifted_lower` — Fundamental Lemma (lower) + Siegel–Walfisz for the main term;
-* `chen_penalty_upper` — Selberg weights + Fundamental Lemma (upper) + Bombieri–Vinogradov;
-* `chen_params_ok` — Chen's parameter constraints of `Work/ChenPlan.md` §3 (elementary).
+* `chen_sifted_lower` — node 7 (Fundamental Lemma, lower) + node 3 (Siegel–Walfisz);
+* `chen_penalty_upper` — node 6 (Selberg weights) + node 7 (Fundamental Lemma, upper)
+  + node 5 (Bombieri–Vinogradov).
 
 Nothing here is copied from `lixiang90/chen_theorem` (no licence); see `Work/ChenPlan.md`.
 -/
 
 open Filter ChenWeight ChenTheoremII ChenTheoremIIReduction
-open scoped ArithmeticFunction.Omega
 open Classical
 
 namespace ChenStageA
@@ -84,7 +86,7 @@ noncomputable def yN (N h : ℕ) : ℕ :=
   max (zN N + 1)
     (Nat.ceil ((((N + h + 1 : ℕ) : ℝ) ^ (3⁻¹ : ℝ))) + 1)
 
-/-! ## The sieve inputs — plan nodes 1–7 -/
+/-! ## The sieve inputs — plan nodes 6–7 (the only two `sorry`s) -/
 
 /-- **[node 7 (Fundamental Lemma, lower) + node 3 (Siegel–Walfisz)]** The sifted lower bound:
 Chen's main term `2.6408 · 𝔖(N) · N / log²N`. -/
@@ -104,12 +106,41 @@ theorem chen_penalty_upper (h : ℕ) (_hh : Even h) (_h0 : 0 < h) :
         + ((rough N h (zN N)).sum fun p => ((t (zN N) (yN N h) (p + h) : ℕ) : ℝ)))
       ≤ (3.9404 : ℝ) * (singularSeries h * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by sorry
 
-/-- **[node 8 remainder — elementary, `Work/ChenPlan.md` §3]** Chen's parameter constraints:
-`2 ≤ z < y` and `N + h < y³`, the hypotheses of `p2Count_ge_sifted_sub_penalties`.
+/-! ## Chen's parameter constraints (node 8 remainder) — **proved** -/
 
-This is bookkeeping only, not sieve or analysis: it is the cheapest of the three inputs. -/
+/-- **[node 8 remainder — elementary, `Work/ChenPlan.md` §3] PROVED.**  Chen's parameter
+constraints `2 ≤ z < y` and `N + h < y³`, the hypotheses of `p2Count_ge_sifted_sub_penalties`.
+
+This is bookkeeping only, not sieve or analysis.  The cube comes from
+`y ≥ ⌈(N+h+1)^{1/3}⌉ + 1 > (N+h+1)^{1/3}`, cubed by `Real.rpow_lt_rpow`. -/
 theorem chen_params_ok (h : ℕ) :
-    ∀ᶠ N : ℕ in atTop, 2 ≤ zN N ∧ zN N < yN N h ∧ N + h < yN N h ^ 3 := by sorry
+    ∀ᶠ N : ℕ in atTop, 2 ≤ zN N ∧ zN N < yN N h ∧ N + h < yN N h ^ 3 := by
+  refine Filter.Eventually.of_forall fun N => ⟨?_, ?_, ?_⟩
+  · -- `z = max 2 ⌊…⌋` is at least 2
+    exact le_max_left _ _
+  · -- `y` is at least `z + 1`
+    unfold yN
+    exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_left _ _)
+  · -- the cube: `y ≥ ⌈(N+h+1)^{1/3}⌉ + 1 > (N+h+1)^{1/3}`, so `y³ > N+h+1`
+    have h1 : ((N + h + 1 : ℕ) : ℝ) ^ (3⁻¹ : ℝ) < (yN N h : ℝ) := by
+      set r := ((N + h + 1 : ℕ) : ℝ) ^ (3⁻¹ : ℝ) with hr
+      have hy : (Nat.ceil r : ℕ) + 1 ≤ yN N h := by
+        unfold yN
+        exact le_max_right _ _
+      have hyc : ((Nat.ceil r : ℕ) : ℝ) + 1 ≤ (yN N h : ℝ) := by exact_mod_cast hy
+      have hc : r ≤ ((Nat.ceil r : ℕ) : ℝ) := Nat.le_ceil _
+      linarith
+    have h0x : 0 ≤ ((N + h + 1 : ℕ) : ℝ) ^ (3⁻¹ : ℝ) :=
+      Real.rpow_nonneg (Nat.cast_nonneg _) _
+    have hp : (((N + h + 1 : ℕ) : ℝ) ^ (3⁻¹ : ℝ)) ^ ((3 : ℕ) : ℝ)
+        < (yN N h : ℝ) ^ ((3 : ℕ) : ℝ) :=
+      Real.rpow_lt_rpow h0x h1 (by norm_num : 0 < ((3 : ℕ) : ℝ))
+    rw [← Real.rpow_mul (Nat.cast_nonneg (N + h + 1))] at hp
+    have hm : ((3⁻¹ : ℝ) * ((3 : ℕ) : ℝ)) = 1 := by norm_num
+    rw [hm, Real.rpow_one] at hp
+    rw [Real.rpow_natCast, ← Nat.cast_pow] at hp
+    have hp' : N + h + 1 < yN N h ^ 3 := by exact_mod_cast hp
+    linarith
 
 /-! ## The numerical core (node 9) -/
 
@@ -192,8 +223,8 @@ theorem quantitative_chen_bound (h : ℕ)
 /-- **Chen's Theorem II, conditional on the sieve inputs of nodes 1–7.**
 
 This is the accepted reduction `chen_theorem_two_of_lower_bound` applied to
-`quantitative_chen_bound`; the remaining `sorry`s live only in `chen_sifted_lower`,
-`chen_penalty_upper` and `chen_params_ok`. -/
+`quantitative_chen_bound`; the remaining `sorry`s live only in `chen_sifted_lower` and
+`chen_penalty_upper` (nodes 6 and 7). -/
 theorem chen_theorem_two_of_sieve (h : ℕ) (hh : Even h) (h0 : 0 < h) :
     {p : ℕ | p.Prime ∧ ((p + h).Prime ∨ Nat.IsSemiprime (p + h))}.Infinite := by
   obtain ⟨c, hc, hbound⟩ := quantitative_chen_bound h (chen_params_ok h)
