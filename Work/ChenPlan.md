@@ -69,9 +69,31 @@ Two supporting lemmas are also proved:
 * `split_isAtMostAlmostPrime_or_eq_N` — the `w = 1/2` case with its single `a = N`
   exception (an `O_h(1)` term in the decomposition).
 
-**Decomposition (next to formalize).** Expanding `Σ_p w(p+h)` and dropping the `(p,h) = 1`
-restriction costs `O_h(1)`; removing squarefreeness costs `O(N^{9/10})` (each `p₁`
-contributes `N/p₁² + 1`, summed over `N^{1/10} ≤ p₁ < N^{1/3}`).
+**Bridge (formalized).** `p2Count_ge_sum_w` in `Work/ChenWeight.lean` (0 `sorry`, compiles
+clean) turns the pointwise lemma into a count:
+
+    ((p2Count N h : ℕ) : ℚ)  ≥  (rough N h z).sum fun p => w z y (p + h)
+
+Here `candidates N h = {p ≤ N : p prime, (p, h) = 1}`, `rough N h z` is those candidates
+whose partner is `z`-rough, `P z = ∏_{p < z} p`, and `p2Count N h` counts the candidates with
+`p + h ∈ P₂`.  Hypotheses: `2 ≤ z < y` and `N + h < y³`.
+
+*Proof.*  Pointwise `w ≤ 1` always, and `w ≤ 0` whenever `p + h ∉ P₂` — the latter by the
+contrapositive of `weight_pos_isAtMostAlmostPrime`, whose hypotheses (`z`-rough, `n < y³`,
+`2 ≤ z < y`, `n > 0`) all hold here.  Summing, the total is at most the number of rough
+candidates landing in `P₂`, and that set sits inside all candidates landing in `P₂`. ∎
+
+By linearity the right-hand side is exactly
+
+    S(L, P z)  −  ½·Σ_{p ∈ rough} v(p+h)  −  ½·Σ_{p ∈ rough} t(p+h)
+
+so the three quantities to bound are precisely the three sieve estimates of §2.  What
+remains of node 8 is (i) rewriting `Σv` and `Σt` as sieve sums, using
+`Σ_n ν_r(n) = Σ_{k ≥ 1} |{n : r^k ∣ n}|`, and (ii) the bookkeeping below.
+
+**Remaining (elementary).** Dropping the `(p, h) = 1` restriction costs `O_h(1)`; the `k ≥ 2`
+part of `Σv` costs `O(N^{9/10})` (each `p₁` contributes `N/p₁² + 1`, summed over
+`N^{1/10} ≤ p₁ < N^{1/3}`).
 
     #{p ≤ N : p + h ∈ P₂}  ≥  S(L, P_h, z)  −  ½ Σ_{N^{1/10} ≤ p₁ < N^{1/3}} S(L_{p₁}, P_h, y)
                                 −  ½·S₀  +  O_h(N^{9/10})
