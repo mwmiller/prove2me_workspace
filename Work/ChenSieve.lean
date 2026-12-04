@@ -232,4 +232,97 @@ theorem multCount_le_totalMass (N h d : ℕ) : multCount N h d ≤ totalMass N h
   simp only [multCount, totalMass]
   exact Finset.card_filter_le ..
 
+/-! ### The sifting product: which primes Chen actually sifts -/
+
+/-- **The primes Chen sifts**: the primes below `z` that do not divide `h`.
+
+A prime `q ∣ h` can never divide `p + h` for a candidate `p` (that would force `q ∣ p`, hence
+`q = p`, hence `p ∣ h`, contradicting `(p, h) = 1`), so sifting at `q` removes nothing. -/
+def siftingPrimes (z h : ℕ) : Finset ℕ :=
+  ((Finset.range z).filter fun q => q.Prime ∧ ¬ q ∣ h)
+
+/-- `Pₛ z h = ∏_{q < z, q prime, q ∤ h} q`, the product of the sifted primes.
+
+This is the `prodPrimes` of the `BoundingSieve` we will build: unlike `P z` it omits the
+primes dividing `h`, which is exactly what the sieve axioms `0 < ν p < 1` require. -/
+def Ps (z h : ℕ) : ℕ := (siftingPrimes z h).prod id
+
+/-- A prime divisor of `P z` lies below `z`. -/
+theorem prime_dvd_P_lt {q z : ℕ} (hq : q.Prime) (hd : q ∣ P z) : q < z := by
+  obtain ⟨x, hx, hxd⟩ := (Prime.dvd_finsetProd_iff (Nat.Prime.prime hq) id).mp hd
+  have hx' : x < z ∧ x.Prime := by simpa using hx
+  have hqx : q = x := (Nat.dvd_prime hx'.2).mp (by simpa using hxd) |>.resolve_left hq.ne_one
+  exact hqx ▸ hx'.1
+
+/-- Every sifted prime divides `Pₛ z h`. -/
+theorem prime_dvd_Ps {q z h : ℕ} (hq : q.Prime) (hqz : q < z) (hqh : ¬ q ∣ h) :
+    q ∣ Ps z h := by
+  refine (Prime.dvd_finsetProd_iff (Nat.Prime.prime hq) id).2 ⟨q, ?_, dvd_rfl⟩
+  exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hqz, hq, hqh⟩
+
+/-- The sifted product divides the full product: `Pₛ z h ∣ P z`. -/
+theorem Ps_dvd_P (z h : ℕ) : Ps z h ∣ P z := by
+  simp only [Ps, P, siftingPrimes]
+  refine Finset.prod_dvd_prod_of_subset _ _ id ?_
+  intro q hq
+  have h := Finset.mem_filter.mp hq
+  exact Finset.mem_filter.mpr ⟨h.1, h.2.1⟩
+
+/-- A product of *pairwise distinct* primes is squarefree. -/
+theorem squarefree_of_prod_distinct_primes (s : Finset ℕ) (hs : ∀ q ∈ s, Nat.Prime q) :
+    Squarefree (s.prod id) := by
+  rw [Nat.squarefree_iff_prime_squarefree]
+  intro x hx hxx
+  have hxp : x ∣ s.prod id := dvd_trans (dvd_mul_right x x) hxx
+  obtain ⟨q, hqs, hxq⟩ :=
+    (Prime.dvd_finsetProd_iff (Nat.Prime.prime hx) id).mp (by simpa using hxp)
+  have hqx : x = q :=
+    (Nat.prime_dvd_prime_iff_eq hx (hs q hqs)).mp (by simpa using hxq)
+  subst hqx
+  rw [← Finset.insert_erase hqs, Finset.prod_insert (by simp)] at hxx
+  have hrest : x ∣ (s.erase x).prod id :=
+    Nat.dvd_of_mul_dvd_mul_left (Nat.pos_of_ne_zero hx.ne_zero) (by simpa using hxx)
+  obtain ⟨i, his, hxi⟩ :=
+    (Prime.dvd_finsetProd_iff (Nat.Prime.prime hx) id).mp (by simpa using hrest)
+  have hix : x = i :=
+    (Nat.prime_dvd_prime_iff_eq hx (hs i (Finset.mem_erase.mp his).2)).mp
+      (by simpa using hxi)
+  exact (Finset.mem_erase.mp his).1 hix.symm
+
+/-- The sifted product is squarefree — the `prodPrimes_squarefree` field of the sieve. -/
+theorem Ps_squarefree (z h : ℕ) : Squarefree (Ps z h) :=
+  squarefree_of_prod_distinct_primes _ fun _q hq =>
+    (Finset.mem_filter.mp hq).2.1
+
+/-- **Sifting at the primes dividing `h` changes nothing.**
+
+For a candidate `p` (so `(p, h) = 1`), the partner `p + h` is coprime to `P z` exactly when it
+is coprime to `Pₛ z h`.  This is what lets the `BoundingSieve` use `Pₛ z h` as its
+`prodPrimes` while reproducing Chen's `sifted`/`rough` verbatim. -/
+theorem coprime_partner_iff (p h z : ℕ) (hp : p.Coprime h) :
+    Nat.Coprime (p + h) (Ps z h) ↔ Nat.Coprime (p + h) (P z) := by
+  constructor
+  · intro hc
+    refine Nat.coprime_of_dvd fun k hk hk1 hk2 => ?_
+    by_cases hkh : k ∣ h
+    · have hk3 : k ∣ p := by
+        have h' : k ∣ (p + h) - h := Nat.dvd_sub hk1 hkh
+        rwa [Nat.add_sub_cancel] at h'
+      have hg : k ∣ p.gcd h := Nat.dvd_gcd hk3 hkh
+      rw [Nat.coprime_iff_gcd_eq_one] at hp
+      rw [hp] at hg
+      exact hk.ne_one (Nat.dvd_one.mp hg)
+    · have hk3 : k ∣ Ps z h := prime_dvd_Ps hk (prime_dvd_P_lt hk hk2) hkh
+      have hg : k ∣ (p + h).gcd (Ps z h) := Nat.dvd_gcd hk1 hk3
+      rw [Nat.coprime_iff_gcd_eq_one] at hc
+      rw [hc] at hg
+      exact hk.ne_one (Nat.dvd_one.mp hg)
+  · intro hc
+    refine Nat.coprime_of_dvd fun k hk hk1 hk2 => ?_
+    have hk3 : k ∣ P z := hk2.trans (Ps_dvd_P z h)
+    have hg : k ∣ (p + h).gcd (P z) := Nat.dvd_gcd hk1 hk3
+    rw [Nat.coprime_iff_gcd_eq_one] at hc
+    rw [hc] at hg
+    exact hk.ne_one (Nat.dvd_one.mp hg)
+
 end ChenSieve
