@@ -405,4 +405,35 @@ theorem p2Count_ge_sum_w (N h z y : ℕ) (hz : 2 ≤ z) (hzy : z < y)
   simp
   exact_mod_cast hsub
 
+/-- The sieve sum `S(L, P z)`: how many candidates have a `z`-rough partner. -/
+def sifted (N h z : ℕ) : ℕ := (rough N h z).card
+
+/-- **Chen's decomposition, exact form.**
+
+By linearity the weight sum splits into the sifted set minus the two penalties, each halved —
+exactly the shape in which the three sieve estimates of `Work/ChenPlan.md` §2 apply. -/
+theorem sum_w_eq_sub (N h z y : ℕ) :
+    (rough N h z).sum (fun p => w z y (p + h))
+      = (sifted N h z : ℚ)
+        - (rough N h z).sum (fun p => (v z y (p + h) : ℚ)) / 2
+        - (rough N h z).sum (fun p => (t z y (p + h) : ℚ)) / 2 := by
+  delta sifted
+  delta w
+  simp only [Finset.sum_sub_distrib, ← Finset.sum_div, Finset.sum_const]
+  simp
+
+/-- **Chen's decomposition, as used.**
+
+Twice-reformulated: the count of candidates landing in `P₂` is at least the sifted set less
+half of each penalty.  The three quantities left to bound are precisely the three sieve
+estimates of `Work/ChenPlan.md` §2. -/
+theorem p2Count_ge_sifted_sub_penalties (N h z y : ℕ) (hz : 2 ≤ z) (hzy : z < y)
+    (hy : N + h < y ^ 3) :
+    ((p2Count N h : ℕ) : ℚ)
+      ≥ (sifted N h z : ℚ)
+        - (rough N h z).sum (fun p => (v z y (p + h) : ℚ)) / 2
+        - (rough N h z).sum (fun p => (t z y (p + h) : ℚ)) / 2 := by
+  rw [← sum_w_eq_sub]
+  exact p2Count_ge_sum_w N h z y hz hzy hy
+
 end ChenWeight
