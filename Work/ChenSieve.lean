@@ -325,4 +325,125 @@ theorem coprime_partner_iff (p h z : ℕ) (hp : p.Coprime h) :
     rw [hc] at hg
     exact hk.ne_one (Nat.dvd_one.mp hg)
 
+/-! ### The sieve problem behind Chen's sifted set -/
+
+/-- The **partners** `p + h` of the candidates: the set Chen's sieve actually operates on. -/
+def partners (N h : ℕ) : Finset ℕ := (candidates N h).image (· + h)
+
+/-- `p ↦ p + h` is injective — no partner is produced twice. -/
+theorem injective_partners (h : ℕ) : Function.Injective (· + h) := by
+  intro a b heq
+  exact Nat.add_right_cancel (show a + h = b + h from heq)
+
+/-- The same fact in `InjOn` form, for rewriting sums over images. -/
+theorem injOn_partners (h : ℕ) (s : Finset ℕ) : Set.InjOn (· + h) s :=
+  fun a _ b _ heq => Nat.add_right_cancel (show a + h = b + h from heq)
+
+/-- The partners are as numerous as the candidates. -/
+theorem card_partners (N h : ℕ) : (partners N h).card = (candidates N h).card :=
+  Finset.card_image_of_injective _ (injective_partners h)
+
+/-- For a prime `p`, its `primeFactors` is the singleton `{p}`. -/
+theorem pf_eq {p : ℕ} (hp : p.Prime) : p.primeFactors = {p} := by
+  ext q
+  simp only [Finset.mem_singleton, Nat.mem_primeFactors]
+  constructor
+  · rintro ⟨hq, hqp, _⟩
+    exact (Nat.prime_dvd_prime_iff_eq hq hp).mp hqp
+  · rintro rfl
+    exact ⟨hp, dvd_rfl, hp.ne_zero⟩
+
+/-- Chen's sieve density `ν`:
+
+* at a prime `q ∤ h`, `ν q = 1/(q−1)` — the density of candidates with `q ∣ p + h`
+  (the residue class `−h` occupies `1/(q−1)` of the `q − 1` nonzero classes mod `q`);
+* at a prime `q ∣ h`, `ν q = 0` — no candidate's partner is divisible by such a `q`.
+
+It is multiplicative by construction (`ArithmeticFunction.prodPrimeFactors`). -/
+noncomputable def chenNu (h : ℕ) : ArithmeticFunction ℝ :=
+  ArithmeticFunction.prodPrimeFactors fun q =>
+    if q.Prime ∧ ¬ q ∣ h then ((q - 1 : ℕ) : ℝ)⁻¹ else 0
+
+/-- Unfolding `chenNu` at a prime. -/
+theorem chenNu_prime (h p : ℕ) (hp : p.Prime) :
+    chenNu h p = if p.Prime ∧ ¬ p ∣ h then ((p - 1 : ℕ) : ℝ)⁻¹ else 0 := by
+  rw [chenNu, ArithmeticFunction.prodPrimeFactors_apply hp.ne_zero, pf_eq hp,
+    Finset.prod_singleton]
+
+/-- A prime dividing `Ps z h` is a sifted prime: it is prime and does not divide `h`. -/
+theorem siftingPrimes_of_dvd_Ps {p z h : ℕ} (hp : p.Prime) (hd : p ∣ Ps z h) :
+    p.Prime ∧ ¬ p ∣ h := by
+  have hd' : p ∣ (siftingPrimes z h).prod id := by rwa [Ps] at hd
+  obtain ⟨q, hq, hqd⟩ := (Prime.dvd_finsetProd_iff (Nat.Prime.prime hp) id).mp hd'
+  have hpq : p = q :=
+    (Nat.prime_dvd_prime_iff_eq hp (Finset.mem_filter.mp hq).2.1).mp (by simpa using hqd)
+  subst hpq
+  exact (Finset.mem_filter.mp hq).2
+
+/-- **The `BoundingSieve` underlying Chen's sifted set.**
+
+Its `support` is the set of partners `p + h`, its `prodPrimes` is the sifted product
+`Pₛ z h`, and every element of the support carries weight `1` (the map `p ↦ p + h` is
+injective, so no partner is counted twice).
+
+`chenSieve_siftedSum` and `chenSieve_multSum` below identify its `siftedSum` with Chen's
+`sifted N h z` and its `multSum d` with the sifting count `A_d`. -/
+noncomputable def chenSieve (N h z : ℕ) (hh : Even h) : BoundingSieve where
+  support := partners N h
+  prodPrimes := Ps z h
+  prodPrimes_squarefree := Ps_squarefree z h
+  weights := fun _ => 1
+  weights_nonneg := fun _ => by show 0 ≤ 1; norm_num
+  totalMass := ((candidates N h).card : ℝ)
+  nu := chenNu h
+  nu_mult := ArithmeticFunction.IsMultiplicative.prodPrimeFactors _
+  nu_pos_of_prime := fun p hp hdvd => by
+    have hmem : p.Prime ∧ ¬ p ∣ h := siftingPrimes_of_dvd_Ps hp hdvd
+    rw [chenNu_prime h p hp, if_pos hmem]
+    have hpos : (0 : ℝ) < ((p - 1 : ℕ) : ℝ) :=
+      by exact_mod_cast (Nat.sub_pos_of_lt (Nat.Prime.one_lt hp))
+    exact inv_pos.mpr hpos
+  nu_lt_one_of_prime := fun p hp hdvd => by
+    have hmem : p.Prime ∧ ¬ p ∣ h := siftingPrimes_of_dvd_Ps hp hdvd
+    rw [chenNu_prime h p hp, if_pos hmem]
+    have h3 : 3 ≤ p := by
+      by_cases hlt : p < 3
+      · have h2 : 2 ≤ p := hp.two_le
+        have hp2 : p = 2 := by omega
+        subst hp2
+        exact absurd (Even.two_dvd hh) hmem.2
+      · exact not_lt.mp hlt
+    have hle : 2 ≤ p - 1 := by omega
+    have hc : ((2 : ℕ) : ℝ) ≤ ((p - 1 : ℕ) : ℝ) := by exact_mod_cast hle
+    have hpos : (0 : ℝ) < ((p - 1 : ℕ) : ℝ) :=
+      by exact_mod_cast (Nat.sub_pos_of_lt (Nat.Prime.one_lt hp))
+    have htwo : (0 : ℝ) < 2 := by norm_num
+    have hle2 : ((p - 1 : ℕ) : ℝ)⁻¹ ≤ (2 : ℝ)⁻¹ :=
+      (inv_le_inv₀ hpos htwo).mpr hc
+    have h21 : (2 : ℝ)⁻¹ < 1 := by norm_num
+    exact lt_of_le_of_lt hle2 h21
+
+/-- **`multSum` of the Chen sieve is the sifting count `A_d`.** -/
+theorem chenSieve_multSum (N h z : ℕ) (hh : Even h) (d : ℕ) :
+    (chenSieve N h z hh).multSum d = (multCount N h d : ℝ) := by
+  simp only [chenSieve, BoundingSieve.multSum]
+  rw [partners, Finset.sum_image (injOn_partners h _)]
+  exact (multCount_eq_sum_indicator N h d).symm
+
+/-- **`siftedSum` of the Chen sieve is Chen's `sifted N h z`.** -/
+theorem chenSieve_siftedSum (N h z : ℕ) (hh : Even h) :
+    (chenSieve N h z hh).siftedSum = ((sifted N h z : ℕ) : ℝ) := by
+  simp only [chenSieve, BoundingSieve.siftedSum]
+  rw [partners, Finset.sum_image (injOn_partners h _)]
+  rw [sifted_eq_sum_indicator]
+  refine Finset.sum_congr rfl fun p hp => ?_
+  have hmem : p.Coprime h := (Finset.mem_filter.mp hp).2.2
+  have hiff : (Ps z h).Coprime (p + h) ↔ (p + h).Coprime (P z) :=
+    Nat.coprime_comm.trans (coprime_partner_iff p h z hmem)
+  exact if_congr hiff rfl rfl
+
+/-- **`totalMass` of the Chen sieve is the ground set `|A|`.** -/
+theorem chenSieve_totalMass (N h z : ℕ) (hh : Even h) :
+    (chenSieve N h z hh).totalMass = ((candidates N h).card : ℝ) := rfl
+
 end ChenSieve
