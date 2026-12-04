@@ -53,7 +53,7 @@ namespace RSInt
 
 
 -- Proof mirrored from accepted submission 76cb9a6b-e0d2-4d11-8e7c-97f67e8975ba (by Johan Mercedes).
-theorem pi_ne_zero' : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+private theorem pi_ne_zero' : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
 
 
 

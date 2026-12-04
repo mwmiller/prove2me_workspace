@@ -70,7 +70,7 @@ namespace RSInt
 
 
 -- Proof mirrored from accepted submission 41d3f7a4-a1d1-41f5-b813-13bdc37ada6e (by Johan Mercedes).
-theorem norm_one_add_I : ‖(1 + I : ℂ)‖ = Real.sqrt 2 := by
+private theorem norm_one_add_I : ‖(1 + I : ℂ)‖ = Real.sqrt 2 := by
   rw [Complex.norm_def, Complex.normSq_apply]; simp; norm_num
 
 

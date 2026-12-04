@@ -141,13 +141,13 @@ namespace RSInt
 /-! ## 5. Linearity and translation of line integrals -/
 
 -- Proof mirrored from accepted submission 1dc2982c-aadb-44f2-8a5f-9bd2270706f3 (by Johan Mercedes).
-theorem lineUp_congr {F G : ℂ → ℂ} {c : ℝ}
+private theorem lineUp_congr {F G : ℂ → ℂ} {c : ℝ}
     (h : ∀ v : ℝ, F (c + v * (1 + I)) = G (c + v * (1 + I))) : lineUp c F = lineUp c G := by
   unfold lineUp; congr 1; ext v; rw [h]
 
 
 
-theorem lineUp_const_mul (k : ℂ) (F : ℂ → ℂ) (c : ℝ) :
+private theorem lineUp_const_mul (k : ℂ) (F : ℂ → ℂ) (c : ℝ) :
     lineUp c (fun x => k * F x) = k * lineUp c F := by
   unfold lineUp; rw [← integral_const_mul]; congr 1; ext v; ring
 

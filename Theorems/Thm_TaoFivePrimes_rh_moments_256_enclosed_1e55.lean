@@ -255,7 +255,7 @@ private theorem integrated_convolution {R : Type*} [CommSemiring R]
     _ = _ := by simp_rw [mul_sum, mul_assoc]
 
 /-- The common base correlation is independent of the moment order. -/
-noncomputable def correlation {R : Type*} [Semiring R] (N : ℕ) (h w : ℕ → R) (m : ℕ) : R :=
+private noncomputable def correlation {R : Type*} [Semiring R] (N : ℕ) (h w : ℕ → R) (m : ℕ) : R :=
   ∑ l ∈ range (N-m), h l * w (m+l)
 
 end CertifiedMomentConvolution
@@ -275,11 +275,11 @@ private noncomputable def coefficient (f : ℂ → ℂ) (c : ℂ) (n : ℕ) : �
 private noncomputable def polynomial (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (x : ℝ) : ℂ :=
   ∑ n ∈ range N, coefficient f c n * (x:ℂ)^n
 
-noncomputable def panel (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) : ℂ :=
+private noncomputable def panel (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) : ℂ :=
   ∑ n ∈ range N, coefficient f c n *
     (((h:ℂ)^(n+1)-(-h:ℂ)^(n+1))/(n+1))
 
-lemma coefficient_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
+private lemma coefficient_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
     (R M : ℝ) (hR : 0< R) (hb : ∀ z ∈ sphere c R, ‖f z‖≤ M) (n : ℕ) :
     ‖coefficient f c n‖ ≤  M/R^n := by
   have hd := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hR
@@ -291,7 +291,7 @@ lemma coefficient_bound (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
     ‖iteratedDeriv n f c‖ ≤  n.factorial*M/R^n := hd
     _ = M/R^n*n.factorial := by ring
 
-lemma series_sum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ) (x : ℝ) :
+private lemma series_sum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ) (x : ℝ) :
     HasSum (fun n : ℕ => coefficient f c n*(x:ℂ)^n) (f (c+x)) := by
   have h := Complex.hasSum_taylorSeries_of_entire hf c (c+x)
   convert! h using 1
@@ -351,7 +351,7 @@ private lemma integral_polynomial (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ
 
 /-- A complex analytic function can be integrated by a finite Taylor polynomial with a
 geometric, arbitrarily high-order error bound. Every coefficient remains exact. -/
-theorem panel_error (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
+private theorem panel_error (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c : ℂ)
     (R M h : ℝ) (hR : 0< R) (hM : 0≤ M) (hh : 0≤ h) (hhR : h< R)
     (hb : ∀ z ∈ sphere c R, ‖f z‖≤ M) (N : ℕ) :
     ‖(∫ x in -h..h, f (c+x))-panel f c h N‖ ≤ 
@@ -419,10 +419,10 @@ private lemma power_moment_coefficient (a c : ℂ) (k m : ℕ) :
   · rw [if_neg hmk, Nat.descFactorial_eq_zero_iff_lt.mpr (by omega)]
     simp
 
-noncomputable def scaledCoefficient (f : ℂ → ℂ) (c h : ℂ) (n : ℕ) : ℂ :=
+private noncomputable def scaledCoefficient (f : ℂ → ℂ) (c h : ℂ) (n : ℕ) : ℂ :=
   coefficient f c n * h^n
 
-lemma scaled_power_moment_coefficient (a c h : ℂ) (k m : ℕ) :
+private lemma scaled_power_moment_coefficient (a c h : ℂ) (k m : ℕ) :
     scaledCoefficient (fun z => (a*z)^k / (k.factorial:ℂ)) c h m =
       if m≤ k then (a*c)^(k-m)*(a*h)^m/(((k-m).factorial:ℂ)*m.factorial) else 0 := by
   rw [scaledCoefficient, power_moment_coefficient]
@@ -434,7 +434,7 @@ lemma scaled_power_moment_coefficient (a c h : ℂ) (k m : ℕ) :
     ring
   · simp [hmk]
 
-lemma scaled_coefficient_mul (f g : ℂ → ℂ) (hf : Differentiable ℂ f)
+private lemma scaled_coefficient_mul (f g : ℂ → ℂ) (hf : Differentiable ℂ f)
     (hg : Differentiable ℂ g) (c h : ℂ) (n : ℕ) :
     scaledCoefficient (fun z => f z * g z) c h n =
       ∑ m ∈ range (n+1), scaledCoefficient f c h m * scaledCoefficient g c h (n-m) := by
@@ -448,10 +448,10 @@ lemma scaled_coefficient_mul (f g : ℂ → ℂ) (hf : Differentiable ℂ f)
   simp only [Nat.add_sub_cancel_left, pow_add]
   ring
 
-noncomputable def integrationWeight (j : ℕ) : ℂ :=
+private noncomputable def integrationWeight (j : ℕ) : ℂ :=
   (1 - (-1:ℂ)^(j+1)) / (j+1)
 
-lemma panel_eq_scaled (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) :
+private lemma panel_eq_scaled (f : ℂ → ℂ) (c : ℂ) (h : ℝ) (N : ℕ) :
     panel f c h N = (h:ℂ) *
       ∑ j ∈ range N, scaledCoefficient f c h j * integrationWeight j := by
   unfold panel
@@ -946,7 +946,7 @@ private lemma abs_evenKernel_sub_one_le_of_one_le {t : ℝ} (ht : 1 ≤  t) :
   rw [div_le_iff₀ hd]
   nlinarith
 
-lemma integrableOn_pow_mul_exp (k : ℕ) :
+private lemma integrableOn_pow_mul_exp (k : ℕ) :
     IntegrableOn (fun x : ℝ => x ^ k * rexp (-π * x)) (Ioi 0) := by
   have hg : IntegrableOn (fun y : ℝ => rexp (-y) * y ^ ((k : ℝ) + 1 - 1)) (Ioi 0) :=
     Real.GammaIntegral_convergent (by positivity)
@@ -1313,7 +1313,7 @@ open Complex MeasureTheory Metric Set Finset
 namespace CertifiedZetaQuadrature
 open _root_.CertifiedZetaQuadrature
 
-noncomputable def globalKernelMoment (k : ℕ) (z : ℂ) : ℂ :=
+private noncomputable def globalKernelMoment (k : ℕ) (z : ℂ) : ℂ :=
   2*Complex.exp (z/4) * ((64*z)^k/(k.factorial:ℂ)) * thetaTruncation z
 
 private lemma globalKernelMoment_entire (k : ℕ) : Differentiable ℂ (globalKernelMoment k) := by
@@ -1330,7 +1330,7 @@ open Real MeasureTheory Set Filter Finset
 namespace CertifiedZetaQuadrature
 open _root_.CertifiedZetaQuadrature
 
-noncomputable def transformedMoment (a : ℕ) (τ : ℝ) (k : ℕ) (z : ℂ) : ℂ :=
+private noncomputable def transformedMoment (a : ℕ) (τ : ℝ) (k : ℕ) (z : ℂ) : ℂ :=
   2*Complex.exp (z/4) * (((a:ℂ)*z)^k/(k.factorial:ℂ)) *
     Complex.exp (Complex.I*(τ:ℂ)*z) * thetaTruncation z
 
@@ -1384,13 +1384,13 @@ private lemma transformedMoment_integral (a : ℕ) (τ : ℝ) (k : ℕ) :
   intro u _
   exact (transformedMoment_point a τ k u).symm
 
-lemma twisted_cutoff_transformed (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) :
+private lemma twisted_cutoff_transformed (a : ℕ) (τ : ℝ) (k : ℕ) (ha : a≤ 64) :
     ‖(∫ t in Ioi (1:ℝ), twistedRaw a τ k t) -
       ∫ u in (0:ℝ)..6, transformedMoment a τ k (u:ℂ)‖ ≤  2/10^100 := by
   rw [transformedMoment_integral]
   exact twisted_cutoff a τ k ha (exp 6) exp_six_ge_four_hundred
 
-lemma transformedMoment_sixtyfour (k : ℕ) (z : ℂ) :
+private lemma transformedMoment_sixtyfour (k : ℕ) (z : ℂ) :
     transformedMoment 64 0 k z=globalKernelMoment k z := by
   simp [transformedMoment,globalKernelMoment]
 
@@ -1520,7 +1520,7 @@ open _root_.CertifiedGlobalMoments
 open CertifiedZetaQuadrature TaoZetaCertificate
 open _root_.CertifiedZetaQuadrature _root_.TaoZetaCertificate
 
-lemma moment_complex (j : ℕ) :
+private lemma moment_complex (j : ℕ) :
     (moment j:ℂ)=∫ t in Ioi (1:ℝ), twistedRaw 64 0 (2*j) t := by
   unfold moment twistedRaw
   simp only [phase,ofReal_zero,mul_zero,zero_mul,Complex.exp_zero,mul_one]
@@ -1827,7 +1827,7 @@ private noncomputable def pointInput (i : Fin 16) : Box := rationalBox scale310 
 private noncomputable def pointExp (i : Fin 16) : Box := expUnit310 (pointInput i)
 private noncomputable def pointExpValues : List Box := List.ofFn pointExp
 
-theorem _root_.RH14MomentEnclosureProof.CertifiedThetaPoints.pointExpCache_correct : CertifiedThetaPoints.pointExpValues = CertifiedThetaPoints.pointExpCache :=
+private theorem _root_.RH14MomentEnclosureProof.CertifiedThetaPoints.pointExpCache_correct : CertifiedThetaPoints.pointExpValues = CertifiedThetaPoints.pointExpCache :=
   Eq.refl CertifiedThetaPoints.pointExpCache
 
 private lemma cachedPointExp_eq (i : Fin 16) : cachedPointExp i = pointExp i := by
@@ -2142,7 +2142,7 @@ open _root_.CertifiedFixedPoint
 
 private noncomputable def initialValues : List (List Box) := List.ofFn (fun i : Fin 16 => List.ofFn (fullInitialBox i))
 
-theorem _root_.RH14MomentEnclosureProof.CertifiedThetaPoints.initialCache_correct : CertifiedThetaPoints.initialValues = CertifiedThetaPoints.initialCache :=
+private theorem _root_.RH14MomentEnclosureProof.CertifiedThetaPoints.initialCache_correct : CertifiedThetaPoints.initialValues = CertifiedThetaPoints.initialCache :=
   Eq.refl CertifiedThetaPoints.initialCache
 
 private lemma cachedInitial_eq (i : Fin 16) (n : Fin 8) : cachedInitial i n=fullInitialBox i n := by
@@ -2464,7 +2464,7 @@ private lemma fullThetaTerm_entire (n : ℕ) : Differentiable ℂ (fullThetaTerm
   unfold fullThetaTerm
   fun_prop
 
-noncomputable def baseKernel (z : ℂ) : ℂ := ∑ n ∈ range 8, fullThetaTerm n z
+private noncomputable def baseKernel (z : ℂ) : ℂ := ∑ n ∈ range 8, fullThetaTerm n z
 
 private lemma baseKernel_entire : Differentiable ℂ baseKernel := by
   unfold baseKernel fullThetaTerm
@@ -2574,13 +2574,13 @@ open _root_.CertifiedZetaQuadrature _root_.CertifiedMomentConvolution _root_.Cer
 private noncomputable def Record.E (d : Record) (j : ℕ) : Entry := d.entries.getD j zeroEntry
 private noncomputable def Record.lambdaJet (d : Record) (j : ℕ) : Box := ⟨((_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.E d) j).lo,((_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.E d) j).hi⟩
 
-lemma Record.E_g (d : Record) (j : ℕ) : ((_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.E d) j).g=(_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.G d) j :=
+private lemma Record.E_g (d : Record) (j : ℕ) : ((_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.E d) j).g=(_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.G d) j :=
   (List.getD_map d.entries zeroEntry Entry.g).symm
-lemma Record.E_r (d : Record) (j : ℕ) : ((_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.E d) j).r=(_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.R d) j :=
+private lemma Record.E_r (d : Record) (j : ℕ) : ((_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.E d) j).r=(_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.R d) j :=
   (List.getD_map d.entries zeroEntry Entry.r).symm
-lemma Record.E_f (d : Record) (j : ℕ) : ((_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.E d) j).f=(_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.F d) j :=
+private lemma Record.E_f (d : Record) (j : ℕ) : ((_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.E d) j).f=(_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.F d) j :=
   (List.getD_map d.entries zeroEntry Entry.f).symm
-lemma Record.E_s (d : Record) (j : ℕ) : ((_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.E d) j).s=(_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.S d) j :=
+private lemma Record.E_s (d : Record) (j : ℕ) : ((_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.E d) j).s=(_root_.RH14MomentEnclosureProof.CertifiedJetRecords.Record.S d) j :=
   (List.getD_map d.entries zeroEntry Entry.s).symm
 
 private lemma checked_record_entry (i : Fin 16) (n : Fin 8) (d : Record)
@@ -2798,7 +2798,7 @@ open _root_.CertifiedMomentConvolution
 open CertifiedTaylorQuadrature
 open _root_.CertifiedTaylorQuadrature
 
-noncomputable def scalarPanel (q : ℕ → ℂ) (a c : ℂ) (h : ℝ) (N k : ℕ) : ℂ :=
+private noncomputable def scalarPanel (q : ℕ → ℂ) (a c : ℂ) (h : ℝ) (N k : ℕ) : ℂ :=
   (h:ℂ) * ∑ m ∈ range (k+1),
     (if m< N then (a*(h:ℂ))^m/(m.factorial:ℂ) *
       correlation N q integrationWeight m else 0) *
@@ -2863,7 +2863,7 @@ private lemma exp396_bound : Real.exp 396≤ 10^172 := by
     simpa only [Nat.cast_ofNat,mul_one] using Real.exp_nat_mul (1:ℝ) 396]
   exact (pow_le_pow_left₀ (Real.exp_nonneg _) he 396).trans (by norm_num)
 
-lemma scalarPanel_error_sharp (p q : ℕ → ℂ) (c : ℝ) (hc0 : 0≤ c) (hc1 : c≤ 6)
+private lemma scalarPanel_error_sharp (p q : ℕ → ℂ) (c : ℝ) (hc0 : 0≤ c) (hc1 : c≤ 6)
     (k : ℕ) (ε : ℝ) (hε : 0≤ ε) (hpq : ∀ j<184, ‖p j-q j‖≤ ε) :
     ‖scalarPanel p 64 c (3/16) 184 k-scalarPanel q 64 c (3/16) 184 k‖≤ 10^174*ε := by
   have ha (m : ℕ) : ‖((64:ℂ)*((3/16:ℝ):ℂ))^m/(m.factorial:ℂ)‖=
@@ -3073,7 +3073,7 @@ section Height100Module58
 open Complex Metric MeasureTheory
 namespace CertifiedZetaQuadrature
 open _root_.CertifiedZetaQuadrature
-lemma global_moment_panel_error_184 (k : ℕ) (c : ℝ) (hc : 0≤ c) :
+private lemma global_moment_panel_error_184 (k : ℕ) (c : ℝ) (hc : 0≤ c) :
     ‖(∫ x in -(3/16:ℝ)..(3/16:ℝ), globalKernelMoment k ((c:ℂ)+x)) -
       CertifiedTaylorQuadrature.panel (globalKernelMoment k) c (3/16) 184‖≤ 1/10^56 := by
   have hb : ∀ z ∈ sphere (c:ℂ) (11/10:ℝ), ‖globalKernelMoment k z‖≤ 11*10^84 := by
@@ -3097,12 +3097,12 @@ open _root_.CertifiedGlobalQuadrature
 open CertifiedZetaQuadrature CertifiedTaylorQuadrature
 open _root_.CertifiedZetaQuadrature _root_.CertifiedTaylorQuadrature
 
-noncomputable def grid (i : ℕ) : ℝ := 3*(i:ℝ)/8
-noncomputable def panelCenter (i : ℕ) : ℝ := 3*(2*(i:ℝ)+1)/16
-noncomputable def rule (k : ℕ) : ℂ :=
+private noncomputable def grid (i : ℕ) : ℝ := 3*(i:ℝ)/8
+private noncomputable def panelCenter (i : ℕ) : ℝ := 3*(2*(i:ℝ)+1)/16
+private noncomputable def rule (k : ℕ) : ℂ :=
   ∑ i ∈ range 16, panel (globalKernelMoment k) (panelCenter i) (3/16) 184
 
-lemma shifted_integral (k i : ℕ) :
+private lemma shifted_integral (k i : ℕ) :
     (∫ u in -(3/16:ℝ)..(3/16:ℝ), globalKernelMoment k ((panelCenter i:ℂ)+u)) =
       ∫ t in grid i..grid (i+1), globalKernelMoment k (t:ℂ) := by
   have h := intervalIntegral.integral_comp_add_left
@@ -3111,7 +3111,7 @@ lemma shifted_integral (k i : ℕ) :
   have hR : panelCenter i+(3/16:ℝ)=grid (i+1) := by unfold panelCenter grid; push_cast; ring
   simpa only [Complex.ofReal_add,hL,hR] using h
 
-lemma integral_sum (k : ℕ) :
+private lemma integral_sum (k : ℕ) :
     (∑ i ∈ range 16, ∫ t in grid i..grid (i+1), globalKernelMoment k (t:ℂ)) =
       ∫ u in (0:ℝ)..6, globalKernelMoment k (u:ℂ) := by
   have hc : Continuous (fun t : ℝ => globalKernelMoment k (t:ℂ)) :=
@@ -3136,7 +3136,7 @@ private lemma integral_error (k : ℕ) :
     _ = _ := by simp; ring
 
 /-- The complete analytic reduction of each true even moment to the16-panel packed rule. -/
-lemma moment_rule_error (j : ℕ) :
+private lemma moment_rule_error (j : ℕ) :
     ‖(CertifiedGlobalMoments.moment j:ℂ)-rule (2*j)‖≤ 4/10^47 := by
   have hc := twisted_cutoff_transformed 64 0 (2*j) (by norm_num)
   rw [← CertifiedGlobalMoments.moment_complex] at hc
@@ -3184,7 +3184,7 @@ private lemma baseKernel_scaled_coefficient (c h : ℂ) (j : ℕ) :
   rw [iteratedDeriv_fun_sum (fun n _ => (fullThetaTerm_entire n).contDiff.contDiffAt)]
   rw [sum_div,sum_mul]
 
-lemma global_moment_panel_eq (c : ℝ) (k : ℕ) :
+private lemma global_moment_panel_eq (c : ℝ) (k : ℕ) :
     panel (globalKernelMoment k) c (3/16) 184=
       scalarPanel (scaledCoefficient baseKernel c (3/16)) 64 c (3/16) 184 k := by
   have he : globalKernelMoment k=(fun z => ((64*z)^k/(k.factorial:ℂ))*baseKernel z) := by
@@ -3201,7 +3201,7 @@ private lemma global_moment_panel_jet_error (c : ℝ) (hc0 : 0≤ c) (hc1 : c≤
   rw [global_moment_panel_eq]
   exact (scalarPanel_error_sharp _ _ c hc0 hc1 k (1/10^234) (by positivity) hq).trans_eq (by norm_num)
 
-noncomputable def approximateRule (q : ℕ → ℕ → ℂ) (k : ℕ) : ℂ :=
+private noncomputable def approximateRule (q : ℕ → ℕ → ℂ) (k : ℕ) : ℂ :=
   ∑ i ∈ range 16, scalarPanel (q i) 64 (CertifiedGlobalQuadrature.panelCenter i) (3/16) 184 k
 
 private lemma global_rule_jet_error (q : ℕ → ℕ → ℂ)
@@ -3429,14 +3429,14 @@ private lemma base_error (i : Fin 16) (j : ℕ) (hj : j<184) :
     _ ≤  ∑ _n : Fin 8, (1/10^235:ℝ) := sum_le_sum (fun n _ => term_error i n j hj)
     _ ≤  _ := by norm_num
 
-noncomputable def centers (i : ℕ) : List ℤ := if hi : i<16 then centerNumerators ⟨i,hi⟩ else []
-noncomputable def jet (i j : ℕ) : ℂ := (centers i |>.getD j 0 : ℂ)/scale310
+private noncomputable def centers (i : ℕ) : List ℤ := if hi : i<16 then centerNumerators ⟨i,hi⟩ else []
+private noncomputable def jet (i j : ℕ) : ℂ := (centers i |>.getD j 0 : ℂ)/scale310
 
 private lemma center_eq_panelCenter (i : Fin 16) : center i=CertifiedGlobalQuadrature.panelCenter i.val := by
   unfold center CertifiedGlobalQuadrature.panelCenter
   ring
 
-lemma jet_error (i : ℕ) (hi : i<16) (j : ℕ) (hj : j<184) :
+private lemma jet_error (i : ℕ) (hi : i<16) (j : ℕ) (hj : j<184) :
     ‖scaledCoefficient baseKernel (CertifiedGlobalQuadrature.panelCenter i) (3/16) j-jet i j‖≤ 1/10^234 := by
   have h := base_error ⟨i,hi⟩ j hj
   simpa only [center_eq_panelCenter,jet,centers,dif_pos hi,baseCenter] using h

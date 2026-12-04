@@ -57,7 +57,7 @@ open Complex MeromorphicOn
 namespace ZeroFreeBridge
 
 /-- **Divisor under a constant shift.**  `divisor (fun w => f (c₀+w)) U' u = divisor f U (c₀+u)`. -/
-theorem divisor_comp_const_add_apply {f : ℂ → ℂ} {U U' : Set ℂ} (c₀ : ℂ)
+private theorem divisor_comp_const_add_apply {f : ℂ → ℂ} {U U' : Set ℂ} (c₀ : ℂ)
     (hf : MeromorphicOn f U) (hf' : MeromorphicOn (fun w => f (c₀ + w)) U')
     {u : ℂ} (hu' : u ∈ U') (hu : c₀ + u ∈ U) :
     divisor (fun w => f (c₀ + w)) U' u = divisor f U (c₀ + u) := by
@@ -145,7 +145,7 @@ namespace ZeroFreeBridge
 
 /-- **LHS recentring.**  The recentred log-derivative real part equals the skeleton's `-Re(ζ'/ζ)` at the
     shifted point: `(-(logDeriv (fun w => ζ(c₀+w)) z)).re = (-deriv ζ (c₀+z) / ζ (c₀+z)).re`. -/
-theorem neg_logDeriv_zeta_recenter_re (c₀ z : ℂ)
+private theorem neg_logDeriv_zeta_recenter_re (c₀ z : ℂ)
     (hf : DifferentiableAt ℂ riemannZeta (c₀ + z)) :
     (-(logDeriv (fun w => riemannZeta (c₀ + w)) z)).re
       = (-deriv riemannZeta (c₀ + z) / riemannZeta (c₀ + z)).re := by

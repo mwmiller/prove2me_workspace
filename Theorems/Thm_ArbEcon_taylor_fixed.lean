@@ -51,15 +51,15 @@ theorem two_pow_pos' (P : ℕ) : (0 : ℝ) < (2 : ℝ) ^ P := by positivity
 /-! The evaluator calls the kernel primitives directly; these `rfl` lemmas translate them back to
     notation for the proofs. -/
 
-@[simp] theorem p_mul (a b : ℕ) : Nat.mul a b = a * b := rfl
+@[simp] private theorem p_mul (a b : ℕ) : Nat.mul a b = a * b := rfl
 
 
 
-@[simp] theorem p_shr (a b : ℕ) : Nat.shiftRight a b = a >>> b := rfl
+@[simp] private theorem p_shr (a b : ℕ) : Nat.shiftRight a b = a >>> b := rfl
 
 
 /-- `⌊a / 2^d⌋ ≤ a / 2^d < ⌊a / 2^d⌋ + 1` over ℝ. -/
-theorem shr_bounds (a d : ℕ) :
+private theorem shr_bounds (a d : ℕ) :
     ((Nat.shiftRight a d : ℕ) : ℝ) ≤ (a : ℝ) / 2 ^ d ∧ (a : ℝ) / 2 ^ d < (Nat.shiftRight a d : ℝ) + 1 := by
   rw [shr_eq]
   have hpos : 0 < 2 ^ d := Nat.two_pow_pos d

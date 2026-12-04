@@ -1,6 +1,7 @@
 import Definitions.Def_ArdaRH65K_RS_Kernel
 import Definitions.Def_ArdaRH65K_RS_Strip
 import Mathlib
+import Theorems.Thm_RSInt_continuousAt_rsH_cpow_zero
 import Theorems.Thm_RSInt_deriv_rsD_int_ne_zero
 import Theorems.Thm_RSInt_integrable_lineUp_rsG_mul
 import Theorems.Thm_RSInt_integrable_of_continuous_of_tail

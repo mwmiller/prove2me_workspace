@@ -140,9 +140,9 @@ namespace Q
 /-! ## The value homomorphism -/
 
 -- Proof mirrored from accepted submission 536eb790-3d8e-4728-8a3e-1d066e83a928 (by Johan Mercedes).
-theorem den_pos (a : Q) : (0 : ℝ) < (a.dm : ℝ) + 1 := by positivity
+private theorem den_pos (a : Q) : (0 : ℝ) < (a.dm : ℝ) + 1 := by positivity
 
-theorem den_ne (a : Q) : (a.dm : ℝ) + 1 ≠ 0 := ne_of_gt (den_pos a)
+private theorem den_ne (a : Q) : (a.dm : ℝ) + 1 ≠ 0 := ne_of_gt (den_pos a)
 
 private theorem val_frac (n : ℤ) {d : ℕ} (hd : 1 ≤ d) : (frac n d).val = (n : ℝ) / (d : ℝ) := by
   simp only [val, frac]
@@ -155,7 +155,7 @@ private theorem val_frac (n : ℤ) {d : ℕ} (hd : 1 ≤ d) : (frac n d).val = (
 
 
 
-theorem cast_den_mul (a b : Q) :
+private theorem cast_den_mul (a b : Q) :
     (((a.dm * b.dm + a.dm + b.dm : ℕ) : ℝ) + 1) = ((a.dm : ℝ) + 1) * ((b.dm : ℝ) + 1) := by
   push_cast; ring
 
@@ -175,7 +175,7 @@ private theorem val_sub (a b : Q) : (sub a b).val = a.val - b.val := by
   push_cast
   field_simp
 
-theorem val_mul (a b : Q) : (mul a b).val = a.val * b.val := by
+private theorem val_mul (a b : Q) : (mul a b).val = a.val * b.val := by
   simp only [val, mul]
   rw [cast_den_mul]
   push_cast

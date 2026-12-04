@@ -160,7 +160,7 @@ namespace ArbEcon
 
 
 -- Proof mirrored from accepted submission 39bd9521-826b-4227-b352-be16343653fa (by Johan Mercedes).
-theorem abs_sgn (b : Bool) : |sgn b| = 1 := by cases b <;> simp [sgn]
+private theorem abs_sgn (b : Bool) : |sgn b| = 1 := by cases b <;> simp [sgn]
 
 
 

@@ -95,7 +95,7 @@ namespace RSInt
 
 
 
-theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
+private theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
   unfold rsD
   rw [sub_eq_zero, Complex.exp_eq_exp_iff_exists_int]
   constructor
@@ -108,7 +108,7 @@ theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
 
 
 
-theorem differentiable_rsD : Differentiable ℂ rsD := by
+private theorem differentiable_rsD : Differentiable ℂ rsD := by
   unfold rsD; fun_prop
 
 
@@ -192,7 +192,7 @@ private theorem lineUp_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 + I)).im = v := b
 
 
 
-theorem integrable_lineUp {F : ℂ → ℂ} {c₁ c₂ c : ℝ} (hc : c ∈ Icc c₁ c₂)
+private theorem integrable_lineUp {F : ℂ → ℂ} {c₁ c₂ c : ℝ} (hc : c ∈ Icc c₁ c₂)
     (hcont : ContinuousOn F {x : ℂ | x.re - x.im ∈ Icc c₁ c₂})
     {C a b : ℝ} (ha : 0 < a)
     (hbound : ∀ x : ℂ, x.re - x.im ∈ Icc c₁ c₂ → 1 ≤ |x.im| →
@@ -212,7 +212,7 @@ theorem integrable_lineUp {F : ℂ → ℂ} {c₁ c₂ c : ℝ} (hc : c ∈ Icc 
 
 /-- `lineUp_eq_of_strip` with the integrability and decay hypotheses replaced by one Gaussian
     bound in `Im x` (valid for `|Im x| >= 1`). -/
-theorem lineUp_eq_of_strip' {F : ℂ → ℂ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c₂)
+private theorem lineUp_eq_of_strip' {F : ℂ → ℂ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c₂)
     (hcont : ContinuousOn F {x : ℂ | x.re - x.im ∈ Icc c₁ c₂})
     (hdiff : DifferentiableOn ℂ F {x : ℂ | x.re - x.im ∈ Ioo c₁ c₂})
     {C a b : ℝ} (ha : 0 < a)
@@ -250,10 +250,10 @@ theorem lineUp_eq_of_strip' {F : ℂ → ℂ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c
 
 /-! ## 6. Holomorphy of the kernels off the integers -/
 
-theorem rsD_ne_zero_of_ne {x : ℂ} (h : ∀ n : ℤ, x ≠ n) : rsD x ≠ 0 := by
+private theorem rsD_ne_zero_of_ne {x : ℂ} (h : ∀ n : ℤ, x ≠ n) : rsD x ≠ 0 := by
   intro h0; obtain ⟨n, hn⟩ := (rsD_eq_zero_iff x).mp h0; exact h n hn
 
-theorem differentiableAt_rsG {x : ℂ} (h : rsD x ≠ 0) : DifferentiableAt ℂ rsG x := by
+private theorem differentiableAt_rsG {x : ℂ} (h : rsD x ≠ 0) : DifferentiableAt ℂ rsG x := by
   unfold rsG
   exact ((by fun_prop : Differentiable ℂ (fun x : ℂ => cexp (↑π * I * x ^ 2))) x).div
     (differentiable_rsD x) h
@@ -280,7 +280,7 @@ theorem differentiableAt_rsG {x : ℂ} (h : rsD x ≠ 0) : DifferentiableAt ℂ 
 
 /-- **Same gap.**  If the closed crossing interval `[c1, c2]` contains no integer, the slope-(+1)
     integral of `rsG * phi` does not depend on the crossing point. -/
-theorem lineUp_same_gap {φ : ℂ → ℂ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c₂)
+private theorem lineUp_same_gap {φ : ℂ → ℂ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c₂)
     (hno : ∀ m : ℤ, (m : ℝ) ∉ Icc c₁ c₂)
     (hφ : ∀ x : ℂ, x.re - x.im ∈ Icc c₁ c₂ → DifferentiableAt ℂ φ x)
     {A B : ℝ} (hgrow : ∀ x : ℂ, x.re - x.im ∈ Icc c₁ c₂ → ‖φ x‖ ≤ A * Real.exp (B * ‖x‖)) :

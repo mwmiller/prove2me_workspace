@@ -234,7 +234,7 @@ private noncomputable def polynomial (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (z : 
 private noncomputable def remainder (f : ℂ → ℂ) (c : ℂ) (N : ℕ) (z : ℂ) : ℂ :=
   f z-polynomial f c N z
 
-lemma series_sum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c z : ℂ) :
+private lemma series_sum (f : ℂ → ℂ) (hf : Differentiable ℂ f) (c z : ℂ) :
     HasSum (fun n : ℕ => coefficient f c n*(z-c)^n) (f z) := by
   have h := Complex.hasSum_taylorSeries_of_entire hf c z
   convert! h using 1

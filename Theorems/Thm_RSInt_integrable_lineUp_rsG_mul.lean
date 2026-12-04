@@ -57,7 +57,7 @@ namespace RSInt
 
 
 -- Proof mirrored from accepted submission 787a71b6-9b55-40ab-ab3a-eb784ef09c21 (by Johan Mercedes).
-theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
+private theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
   unfold rsD
   rw [sub_eq_zero, Complex.exp_eq_exp_iff_exists_int]
   constructor
@@ -70,7 +70,7 @@ theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
 
 
 
-theorem differentiable_rsD : Differentiable ℂ rsD := by
+private theorem differentiable_rsD : Differentiable ℂ rsD := by
   unfold rsD; fun_prop
 
 

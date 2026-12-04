@@ -32,7 +32,7 @@ namespace ZeroFreeBridge
 /-- ζ is analytic on any closed disk that avoids the pole `s = 1` — the `AnalyticOnNhd`
     hypothesis of Jensen's `sum_divisor_le` / `circleAverage_log_norm`. -/
 -- Proof mirrored from accepted submission 49ea18ef-20ba-42f0-be6e-c4f76cb526ad (by Johan Mercedes).
-theorem zeta_analyticOnNhd_disk (c : ℂ) (r : ℝ) (h1 : (1 : ℂ) ∉ Metric.closedBall c r) :
+private theorem zeta_analyticOnNhd_disk (c : ℂ) (r : ℝ) (h1 : (1 : ℂ) ∉ Metric.closedBall c r) :
     AnalyticOnNhd ℂ riemannZeta (Metric.closedBall c r) := by
   have hsub : Metric.closedBall c r ⊆ {(1 : ℂ)}ᶜ := by
     intro s hs

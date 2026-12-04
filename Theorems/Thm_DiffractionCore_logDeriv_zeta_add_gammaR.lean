@@ -68,7 +68,7 @@ branch-cut-free `θ` into the counting formula's Archimedean term. -/
 
 
 -- Proof mirrored from accepted submission 88bba9ee-8276-42fc-8024-ac3d26e6e921 (by Johan Mercedes).
-theorem gammaRArch_exp :
+private theorem gammaRArch_exp :
     gammaRArch = fun z => Complex.exp (Complex.log (Real.pi : ℂ) * (-z / 2)) :=
   funext fun z => Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero) _
 

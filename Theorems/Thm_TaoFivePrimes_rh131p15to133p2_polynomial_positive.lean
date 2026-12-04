@@ -169,7 +169,7 @@ private lemma bivariate_bernstein_identity (m n : ℕ)
       simp_rw [hcol,sum_mul]
       rw [sum_comm]
 
-lemma bivariate_bernstein_lower (m n : ℕ)
+private lemma bivariate_bernstein_lower (m n : ℕ)
     (a row result : Fin (m+1) → Fin (n+1) → ℚ)
     (hr : ∀ i, row i=bernsteinTransform n (a i))
     (hc : ∀ j, (fun i => result i j)=bernsteinTransform m (fun i => row i j))

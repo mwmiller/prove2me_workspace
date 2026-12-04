@@ -26,7 +26,7 @@ namespace ZeroFreeBridge
 
 /-- The constant is positive: `0 < 2 - π²/6`  (since `π < 3.15 ⟹ π² < 9.93 < 12`). -/
 -- Proof mirrored from accepted submission c7bec109-4255-4b9b-824d-c2ada9d5f77c (by Johan Mercedes).
-theorem two_sub_pi_sq_div_six_pos : (0 : ℝ) < 2 - Real.pi ^ 2 / 6 := by
+private theorem two_sub_pi_sq_div_six_pos : (0 : ℝ) < 2 - Real.pi ^ 2 / 6 := by
   nlinarith [Real.pi_lt_d2, Real.pi_pos]
 
 

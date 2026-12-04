@@ -72,7 +72,7 @@ namespace RSInt
 
 
 -- Proof mirrored from accepted submission 5db06257-aff8-435b-a4cf-8eb4e1bb2300 (by Johan Mercedes).
-theorem norm_one_add_I : ‖(1 + I : ℂ)‖ = Real.sqrt 2 := by
+private theorem norm_one_add_I : ‖(1 + I : ℂ)‖ = Real.sqrt 2 := by
   rw [Complex.norm_def, Complex.normSq_apply]; simp; norm_num
 
 
@@ -180,7 +180,7 @@ private theorem norm_rsD_ge (x : ℂ) :
     rw [norm_exp_piI, norm_exp_neg_piI] at this
     linarith
 
-theorem one_le_norm_rsD {x : ℂ} (h : 1 ≤ |x.im|) : 1 ≤ ‖rsD x‖ := by
+private theorem one_le_norm_rsD {x : ℂ} (h : 1 ≤ |x.im|) : 1 ≤ ‖rsD x‖ := by
   have h1 := norm_rsD_ge x
   have hp : π ≤ π * |x.im| := by nlinarith [Real.pi_pos]
   have h2 : Real.exp π ≤ Real.exp (π * |x.im|) := Real.exp_le_exp.mpr hp

@@ -50,7 +50,7 @@ namespace RSInt
 
 /-! ## 1. The kernels and their algebra -/
 /-- A point of the slope-(+1) line through a non-integer `c` is never an integer. -/
-theorem lineUp_pt_ne_int {c : ℝ} (hc : ∀ m : ℤ, (m : ℝ) ≠ c) (v : ℝ) (n : ℤ) :
+private theorem lineUp_pt_ne_int {c : ℝ} (hc : ∀ m : ℤ, (m : ℝ) ≠ c) (v : ℝ) (n : ℤ) :
     (c : ℂ) + v * (1 + I) ≠ n := by
   intro h
   have him := congrArg Complex.im h
@@ -61,7 +61,7 @@ theorem lineUp_pt_ne_int {c : ℝ} (hc : ∀ m : ℤ, (m : ℝ) ≠ c) (v : ℝ)
 
 
 
-theorem notInt_of_Ioo {c : ℝ} {n : ℤ} (h₁ : (n : ℝ) < c) (h₂ : c < n + 1) :
+private theorem notInt_of_Ioo {c : ℝ} {n : ℤ} (h₁ : (n : ℝ) < c) (h₂ : c < n + 1) :
     ∀ m : ℤ, (m : ℝ) ≠ c := by
   intro m hm
   rw [← hm] at h₁ h₂
@@ -85,7 +85,7 @@ theorem notInt_of_Ioo {c : ℝ} {n : ℤ} (h₁ : (n : ℝ) < c) (h₂ : c < n +
 
 
 
-theorem integrable_lineUp_rsG {c : ℝ} (hcl : ∀ m : ℤ, (m : ℝ) ≠ c) :
+private theorem integrable_lineUp_rsG {c : ℝ} (hcl : ∀ m : ℤ, (m : ℝ) ≠ c) :
     Integrable (fun v : ℝ => rsG (c + v * (1 + I))) := by
   have := integrable_lineUp_rsG_mul (φ := fun _ => (1 : ℂ)) (c₁ := c) (c₂ := c) ⟨le_rfl, le_rfl⟩
     hcl (fun x _ => continuousAt_const) (A := 1) (B := 0) (fun x _ => by simp)

@@ -99,7 +99,7 @@ private theorem exp_primeSum : Real.exp primeSum = Real.pi ^ 2 / 6 := by
   exact_mod_cast h
 
 /-- `G = log (π²/6) = log ζ(2)`. -/
-theorem primeSum_eq : primeSum = Real.log (Real.pi ^ 2 / 6) := by
+private theorem primeSum_eq : primeSum = Real.log (Real.pi ^ 2 / 6) := by
   rw [← exp_primeSum, Real.log_exp]
 
 

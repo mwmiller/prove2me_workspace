@@ -99,7 +99,7 @@ namespace RSInt
 
 
 
-theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
+private theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
   unfold rsD
   rw [sub_eq_zero, Complex.exp_eq_exp_iff_exists_int]
   constructor
@@ -112,7 +112,7 @@ theorem rsD_eq_zero_iff (x : ℂ) : rsD x = 0 ↔ ∃ n : ℤ, x = n := by
 
 
 
-theorem differentiable_rsD : Differentiable ℂ rsD := by
+private theorem differentiable_rsD : Differentiable ℂ rsD := by
   unfold rsD; fun_prop
 
 
@@ -152,7 +152,7 @@ private theorem norm_rsD_ge (x : ℂ) :
     rw [norm_exp_piI, norm_exp_neg_piI] at this
     linarith
 
-theorem one_le_norm_rsD {x : ℂ} (h : 1 ≤ |x.im|) : 1 ≤ ‖rsD x‖ := by
+private theorem one_le_norm_rsD {x : ℂ} (h : 1 ≤ |x.im|) : 1 ≤ ‖rsD x‖ := by
   have h1 := norm_rsD_ge x
   have hp : π ≤ π * |x.im| := by nlinarith [Real.pi_pos]
   have h2 : Real.exp π ≤ Real.exp (π * |x.im|) := Real.exp_le_exp.mpr hp
@@ -167,7 +167,7 @@ theorem one_le_norm_rsD {x : ℂ} (h : 1 ≤ |x.im|) : 1 ≤ ‖rsD x‖ := by
 
 
 /-- On the slanted strip `c1 <= Re x - Im x <= c2`, `‖x‖ <= 2 |Im x| + D`, `D = |c1| + |c2|`. -/
-theorem norm_le_of_upStrip {x : ℂ} {c₁ c₂ : ℝ} (hx : x.re - x.im ∈ Icc c₁ c₂) :
+private theorem norm_le_of_upStrip {x : ℂ} {c₁ c₂ : ℝ} (hx : x.re - x.im ∈ Icc c₁ c₂) :
     ‖x‖ ≤ 2 * |x.im| + (|c₁| + |c₂|) := by
   have h1 := Complex.norm_le_abs_re_add_abs_im x
   have hd : |x.re - x.im| ≤ |c₁| + |c₂| := by
@@ -248,7 +248,7 @@ private theorem lineUp_pt_im (c v : ℝ) : ((c : ℂ) + v * (1 + I)).im = v := b
 
 
 
-theorem integrable_lineUp {F : ℂ → ℂ} {c₁ c₂ c : ℝ} (hc : c ∈ Icc c₁ c₂)
+private theorem integrable_lineUp {F : ℂ → ℂ} {c₁ c₂ c : ℝ} (hc : c ∈ Icc c₁ c₂)
     (hcont : ContinuousOn F {x : ℂ | x.re - x.im ∈ Icc c₁ c₂})
     {C a b : ℝ} (ha : 0 < a)
     (hbound : ∀ x : ℂ, x.re - x.im ∈ Icc c₁ c₂ → 1 ≤ |x.im| →
@@ -268,7 +268,7 @@ theorem integrable_lineUp {F : ℂ → ℂ} {c₁ c₂ c : ℝ} (hc : c ∈ Icc 
 
 /-- `lineUp_eq_of_strip` with the integrability and decay hypotheses replaced by one Gaussian
     bound in `Im x` (valid for `|Im x| >= 1`). -/
-theorem lineUp_eq_of_strip' {F : ℂ → ℂ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c₂)
+private theorem lineUp_eq_of_strip' {F : ℂ → ℂ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c₂)
     (hcont : ContinuousOn F {x : ℂ | x.re - x.im ∈ Icc c₁ c₂})
     (hdiff : DifferentiableOn ℂ F {x : ℂ | x.re - x.im ∈ Ioo c₁ c₂})
     {C a b : ℝ} (ha : 0 < a)
@@ -306,7 +306,7 @@ theorem lineUp_eq_of_strip' {F : ℂ → ℂ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c
 
 /-! ## 6. Holomorphy of the kernels off the integers -/
 
-theorem rsD_ne_zero_of_ne {x : ℂ} (h : ∀ n : ℤ, x ≠ n) : rsD x ≠ 0 := by
+private theorem rsD_ne_zero_of_ne {x : ℂ} (h : ∀ n : ℤ, x ≠ n) : rsD x ≠ 0 := by
   intro h0; obtain ⟨n, hn⟩ := (rsD_eq_zero_iff x).mp h0; exact h n hn
 
 

@@ -58,17 +58,17 @@ namespace Q
 /-! ## The value homomorphism -/
 
 -- Proof mirrored from accepted submission f025aa21-bac6-482e-bc34-02026d0b9226 (by Johan Mercedes).
-theorem den_pos (a : Q) : (0 : ℝ) < (a.dm : ℝ) + 1 := by positivity
+private theorem den_pos (a : Q) : (0 : ℝ) < (a.dm : ℝ) + 1 := by positivity
 
-theorem den_ne (a : Q) : (a.dm : ℝ) + 1 ≠ 0 := ne_of_gt (den_pos a)
-
-
+private theorem den_ne (a : Q) : (a.dm : ℝ) + 1 ≠ 0 := ne_of_gt (den_pos a)
 
 
 
 
 
-theorem cast_den_mul (a b : Q) :
+
+
+private theorem cast_den_mul (a b : Q) :
     (((a.dm * b.dm + a.dm + b.dm : ℕ) : ℝ) + 1) = ((a.dm : ℝ) + 1) * ((b.dm : ℝ) + 1) := by
   push_cast; ring
 

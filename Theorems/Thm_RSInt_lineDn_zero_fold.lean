@@ -129,7 +129,7 @@ namespace RSInt
 
 
 
-theorem exp_neg_piI : cexp (-(↑π * I)) = -1 := by
+private theorem exp_neg_piI : cexp (-(↑π * I)) = -1 := by
   rw [Complex.exp_neg, Complex.exp_pi_mul_I]; norm_num
 
 
@@ -216,7 +216,7 @@ theorem exp_neg_piI : cexp (-(↑π * I)) = -1 := by
 
 /-! ## 6. Holomorphy of the kernels off the integers -/
 
-theorem rsD_ne_zero_of_ne {x : ℂ} (h : ∀ n : ℤ, x ≠ n) : rsD x ≠ 0 := by
+private theorem rsD_ne_zero_of_ne {x : ℂ} (h : ∀ n : ℤ, x ≠ n) : rsD x ≠ 0 := by
   intro h0; obtain ⟨n, hn⟩ := (rsD_eq_zero_iff x).mp h0; exact h n hn
 
 

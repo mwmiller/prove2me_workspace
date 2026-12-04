@@ -76,10 +76,10 @@ namespace RSInt
 /-! ## 5. Splitting the Mordell kernel -/
 
 -- Proof mirrored from accepted submission 20b106bc-6b21-4e74-8be7-9092b1e01780 (by Johan Mercedes).
-theorem norm_exp_one_add_I_mul (ρ : ℝ) : ‖cexp ((1 + I) * ρ)‖ = Real.exp ρ := by
+private theorem norm_exp_one_add_I_mul (ρ : ℝ) : ‖cexp ((1 + I) * ρ)‖ = Real.exp ρ := by
   rw [Complex.norm_exp]; simp
 
-theorem exp_one_add_I_ne_one {ρ : ℝ} (hρ : 0 < ρ) : cexp ((1 + I) * ρ) ≠ 1 := by
+private theorem exp_one_add_I_ne_one {ρ : ℝ} (hρ : 0 < ρ) : cexp ((1 + I) * ρ) ≠ 1 := by
   intro h
   have := norm_exp_one_add_I_mul ρ
   rw [h, norm_one] at this

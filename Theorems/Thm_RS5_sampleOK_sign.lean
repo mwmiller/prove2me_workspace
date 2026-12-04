@@ -274,7 +274,7 @@ theorem rs5_sign_neg {c : Cfg} {t : ℝ} {K : ℕ} (hv : Valid c t K) (z : Cert)
 
 
 
-theorem Sample.valid (s : Sample) : Valid s.cfg s.t 9 := ArbEcon.OrderK.valid64 s.tn s.tq _ rfl
+private theorem Sample.valid (s : Sample) : Valid s.cfg s.t 9 := ArbEcon.OrderK.valid64 s.tn s.tq _ rfl
 
 
 
