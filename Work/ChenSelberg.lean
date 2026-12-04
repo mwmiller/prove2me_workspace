@@ -122,4 +122,56 @@ lemma G_inv_eq (s : BoundingSieve) :
   rw [Finset.prod_inv_distrib (f := fun p : ℕ => 1 - s.nu p)]
   exact inv_inv _
 
+/-! ## The key identity: the truncated Möbius sum -/
+
+/-- For `l ∣ P`, the sieve sum `∑_{d ∣ P, l ∣ d} ν(d) μ(d)` equals `μ(l)·g(l)/G`.
+This is the diagonalisation that makes `w = μ` attain the main term `1/G`. -/
+lemma T_eq (s : BoundingSieve) (l : ℕ) (hl : l ∣ s.prodPrimes) :
+    (∑ d ∈ divisors s.prodPrimes, if l ∣ d then s.nu d * (μ d : ℝ) else 0)
+      = (μ l : ℝ) * s.selbergTerms l * (G s)⁻¹ := by
+  have hre : (∑ d ∈ divisors s.prodPrimes, if l ∣ d then s.nu d * (μ d : ℝ) else 0)
+      = ∑ k ∈ divisors (s.prodPrimes / l), s.nu (l * k) * (μ (l * k) : ℝ) :=
+    sum_of_dvd_divisors (fun d => s.nu d * (μ d : ℝ)) hl s.prodPrimes_ne_zero
+  rw [hre]
+  have hcop {k : ℕ} (hk : k ∈ divisors (s.prodPrimes / l)) : l.Coprime k := by
+    have hkP : k ∣ s.prodPrimes / l := (Nat.mem_divisors.mp hk).1
+    have hlk : l * k ∣ l * (s.prodPrimes / l) := Nat.mul_dvd_mul_left l hkP
+    rw [Nat.mul_div_cancel' hl] at hlk
+    exact coprime_of_squarefree_mul
+      (Squarefree.squarefree_of_dvd hlk s.prodPrimes_squarefree)
+  have hfact : (∑ k ∈ divisors (s.prodPrimes / l), s.nu (l * k) * (μ (l * k) : ℝ))
+      = (s.nu l * (μ l : ℝ)) *
+        ∑ k ∈ divisors (s.prodPrimes / l), s.nu k * (μ k : ℝ) := by
+    have h1 : ∀ k ∈ divisors (s.prodPrimes / l),
+        s.nu (l * k) * (μ (l * k) : ℝ)
+          = (s.nu l * (μ l : ℝ)) * (s.nu k * (μ k : ℝ)) := by
+      intro k hk
+      have hc := hcop hk
+      have hmu : ((μ (l * k) : ℤ) : ℝ) = ((μ l : ℤ) : ℝ) * ((μ k : ℤ) : ℝ) := by
+        rw [← Int.cast_mul]
+        exact_mod_cast isMultiplicative_moebius.map_mul_of_coprime hc
+      rw [s.nu_mult.map_mul_of_coprime hc, hmu]
+      ring
+    rw [Finset.sum_congr rfl h1]
+    exact (Finset.mul_sum (divisors (s.prodPrimes / l))
+      (fun k => s.nu k * (μ k : ℝ)) (s.nu l * (μ l : ℝ))).symm
+  have hEuler : (∑ k ∈ divisors (s.prodPrimes / l), s.nu k * (μ k : ℝ))
+      = ∏ p ∈ (s.prodPrimes / l).primeFactors, (1 - s.nu p) := by
+    have hlk : s.prodPrimes / l ∣ s.prodPrimes := ⟨l, by
+      rw [mul_comm (s.prodPrimes / l) l]
+      exact (Nat.mul_div_cancel' hl).symm⟩
+    have hsq : Squarefree (s.prodPrimes / l) :=
+      s.squarefree_of_dvd_prodPrimes hlk
+    rw [s.nu_mult.prodPrimeFactors_one_sub_of_squarefree _ hsq]
+    exact Finset.sum_congr rfl fun k _ => mul_comm _ _
+  have hX : (∏ p ∈ l.primeFactors, (1 - s.nu p)) ≠ 0 := by
+    exact ne_of_gt (Finset.prod_pos fun p hp => by
+      have hp' := Nat.mem_primeFactors.mp hp
+      have hpP : p ∣ s.prodPrimes := hp'.2.1.trans hl
+      have hlt : s.nu p < 1 := s.nu_lt_one_of_dvd_prodPrimes hpP hp'.1.ne_one
+      linarith)
+  rw [hfact, hEuler, s.selbergTerms_apply l, G_inv_eq, Finset.prod_inv_distrib,
+      prodPrimes_split s l hl]
+  field_simp [hX]
+
 end ChenSelberg
