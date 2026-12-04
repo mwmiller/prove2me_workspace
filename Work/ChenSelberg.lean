@@ -209,12 +209,80 @@ theorem exists_mainSum_eq_inv_G (s : BoundingSieve) :
   have hG : G s ≠ 0 := G_ne_zero s
   rw [pow_two, ← mul_assoc, mul_inv_cancel₀ hG, one_mul]
 
-/-- No admissible weights do better than `1 / G`: by Cauchy–Schwarz, for every `w` with `w 1 = 1`
-the main term of the Λ² sieve is at least `1 / G`.  Hence `w = μ` is *the* Selberg choice. -/
+/-! ## Optimality: no admissible weights beat `1 / G` -/
+
+/-- `∑_{l ∣ n} μ l` is `1` for `n = 1` and `0` otherwise — the Möbius inversion identity. -/
+lemma sum_moebius_divisors (n : ℕ) : (∑ i ∈ divisors n, (μ i : ℝ)) = if n = 1 then 1 else 0 := by
+  have h : (∑ i ∈ divisors n, μ i) = if n = 1 then 1 else 0 := by
+    rw [← coe_mul_zeta_apply, moebius_mul_coe_zeta, one_apply]
+  rw [← Int.cast_sum, h]
+  exact_mod_cast rfl
+
+/-- **Admissible-weight normalisation.**  If `w 1 = 1` then the Selberg inner sums
+`T(l) = ∑_{d ∣ P, l ∣ d} ν(d)·w(d)` satisfy `∑_{l ∣ P} μ(l)·T(l) = 1`: the Möbius weights of a
+Λ² sieve are pinned to unit mass by the single condition `w 1 = 1`.  This is exactly the
+constraint that Cauchy–Schwarz exploits below. -/
+lemma sum_mu_mul_inner_eq_one (s : BoundingSieve) (w : ℕ → ℝ) (hw : w 1 = 1) :
+    (∑ l ∈ divisors s.prodPrimes, (μ l : ℝ) *
+      (∑ d ∈ divisors s.prodPrimes, if l ∣ d then s.nu d * w d else 0)) = 1 := by
+  simp_rw [Finset.mul_sum, mul_ite, mul_zero]
+  rw [Finset.sum_comm]
+  have hinner : ∀ d ∈ divisors s.prodPrimes,
+      (∑ l ∈ divisors s.prodPrimes, if l ∣ d then (μ l : ℝ) else 0) = if d = 1 then 1 else 0 := by
+    intro d hd
+    rw [← Finset.sum_filter (fun l => l ∣ d) (fun l => (μ l : ℝ))
+        (s := divisors s.prodPrimes),
+      Nat.divisors_filter_dvd_of_dvd s.prodPrimes_ne_zero (Nat.mem_divisors.mp hd).1]
+    exact sum_moebius_divisors d
+  have hstep : (∑ d ∈ divisors s.prodPrimes,
+        ∑ l ∈ divisors s.prodPrimes, if l ∣ d then (μ l : ℝ) * (s.nu d * w d) else 0)
+      = ∑ d ∈ divisors s.prodPrimes, (if d = 1 then 1 else 0) * (s.nu d * w d) := by
+    refine Finset.sum_congr rfl fun d hd => ?_
+    calc(∑ l ∈ divisors s.prodPrimes, if l ∣ d then (μ l : ℝ) * (s.nu d * w d) else 0)
+        = ∑ l ∈ divisors s.prodPrimes, (if l ∣ d then (μ l : ℝ) else 0) * (s.nu d * w d) :=
+          Finset.sum_congr rfl fun l hl => by rw [ite_mul, zero_mul]
+      _ = (∑ l ∈ divisors s.prodPrimes, if l ∣ d then (μ l : ℝ) else 0) * (s.nu d * w d) :=
+          (Finset.sum_mul ..).symm
+      _ = _ := by rw [hinner d hd]
+  rw [hstep]
+  have h1 : (1 : ℕ) ∈ divisors s.prodPrimes :=
+    Nat.mem_divisors.mpr ⟨Nat.one_dvd _, s.prodPrimes_ne_zero⟩
+  rw [Finset.sum_eq_single 1 (fun b hb hb1 => by simp [hb1])
+    (fun h => absurd h1 h)]
+  simp [hw, s.nu_mult.map_one]
+
+/-- **Cauchy–Schwarz optimality of the Selberg weights.**  For *every* admissible Λ² weight
+`w` (i.e. every `w` with `w 1 = 1`) the main term of the sieve is at least `1 / G`, with equality
+exactly for the Möbius weights.  Combined with `exists_mainSum_eq_inv_G` this identifies
+`w = μ` as *the* Selberg choice. -/
 theorem mainSum_lambdaSquared_ge_inv_G (s : BoundingSieve) (w : ℕ → ℝ) (hw : w 1 = 1) :
     (G s)⁻¹ ≤ s.mainSum (BoundingSieve.lambdaSquared w) := by
   rw [s.mainSum_lambdaSquared_eq_sum_mul_sum_sq w]
-  -- T(1) = Σ_{d ∣ P} ν(d) w(d) and Σ_{l ∣ P} μ(l) T(l) = T(1)·[P = 1] + …  -- replaced below
-  sorry
+  -- Step 1: rewrite the summand into Cauchy–Schwarz (Titu) shape.
+  have hconv : (∑ l ∈ divisors s.prodPrimes, (s.selbergTerms l)⁻¹ *
+        (∑ d ∈ divisors s.prodPrimes, if l ∣ d then s.nu d * w d else 0) ^ 2)
+      = ∑ l ∈ divisors s.prodPrimes,
+          ((μ l : ℝ) * (∑ d ∈ divisors s.prodPrimes, if l ∣ d then s.nu d * w d else 0)) ^ 2
+            / s.selbergTerms l := by
+    refine Finset.sum_congr rfl fun l hl => ?_
+    have hsq : Squarefree l := s.squarefree_of_mem_divisors_prodPrimes hl
+    have hmu : ((μ l : ℝ) ^ 2) = 1 := by
+      rw [← Int.cast_pow, moebius_sq_eq_one_of_squarefree hsq, Int.cast_one]
+    rw [div_eq_mul_inv, mul_pow, hmu, one_mul, mul_comm]
+  rw [hconv]
+  -- Step 2: Titu's lemma (Cauchy–Schwarz in Engel form).
+  have hpos : ∀ l ∈ divisors s.prodPrimes, 0 < s.selbergTerms l :=
+    fun l hl => s.selbergTerms_pos (Nat.mem_divisors.mp hl).1
+  have hcs : ((∑ l ∈ divisors s.prodPrimes,
+          (μ l : ℝ) * (∑ d ∈ divisors s.prodPrimes, if l ∣ d then s.nu d * w d else 0)) ^ 2) /
+        ∑ l ∈ divisors s.prodPrimes, s.selbergTerms l
+      ≤ ∑ l ∈ divisors s.prodPrimes,
+          ((μ l : ℝ) * (∑ d ∈ divisors s.prodPrimes, if l ∣ d then s.nu d * w d else 0)) ^ 2
+            / s.selbergTerms l :=
+    Finset.sq_sum_div_le_sum_sq_div (divisors s.prodPrimes)
+      (fun l => (μ l : ℝ) * (∑ d ∈ divisors s.prodPrimes, if l ∣ d then s.nu d * w d else 0)) hpos
+  refine le_trans ?_ hcs
+  rw [sum_mu_mul_inner_eq_one s w hw, one_pow, one_div]
+  exact le_of_eq rfl
 
 end ChenSelberg
