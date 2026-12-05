@@ -485,4 +485,68 @@ theorem chenSieve_siftedSum_le (N h z : ℕ) (hh : Even h) (lam : ℕ → ℝ) (
   BoundingSieve.siftedSum_le_mainSum_errSum_of_upperMoebius _
     (BoundingSieve.upperMoebius_lambdaSquared _ hl)
 
+/-! ### The lower bound sieve (the mirror image of Mathlib's upper bound) -/
+
+/-- A sequence of coefficients `μ⁻` is **lower Moebius** when `Σ_{d ∣ n} μ⁻(d) ≤ 1_{n = 1}`.
+
+Such coefficients yield a *lower* bound on the sifted sum — exactly what Chen's
+`chen_sifted_lower` needs.  Mathlib's `SelbergSieve` only ships the upper-bound version. -/
+def IsLowerMoebius (muMinus : ℕ → ℝ) : Prop :=
+  ∀ n : ℕ, (∑ d ∈ n.divisors, muMinus d) ≤ (if n = 1 then 1 else 0)
+
+/-- Mirror of `BoundingSieve.siftedSum_le_sum_of_upperMoebius`: a lower-Moebius sequence
+gives a lower bound on the sifted sum. -/
+theorem siftedSum_ge_sum_of_lowerMoebius (s : BoundingSieve) (muMinus : ℕ → ℝ)
+    (h : IsLowerMoebius muMinus) :
+    (∑ d ∈ s.prodPrimes.divisors, muMinus d * s.multSum d) ≤ s.siftedSum := by
+  have hμ : ∀ n, (∑ d ∈ n.divisors, muMinus d) ≤ (if n = 1 then 1 else 0) := h
+  calc
+    (∑ d ∈ s.prodPrimes.divisors, muMinus d * s.multSum d)
+        = ∑ n ∈ s.support, ∑ d ∈ s.prodPrimes.divisors,
+            if d ∣ n then s.weights n * muMinus d else 0 := by
+      symm
+      rw [Finset.sum_comm]
+      simp_rw [BoundingSieve.multSum, ← Finset.sum_filter, Finset.mul_sum, mul_comm]
+    _ = ∑ n ∈ s.support, s.weights n * ∑ d ∈ (Nat.gcd s.prodPrimes n).divisors, muMinus d := by
+      symm
+      simp_rw [Finset.mul_sum, ← Finset.sum_filter]
+      congr with n
+      congr
+      · rw [← Nat.divisors_filter_dvd_of_dvd s.prodPrimes_ne_zero (Nat.gcd_dvd_left _ _)]
+        ext x; simp +contextual [Nat.dvd_gcd_iff]
+    _ ≤ s.siftedSum := by
+      rw [BoundingSieve.siftedSum_eq_sum_support_mul_ite]
+      gcongr with n
+      exact hμ (Nat.gcd s.prodPrimes n)
+
+/-- Mirror of `BoundingSieve.siftedSum_le_mainSum_errSum_of_upperMoebius`: the sifted sum is
+at least `|A| · mainSum μ⁻ − errSum μ⁻`. -/
+theorem siftedSum_ge_mainSum_errSum_of_lowerMoebius (s : BoundingSieve) (muMinus : ℕ → ℝ)
+    (h : IsLowerMoebius muMinus) :
+    s.totalMass * s.mainSum muMinus - s.errSum muMinus ≤ s.siftedSum := by
+  have h1 : (∑ d ∈ s.prodPrimes.divisors, muMinus d * s.multSum d)
+      = s.totalMass * s.mainSum muMinus + ∑ d ∈ s.prodPrimes.divisors, muMinus d * s.rem d := by
+    rw [BoundingSieve.mainSum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    congr with d
+    rw [BoundingSieve.rem]
+    ring
+  have h2 : -(s.errSum muMinus) ≤ ∑ d ∈ s.prodPrimes.divisors, muMinus d * s.rem d := by
+    rw [BoundingSieve.errSum]
+    have h3 : (∑ d ∈ s.prodPrimes.divisors, -((muMinus d) * (s.rem d)))
+        ≤ ∑ d ∈ s.prodPrimes.divisors, |muMinus d| * |s.rem d| :=
+      Finset.sum_le_sum fun d _ => by
+        rw [← abs_mul]
+        exact neg_le_abs (muMinus d * s.rem d)
+    rw [Finset.sum_neg_distrib] at h3
+    linarith
+  linarith [siftedSum_ge_sum_of_lowerMoebius s muMinus h]
+
+/-- **The lower bound sieve instantiated on Chen's sifted set.** -/
+theorem chenSieve_siftedSum_ge (N h z : ℕ) (hh : Even h) (muMinus : ℕ → ℝ)
+    (hl : IsLowerMoebius muMinus) :
+    (chenSieve N h z hh).totalMass * (chenSieve N h z hh).mainSum muMinus
+        - (chenSieve N h z hh).errSum muMinus ≤ ((sifted N h z : ℕ) : ℝ) := by
+  rw [← chenSieve_siftedSum N h z hh]
+  exact siftedSum_ge_mainSum_errSum_of_lowerMoebius _ muMinus hl
+
 end ChenSieve
