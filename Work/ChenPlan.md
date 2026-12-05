@@ -145,6 +145,7 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
         │   sieve identity, the A_d prime-in-AP reformulation, the BoundingSieve
         │   instance, the Λ² upper sieve, the lower sieve Mathlib lacks, and
         │   `|A|·V(z) − err ≤ sifted ≤ |A|·V(z) + err`
+        ├── ✔ ground set DONE (Chebyshev): `|A| ≥ π N − ω(h) ≥ (log 2 − o(1))·N/log N`
         └── ✘ level-D truncation + Φ/φ/f(5) numerics  ──►  Stage D input (named hypotheses)
 8.  Chen weight + decomposition (§1)                    [elementary]   ✔ DONE
 9.  Assemble §2  ──►  quantitative Chen bound            ✔ DONE (Work/ChenStageA.lean)
@@ -185,7 +186,8 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   `chen_sifted_lower` (nodes 7 lower + 3) and `chen_penalty_upper` (nodes 6 + 7 upper + 5).
 * **Stage B — Fundamental Lemma of the Sieve.** Combinatorial, self-contained, no
   analysis. The single highest-value leaf.  **This is now the critical path.**
-  **CORE DONE — `Work/ChenSieve.lean`, 616 lines, 0 `sorry`, 0 errors.**  Seven layers:
+  **CORE DONE — `Work/ChenSieve.lean`, 690 lines, 0 `sorry`, 0 errors.**  Eight layers
+  (the ninth is proved in `Work/ChenStageA.lean`, since it needs `singularSeriesQ`):
   1. `sifted_eq_sum_moebius_multCount` — the exact identity
      `sifted N h z = ∑_{d ∣ P z} μ d · A_d`;
   2. the `A_d` prime-in-AP reformulation (`dvd_add_iff_mod`,
@@ -204,9 +206,28 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
      `siftedSum_ge_mainSum_errSum_of_lowerMoebius`, `chenSieve_siftedSum_ge`;
   7. Chen's density product `V z h = ∏_{q<z, q∤h} (1 − 1/(q−1))`, the identity
      `mainSum μ = V z h`, Möbius admissible for *both* bound sieves, and the two-sided pin
-     `|A|·V(z) − errSum μ ≤ sifted N h z ≤ |A|·V(z) + errSum μ`.
+     `|A|·V(z) − errSum μ ≤ sifted N h z ≤ |A|·V(z) + errSum μ`;
+  8. the **ground set**, via `Mathlib/NumberTheory/Chebyshev.lean`: `#(candidates N h) +
+     ω(h) ≥ π N` (`card_candidates_ge`, `totalMass_ge_pi_sub`), and
+     `N·log2 − log(N+1) − 2√N·log N ≤ (|A| + ω(h))·log N`
+     (`totalMass_ge_chebyshev`, chaining `Chebyshev.theta_ge` with
+     `Chebyshev.theta_le_pi_mul_log`).  So `|A| ≥ (log 2 − o(1))·N/log N` with **no**
+     analytic input beyond Mathlib.  `ω(h) = #(h.primeFactors)` is constant in `N`.
+  9. the exact factorization `V(z) = 𝔖(h) · ∏_{2<q<z} (1 − 1/(q−1))`
+     (`V_eq_singularSeries_mul`, proved in `Work/ChenStageA.lean`) for even `0 < h`,
+     `h + 1 ≤ z`.  A prime `q < z` dividing `h` contributes nothing to `V` but
+     `(q−1)/(q−2)` to `𝔖` *and* `(q−2)/(q−1)` to the `h`-free product, so the two cancel
+     exactly; `z > h` rules out the only discrepancy, a prime divisor of `h` at `≥ z`.
+     This is the bridge `chen_sifted_lower` needs — its target is stated with `𝔖(h)` while
+     the sieve produces `V(z)`.
   **Open follow-up:** the level-`D` truncation `∑_{d<D}` and the Fundamental Lemma
   numerics `Φ(log D/log z)`, `f(5)` — stated as named hypotheses handed to Stage D.
+
+  **What layer 8 leaves open (Stage D):** the *sharp* leading constant `1` of `π N ∼ N/log N`
+  (PNT) — Chebyshev gives `log 2 ≈ 0.693`.  Whether `chen_sifted_lower` closes on `log 2`
+  (it plausibly does: `log 2 · 2·e^{-γ}·10 ≈ 5.14 > 2.6408`, the extra `2` being Mertens
+  without `p = 2`, which `Even h` excludes from `siftingPrimes`) or needs PNT is a numeric
+  question, not a combinatorial one.
 * **Stage C — Selberg weights / `G(z)`.** Combinatorial.
   **DONE — `Work/ChenSelberg.lean`, 288 lines, 0 `sorry`, 0 errors.**  Proves, on top of
   Mathlib's `BoundingSieve`: `G_pos`/`G_ne_zero`; the divisor-reindexing identity
