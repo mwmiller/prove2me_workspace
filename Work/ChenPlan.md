@@ -132,6 +132,10 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
 
 ```
 0.  Mertens / partial summation / von Mangoldt          [elementary]
+        ├── ✔ factorisation DONE (Work/ChenMertens.lean, 0 sorry):
+        │   `M(z) = 2·C(z)·P(z)`, `mertensM_pos`, and **`chenC_lower : C(z) ≥ 0.64`**
+        ├── ✘ analytic half `P(z) ≥ c₀/log z` with `c₀ ≥ 0.4178` (see §5 node-0 budget;
+        │   the `ψ(x) ≤ x log 4` route only reaches `c₀ = 0.3065`)
 1.  Zero-free region for ζ(s)  (de la Vallée Poussin)   [complex analysis]
         ├──► 2. PNT                                    [contour integration]
         ├──► 3. Siegel–Walfisz  (PNT in APs, q ≤ log^A x)
@@ -237,7 +241,33 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
       M(z) ≥ 3.81 / log N  ⟺  M(z) ≥ 0.381 / log z  ⟺  C(z)·c₀ ≥ 0.1905,
 
   where `C(z) = ∏_{2<q<z}(1 − 1/(q−1)²)` and `c₀` is the Mertens constant in
-  `∏_{q<z}(1 − 1/q) ≥ c₀/log z`.  Route (all elementary, **no PNT**):
+  `∏_{q<z}(1 − 1/q) ≥ c₀/log z`.
+
+  > **CORRECTION (audited against the numeric block below).**  The line above
+  > *omits the Jurkat–Richert lower factor `f(5)`*, which the audit at the end of
+  > this section does apply.  With `f(5) = 0.4938` included the requirement on
+  > `Mconst` in `M(z) ≥ Mconst/log z` is
+  >
+  >     Chebyshev `|A| ≥ log 2 · N/log N`:  Mconst ≥ 2.6408/(f(5)·log 2·10) = 0.7715
+  >     PNT       `|A| ≥ 1     · N/log N`:  Mconst ≥ 2.6408/(f(5)·1    ·10) = 0.5348
+  >
+  > i.e. `C(z)·c₀ ≥ 0.2674` (since `M = 2·C·P`, `P ≥ c₀/log z`), **not `0.1905`**.
+  > Two consequences, both recorded so they are not rediscovered:
+  >
+  > * **Chebyshev can never close `chen_sifted_lower`**, whatever node 0 proves:
+  >   the true limit is `Mconst = 2·K·e^{−γ} = 2·0.66008·0.56146 = 0.7412 < 0.7715`.
+  >   So node 3 must deliver a **PNT-level `|A|`** — `ρ ≥ 0.721` of the audit's
+  >   `0.720`, not Chebyshev's `log 2 = 0.693` — independently of node 0.
+  > * **Node 0's useful target is `M(z) ≥ 0.535/log z`, not `0.381/log z`.**
+  >   The elementary budget achieved below (`C ≥ 0.64` now *proved* as
+  >   `chenC_lower`, `c₀ ≥ 0.30654`) gives `C·c₀ ≥ 0.1962`, which clears the
+  >   stale `0.1905` but **falls short of `0.2674`**: it would need
+  >   `c₀ ≥ 0.4178` (or `C` at its true limit `0.66008` with `c₀ ≥ 0.4053`),
+  >   against the true `e^{−γ} = 0.56146`.  Closing node 0 therefore requires
+  >   a *sharper* `∑_{q<z}1/q` bound than the `ψ(x) ≤ x log 4` route gives —
+  >   the slack identified in the constant-budget paragraph below.
+
+  Route (all elementary, **no PNT**):
   1. `∑_{n≤x} Λ(n)/n = log x + O(1)` from `∑_{n≤x}Λ(n)⌊x/n⌋ = log(x!)`
      and Mathlib's `Chebyshev.psi_le_const_mul_self`;
   2. `∑_{p≤x} log p/p = log x + O(1)`;
@@ -245,8 +275,10 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   4. `-log ∏(1−1/p) = ∑1/p + O(1)` → `c₀ = e^{−(K+O(1))}`;
   5. `C(z)` by `log(1−x) ≥ −x − x²` plus `∑_{n≥3}1/(n−1)² = π²/6 − 1`.
   The constants are the whole game: the crude bound gives `K ≈ 1.37`, which yields
-  `c₀ ≈ 0.19` and **misses** `C(z)·c₀ ≥ 0.1905`; using `A(t) = ∑_{p≤t}log p/p ≤ log t`
-  and `A(t) − log t ≤ −0.3466` pulls `K` down to `≈ 0.87` and the product clears.
+  `c₀ ≈ 0.19` and **misses** `C(z)·c₀ ≥ 0.2674`; using `A(t) = ∑_{p≤t}log p/p ≤ log t`
+  and `A(t) − log t ≤ −0.3466` pulls `K` down to `≈ 0.87` (`c₀ = 0.3065`) and, with the
+  now-proved `C ≥ 0.64`, reaches `C·c₀ ≥ 0.1962` — still short of `0.2674`
+  (see the correction block above for the exact gap `c₀ ≥ 0.4178`).
   `goldbach-lean` proves Mertens (0 `sorry`) but *imports PNT* for it
   (`AnalyticNumberTheory/PrimeDistribution/PrimeNumberTheorem.lean` →
   `PrimeNumberTheoremAnd.MediumPNT`); its own doc comment notes the elementary route exists.
@@ -258,26 +290,44 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   `∑_{n≤x}Λ(n)⌊x/n⌋ = log(x!)` forces `x·∑_{n≤x}Λ(n)/n = log(x!) + ∑_{n≤x}Λ(n){x/n}`, and
   `∑Λ(n){x/n} ≤ ψ(x) ≤ x·log 4 + o(x)` (Mathlib `abs_psi_sub_theta_le_sqrt_mul_log` +
   `theta_le_log4_mul_x`) gives `∑_{n≤x}Λ(n)/n ≤ log x + 0.386`; subtracting the prime-power
-  tail `∑_p log p/(p(p−1)) ≈ 0.74` yields `A(t) = ∑_{p≤t}log p/p ≤ log t − 0.354`, and Abel
-  with `1/log t` gives `K′ = 1 − log log 2 + (−0.354)/log 2 ≈ 0.856`, hence
-  `c₀ ≥ e^{−1.172} = 0.310`.  Combined with the `log(1−x) ≥ −x − x²` bound
-  `C(z) ≥ e^{−(π²/6−1)−(π⁴/90−1)} = 0.4832` this needs `c₀ ≥ 0.394` and **misses**.
-  The loss is entirely the `ψ(x) ≤ x log 4` slack: the true average of `{x/n}` is
-  `≈ (log 2)·ψ(x)`, so `A(t) − log t → −0.766` rather than `−0.354`, giving `K′ → M = 0.2615`
-  and `c₀ → e^{−γ} = 0.5615`.  **Closing node 0 therefore needs either a sharper
+  tail `∑_p log p/(p(p−1))` yields `A(t) = ∑_{p≤t}log p/p ≤ log t − c`.
+
+  > **CORRECTION.**  The tail `0.74` is the *limit* of `∑_p log p/(p(p−1))` and cannot be
+  > used uniformly: the running value `A(t) − log t` is **largest at `t = 2`**, where it is
+  > `−log 2/2 = −0.34657`.  (Table: `t=2: −0.34657`, `3: −0.38583`, `5: −0.57477`,
+  > `7: −0.63325`, `11: −0.86725`, `29: −1.06528`, `97: −1.20523`; `A(100) = 3.36948`.)
+  > So the uniformly valid constant is `c = log 2/2`, not `0.354`.
+
+  Abel summation with `f(t)=1/log t` then gives, *exactly*,
+  `K′ = 1 − log log 2 − c/log 2 = 1 − log log 2 − 1/2 = 1/2 − log log 2 = 0.86651`
+  (the `c/log x` terms cancel between the boundary and integral pieces), hence
+  `c₀ = e^{−(K′+R∞)} = e^{−1.18221} = 0.30654`.  Combined with the `log(1−x) ≥ −x − x²` bound
+  `C(z) ≥ e^{−(π²/6−1)−(π⁴/90−1)} = 0.4832` this needs `c₀ ≥ 0.5534` and **misses** —
+  and even with the now-**proved** `C(z) ≥ 0.64` (`chenC_lower`) it needs `c₀ ≥ 0.4178`
+  and still misses.  The loss is entirely the `ψ(x) ≤ x log 4` slack: the true average of
+  `{x/n}` is `≈ (log 2)·ψ(x)`, so `A(t) − log t → −0.766` rather than `−0.347`, giving
+  `K′ → 0.2615` and `c₀ → e^{−γ} = 0.56146` (which *would* give `Mconst = 0.7412 ≥ 0.5348`
+  and close node 0 under PNT).  **Closing node 0 therefore needs either a sharper
   `∑_{n≤x}Λ(n){x/n}` bound (the `ψ(x) ≤ x log 4` slack is exactly the gap) or Mertens'
-  second theorem by another route.**
+  second theorem by another route.**  The gap to be closed, stated precisely: prove
+  `c₀ ≥ 0.4178` (equivalently `K′ + R∞ ≤ 0.8727`, i.e. `K′ ≤ 0.5570`, against the
+  elementary `0.86651`).
 
   **Numeric audit of `chen_sifted_lower` (ChenSieve layers 7–9 + node 0).**  With layer 8's
-  Chebyshev input `|A| ≥ (log 2 − o(1))·N/log N` (PNT not needed for `|A|`) and layer 9's
+  Chebyshev input `|A| ≥ (log 2 − o(1))·N/log N` (layer 8 itself needs only Chebyshev —
+  but see below, `log 2` turns out **not to suffice**) and layer 9's
   `V(z) = 𝔖(h)·M(z)`, `M(z) ≈ 0.7414/log z`, `z = N^{1/10}` gives
   `|A|·V(z) ≈ 5.14·𝔖·N/log²N`.  The Jurkat–Richert **lower** factor at
   `s = log D/log z = 5` is `f(5) = 2e^γ·log 2/5 = 0.4938` (integrate `(s f(s))′ = F(s−1)`
   across `[3,4]` then `[4,5]`; both pieces collapse to `2e^γ log 2`), so the sieve lower bound
   yields `2.537·𝔖·N/log²N` — **4 % short of Chen's `2.6408`**.  Under PNT
   (`|A| ~ N/log N`) the same computation gives `3.66 > 2.6408`.  So the assembly needs
-  `|A| ≥ 0.720·N/log N`, strictly better than Chebyshev's `log 2 = 0.693`; that is a real
+  `|A| ≥ 0.721·N/log N`, strictly better than Chebyshev's `log 2 = 0.693`; that is a real
   analytic input (Mathlib ships only `Chebyshev.theta_ge` ⇒ `0.693`), not bookkeeping.
+  Reading the same audit the other way (fix `|A|`, vary `Mconst`): Chebyshev needs
+  `Mconst ≥ 0.7715 > 0.7412` — **impossible** — while PNT needs `Mconst ≥ 0.5348`,
+  i.e. `C(z)·c₀ ≥ 0.2674`.  `chenC_lower` supplies `C ≥ 0.64`; the remaining
+  node-0 obligation is `c₀ ≥ 0.4178` (true value `e^{−γ} = 0.56146`).
 
   **Structural constraint on the lower sieve (`IsLowerMoebius`).**  The condition
   `∑_{d∣n} μ⁻(d) ≤ 1_{n=1}` applied to a sifted prime `n = p` forces `1 + μ⁻(p) ≤ 0`, i.e.
