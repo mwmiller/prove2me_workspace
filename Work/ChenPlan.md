@@ -293,6 +293,23 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   `chenSieve_siftedSum_ge` with `μ⁻ = μ` (layer 6) is therefore a *combinatorial identity*,
   not a usable bound — the plan's node 7 is load-bearing, not optional.
 
+  **`𝔖` normalisation risk (must be settled before the constants are trusted).**  The
+  Hardy–Littlewood singular series for Goldbach, obtained from the local densities
+  `ν(2) = 0`, `ν(ℓ) = 1/(ℓ−1)` for `3 ≤ ℓ ∤ N`, `ν(ℓ) = 0` for `ℓ ∣ N`, is
+
+      𝔖_HL(N) = 2 · ∏_{ℓ∣N, ℓ≥3} ℓ/(ℓ−1) · ∏_{ℓ≥3, ℓ∤N} (1 − 1/(ℓ−1)²)
+              = 1.3204 · ∏_{ℓ∣N, ℓ≥3} (ℓ−1)/(ℓ−2)      [since ℓ/(ℓ−1) ÷ (1−1/(ℓ−1)²) = (ℓ−1)/(ℓ−2)]
+
+  i.e. **exactly `1.3204 · singularSeriesQ(N)`**, the universal factor `2·∏_{ℓ≥3}(1−1/(ℓ−1)²)
+  = 1.3204` being the twin-prime constant.  `Work/ChenStageA.lean` deliberately puts that
+  universal factor into the *constants* rather than into `singularSeriesQ`, so `2.6408` and
+  `3.9404` as stated against our `singularSeries` are **`1.3204 ×` Chen's own numbers** —
+  i.e. the honest targets in our normalisation are `3.487` and `5.203`.  The numeric audit
+  above therefore has two versions: against `2.6408` Chebyshev needs `|A| ≥ 0.720 N/log N`,
+  against `3.487` it needs `|A| ≥ 0.952 N/log N`.  **Either reading requires more than
+  Chebyshev's `log 2`; the `1.3204` question must be confirmed against Chen's paper before
+  any constant is hard-coded.**
+
   **Reference status (route-finding only, `goldbach-lean`).**  The reference contains
   `MathlibNt.ChensTheorem.chens_theorem_unconditional` (`MathlibNt/ChensTheoremUnconditional.lean`,
   26 lines, **0 `sorry`, 0 top-level `axiom`**), assembled from a *proved* Liu–Pan distribution
