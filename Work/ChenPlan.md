@@ -329,6 +329,36 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   i.e. `C(z)·c₀ ≥ 0.2674`.  `chenC_lower` supplies `C ≥ 0.64`; the remaining
   node-0 obligation is `c₀ ≥ 0.4178` (true value `e^{−γ} = 0.56146`).
 
+  > **CORRECTION (node 3 is elementary, not PNT).**  The audit above reads as if `ρ ≥ 0.721`
+  > forces PNT, because it compares against Mathlib's only free input, `Chebyshev.theta_ge`
+  > ⇒ `log 2 = 0.693`.  That comparison is wrong: **Chebyshev's classical 1852 constant**
+  > `A = (log 2)/2 + (log 3)/3 + (log 5)/5 − (log 30)/30 = 0.92129202293` gives
+  > `π(x) ≥ (A − ε)·x/log x` eventually, by a purely elementary argument (the 30-term
+  > factorial combination `T(x)−T(x/2)−T(x/3)−T(x/5)+T(x/30) = A·x + O(log x)` with
+  > `T(x)=log ⌊x⌋!`, grouped to `ψ(x)−ψ(x/6) ≤ S(x) ≤ ψ(x)`, then `θ ≥ ψ − 2ψ(√x)` and
+  > `π ≥ θ/log`).  No PNT, no zero-free region.
+  >
+  > Because `candidates N h = {p ≤ N : p.Prime ∧ Nat.Coprime p h}` and `h` is fixed,
+  > `|A| = π(N) − ω(h)`, so `ρ = |A|·log N/N` has the same liminf as `π(N)·log N/N`:
+  > **`ρ ≥ 0.92129`** eventually, which clears `0.721` with 28 % to spare.
+  >
+  > The two knobs trade off through the single product constraint (all with `f(5)=0.4938`,
+  > `z=N^{1/10}`, `Mconst = 2·C·c₀`, `C ≥ 0.64` proved):
+  > `ρ · Mconst ≥ 2.6408/(10·f(5)) = 0.53477`.
+  >
+  > | `ρ` | source | needs `Mconst ≥` | needs `c₀ ≥` |
+  > |---|---|---|---|
+  > | `0.69315` | Mathlib `theta_ge` (free) | `0.77151` | `0.60274` — **impossible** (true `0.56146`) |
+  > | `0.92129` | **Chebyshev A, elementary** | `0.58046` | **`0.45348`** |
+  > | `1.0` | PNT (not in Mathlib) | `0.53477` | `0.41779` |
+  >
+  > So the plan is: **node 3 = Chebyshev's `A` (elementary), node 0 = `c₀ ≥ 0.4535`.**
+  > Against the script-only `x₀`-split values: `x₀=200 → c₀=0.4623` (margin 1.9 %),
+  > `x₀=500 → c₀=0.4774` (margin 5.3 %), `x₀=1000 → c₀=0.4863` (margin 7.2 %).
+  > **Target `x₀ ≥ 500`.**  (The `x₀=100` value `0.4450` clears only the PNT reading and
+  > is no longer sufficient.)  This *raises* node 0's target from `0.4178` to `0.45348`
+  > but *removes PNT from the DAG entirely* — a strictly cheaper trade.
+
   **Structural constraint on the lower sieve (`IsLowerMoebius`).**  The condition
   `∑_{d∣n} μ⁻(d) ≤ 1_{n=1}` applied to a sifted prime `n = p` forces `1 + μ⁻(p) ≤ 0`, i.e.
   **`μ⁻(p) ≤ −1` for every sifted prime**.  Consequently *no truncation* of Möbius weights is
