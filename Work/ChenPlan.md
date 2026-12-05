@@ -228,6 +228,28 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   (it plausibly does: `log 2 · 2·e^{-γ}·10 ≈ 5.14 > 2.6408`, the extra `2` being Mertens
   without `p = 2`, which `Even h` excludes from `siftingPrimes`) or needs PNT is a numeric
   question, not a combinatorial one.
+
+  **Node 0 (Mertens) — exact target, derived from the layers above.**  Combining layer 9,
+  layer 8 and `z ≤ N^{1/10}`:
+  `|A|·V(z) ≥ (log 2)·(N/log N)·𝔖(h)·M(z)` with `M(z) = ∏_{2<q<z}(1 − 1/(q−1))`, so
+  `chen_sifted_lower` closes as soon as
+
+      M(z) ≥ 3.81 / log N  ⟺  M(z) ≥ 0.381 / log z  ⟺  C(z)·c₀ ≥ 0.1905,
+
+  where `C(z) = ∏_{2<q<z}(1 − 1/(q−1)²)` and `c₀` is the Mertens constant in
+  `∏_{q<z}(1 − 1/q) ≥ c₀/log z`.  Route (all elementary, **no PNT**):
+  1. `∑_{n≤x} Λ(n)/n = log x + O(1)` from `∑_{n≤x}Λ(n)⌊x/n⌋ = log(x!)`
+     and Mathlib's `Chebyshev.psi_le_const_mul_self`;
+  2. `∑_{p≤x} log p/p = log x + O(1)`;
+  3. Abel summation with `f(t)=1/log t` → `∑_{p≤x}1/p ≤ log log x + K`, explicit `K`;
+  4. `-log ∏(1−1/p) = ∑1/p + O(1)` → `c₀ = e^{−(K+O(1))}`;
+  5. `C(z)` by `log(1−x) ≥ −x − x²` plus `∑_{n≥3}1/(n−1)² = π²/6 − 1`.
+  The constants are the whole game: the crude bound gives `K ≈ 1.37`, which yields
+  `c₀ ≈ 0.19` and **misses** `C(z)·c₀ ≥ 0.1905`; using `A(t) = ∑_{p≤t}log p/p ≤ log t`
+  and `A(t) − log t ≤ −0.3466` pulls `K` down to `≈ 0.87` and the product clears.
+  `goldbach-lean` proves Mertens (0 `sorry`) but *imports PNT* for it
+  (`AnalyticNumberTheory/PrimeDistribution/PrimeNumberTheorem.lean` →
+  `PrimeNumberTheoremAnd.MediumPNT`); its own doc comment notes the elementary route exists.
 * **Stage C — Selberg weights / `G(z)`.** Combinatorial.
   **DONE — `Work/ChenSelberg.lean`, 288 lines, 0 `sorry`, 0 errors.**  Proves, on top of
   Mathlib's `BoundingSieve`: `G_pos`/`G_ne_zero`; the divisor-reindexing identity
