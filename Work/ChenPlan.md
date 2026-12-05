@@ -313,6 +313,91 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   `c₀ ≥ 0.4178` (equivalently `K′ + R∞ ≤ 0.8727`, i.e. `K′ ≤ 0.5570`, against the
   elementary `0.86651`).
 
+  > **REFINED GAP (after the node-3 correction above).**  With `ρ = 0.92129` the node-0
+  > obligation is `c₀ ≥ 0.45348`, i.e. `K′ ≤ 0.47516`.  Route: **split Abel at `x₀`**, using
+  > the crude `A(t) − log t ≤ −log 2/2` only for `t < x₀` and, for `t ≥ x₀`, the sharper
+  >
+  >     A(t) ≤ log t + κ₀,   κ₀ = log(x₀+1)/x₀ − 1 + log 4 + log x₀/√x₀ − T(x₀),
+  >     T(x₀) = ∑_{q^k ≤ x₀, k≥2} log q / q^k
+  >
+  > obtained from `A + T = ∑_{n≤t}Λ(n)/n = log(t!)/t + ε(t)`, `ε(t) ≤ ψ(t)/t ≤ log 4 + log t/√t`
+  > (Mathlib `psi_le_const_mul_self`, `abs_psi_sub_theta_le_sqrt_mul_log`) and the integral
+  > bound `log(t!) ≤ ∫₁^{t+1} log`.  `κ(t)` is decreasing, so `κ₀` bounds it uniformly on
+  > `[x₀,∞)`; the `log log x₀` terms cancel across the split and
+  >
+  >     K′ = 1/2 − log log 2 + (log 2/2 + κ₀)/log x₀ + δ + 1/(x₀ log z),
+  >     δ = ∫_{x₀}^∞ dt/(t² log² t).
+  >
+  > Honest script values (Stirling + ψ−θ correction included, primes to 10⁶):
+  >
+  > | `x₀` | `T(x₀)` | `κ₀` | `K′` | `c₀ = e^{−(K′+0.3157)}` | vs `0.45348` |
+  > |---|---|---|---|---|---|
+  > | 100 | 0.61615 | +0.198 | 0.60622 | 0.39775 | ✗ |
+  > | 1000 | 0.71924 | −0.108 | 0.43794 | 0.47065 | ✓ |
+  > | 10⁴ | 0.74378 | −0.160 | 0.37729 | 0.50008 | ✓ |
+  > | 10⁶ | 0.75431 | −0.176 | 0.33231 | 0.52309 | ✓ |
+  >
+  > **`x₀`-split ROUTE WITHDRAWN (honest re-derivation).**  Abel-splitting at `x₀` with
+  > `A(t) ≤ log t + κ₀` gives *exactly*
+  >
+  >     K′ = 1/2 − log log 2 + (log 2/2 + κ₀)/log x₀,   κ₀ = −1 + log 4 + (1+log(x₀+1))/x₀
+  >                                                       + log x₀/√x₀ − T(x₀),
+  >
+  > i.e. the correction term has **`+ log x₀/√₀` and `+(1+log x₀)/x₀`** (both the Stirling
+  > remainder `log(t!)/t ≤ log t − 1 + (1+log(t+1))/t` and the ψ−θ term `ε(t) ≤ log 4 + log t/√t`
+  > are *added* when bounding `A` from above).  The script that produced `K′ = 0.43794` at
+  > `x₀=1000` **subtracted** them (`c₂ = T − (log4−1) − corr`) — a sign error, and its
+  > `κ₀` table is therefore invalid.  Corrected values:
+  >
+  > | `x₀` | `κ₀` | `(log2/2+κ₀)/log x₀` | `K′` | `c₀` |
+  > |---|---|---|---|---|
+  > | 10³ | −0.1076 | +0.0346 | **0.9011** | 0.2961 |
+  > | 10⁴ | −0.2645 | +0.0089 | 0.8754 | 0.3043 |
+  > | 10⁶ | −0.3542 | −0.0006 | 0.8659 | 0.3067 |
+  >
+  > The split is **worse than the unsplit `0.866513` until `x₀ ≈ 5·10⁵`** and then gains
+  > essentially nothing, because `K′ → 1/2 − log log 2` regardless of `κ₀`: the low range
+  > `[2,x₀]` carries the whole constant.  **`x₀`-split is dead; the baseline
+  > `c₀ = 0.30654` stands.**
+  >
+  > **What *would* close it (structural audit, script-verified).**  Writing
+  > `K′ = 1 − log log 2 + ∫_2^∞ D(t)/(t log² t) dt`, `D(t) = A(t) − log t` (the `D(z)/log z`
+  > boundary term → 0), the target `K′ ≤ 0.47516` is `∫ ≤ −0.891353`.  Uniform `D ≤ −log 2/2`
+  > gives exactly `−0.500`, i.e. the known `0.866513`.  A **piecewise-constant majorant**
+  > `D ≤ D(p_k)` on `[p_k, p_{k+1})` gives
+  >
+  > | exact range (primes `<`) | 11 | 29 | 100 | 1000 | 10⁴ | 10⁵ | 10⁶ |
+  > |---|---|---|---|---|---|---|---|
+  > | `K′ ≤` | 0.6833 | 0.5591 | 0.5061 | 0.4783 | **0.4738** | 0.4726 | 0.4722 |
+  >
+  > so **the target is reachable only with `Real.log` values for all primes below ~10⁴**
+  > (1229 primes) — infeasible in Lean — *unless* one first proves the hard lemma
+  > **`ε(t) = (1/t)∑_{n≤t}Λ(n){t/n} ≤ 0.45`** (true limit `1 − γ = 0.4228`), which with the
+  > analytic tail gives `K′ ≤ 0.4763` at `x₀=10⁴` (still 0.0011 short) and `≤ 0.4783` at
+  > `10³`.  Bounding `ε` by `ψ(t)/t ≤ log 4` costs `0.97` and is exactly the slack already
+  > identified.  **Both routes are out of reach for a single session.**
+  >
+  > **Consequence — the knobs must move instead.**  `ρ · Mconst ≥ 0.53477` with
+  > `Mconst = 2·C·c₀`, `C ≥ 0.64` gives `ρ·c₀ ≥ 0.41780`.  Exact-prime ranges buy:
+  >
+  > | `K′` from | needs `c₀ ≥` | needs `ρ ≥` (with `C=0.64`) |
+  > |---|---|---|
+  > | 0.8665 (elementary, proved) | 0.30654 | 1.363 — **impossible** |
+  > | 0.5061 (primes `<100`) | 0.43962 | **0.9504** |
+  > | 0.4783 (primes `<1000`) | 0.45205 | 0.9242 |
+  > | 0.4738 (primes `<10⁴`) | 0.45405 | 0.9199 — clears Chebyshev `0.92129` |
+  >
+  > i.e. **`ρ ≥ 0.9504` + 25 exact primes, or `ρ ≥ 0.9200` + 1229 exact primes, or a
+  > genuinely better Mertens.**  Chebyshev's `A = 0.92129` (node 3) sits exactly on the
+  > knife edge: it needs the `10⁴` range.  Raising `ρ` above `0.9504` (a better elementary
+  > prime-counting constant than the `{1,2,3,5,30}` factorial combination) would cut the
+  > range to 25 primes and is the cheapest remaining lever.
+
+  > Decoupling warning: `M = 2·C·P` with `C ≥ 0.64` alone needs `log z·P(z) ≥ 0.4531`,
+  > but `inf_{z≥3} log z·P(z) = 0.4448` at `z = 7` — so either take `zN N ≥ 13`
+  > (then the inf is `0.49194` at `z ∈ [13,16]`) or bound the *product* `2·C(z)·P(z)·log z`
+  > directly (true uniform inf `0.71167` at `z = 19`, limit `0.7412`).
+
   **Numeric audit of `chen_sifted_lower` (ChenSieve layers 7–9 + node 0).**  With layer 8's
   Chebyshev input `|A| ≥ (log 2 − o(1))·N/log N` (layer 8 itself needs only Chebyshev —
   but see below, `log 2` turns out **not to suffice**) and layer 9's
