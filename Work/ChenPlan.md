@@ -293,22 +293,55 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   `chenSieve_siftedSum_ge` with `μ⁻ = μ` (layer 6) is therefore a *combinatorial identity*,
   not a usable bound — the plan's node 7 is load-bearing, not optional.
 
-  **`𝔖` normalisation risk (must be settled before the constants are trusted).**  The
-  Hardy–Littlewood singular series for Goldbach, obtained from the local densities
-  `ν(2) = 0`, `ν(ℓ) = 1/(ℓ−1)` for `3 ≤ ℓ ∤ N`, `ν(ℓ) = 0` for `ℓ ∣ N`, is
+  **`𝔖` normalisation — SETTLED against a source (2026-01), with one residual check.**
+  *Source*: Zihao Liu, *A Corrected Simplified Proof of Chen's Theorem*, arXiv:2203.07871,
+  §I (quoting **Chen's Lemma 9**).  It states verbatim
 
-      𝔖_HL(N) = 2 · ∏_{ℓ∣N, ℓ≥3} ℓ/(ℓ−1) · ∏_{ℓ≥3, ℓ∤N} (1 − 1/(ℓ−1)²)
-              = 1.3204 · ∏_{ℓ∣N, ℓ≥3} (ℓ−1)/(ℓ−2)      [since ℓ/(ℓ−1) ÷ (1−1/(ℓ−1)²) = (ℓ−1)/(ℓ−2)]
+      W(N) ≥ 2.6408·𝔖(N)·N/log²N,     Ω ≤ 3.9404·𝔖(N)·N/log²N,
+      W(N) − Ω/2 ≥ (2.6408 − 3.9404/2)·𝔖(N)·N/log²N > 0.67·𝔖(N)·N/log²N,
+      𝔖(N) = ∏_{p∣N, p>2} (p−1)/(p−2) · ∏_{p>2} (1 − 1/(p−1)²).
 
-  i.e. **exactly `1.3204 · singularSeriesQ(N)`**, the universal factor `2·∏_{ℓ≥3}(1−1/(ℓ−1)²)
-  = 1.3204` being the twin-prime constant.  `Work/ChenStageA.lean` deliberately puts that
-  universal factor into the *constants* rather than into `singularSeriesQ`, so `2.6408` and
-  `3.9404` as stated against our `singularSeries` are **`1.3204 ×` Chen's own numbers** —
-  i.e. the honest targets in our normalisation are `3.487` and `5.203`.  The numeric audit
-  above therefore has two versions: against `2.6408` Chebyshev needs `|A| ≥ 0.720 N/log N`,
-  against `3.487` it needs `|A| ≥ 0.952 N/log N`.  **Either reading requires more than
-  Chebyshev's `log 2`; the `1.3204` question must be confirmed against Chen's paper before
-  any constant is hard-coded.**
+  So the two published constants are *the same pair we already use*, and `3.9404` is
+  reproduced exactly by Liu's own route: `8 × 0.49254 = 3.94032`, where `8` is Lemma 3's
+  `∑ λ_{d1}λ_{d2}/φ([d1,d2]) = [8+O(ε)]𝔖(N)/log N` and `0.49254` is Lemma 4's
+  `∑_a f(a)/a·log(N/a) ≤ 0.49254/log N`.  **No factor `2` appears in Liu's `𝔖`.**
+
+  *Our side*: `ChenStageA.singularSeries h = singularSeriesQ h = ∏_{q∣h, q>2}(q−1)/(q−2)` —
+  the **finite `h`-factor only**; the doc comment on L52 claims the universal factor is
+  "absorbed into the constants".  Write `K := ∏_{p>2}(1 − 1/(p−1)²)`.  Numerically
+
+      K = 0.66008…   (partial products: 0.66138 through p = 97, tail −0.00194)
+
+  so the two candidate readings of "Chen's `𝔖`" are
+
+      Liu (as printed):  𝔖 = K·A(h)          ⇒ Chen gives 2.6408·K·A = 1.7431·A,
+                                               and 3.9404·K·A = 2.6010·A.
+      standard HL:       𝔖 = 2K·A(h) = 1.3202·A(h)   ⇒ 3.4863·A  and  5.2017·A.
+
+  (The standard HL value has the leading `2` from `ω(2) = 1` for even `N`; Liu's rendering
+  drops it.  Our own §`𝔖` derivation earlier in this file used the HL form.)
+
+  *Consequences for the two `sorry`s, read against `singularSeries = A(h)`:*
+
+  | statement | constant we state | Liu reading | HL reading |
+  |---|---|---|---|
+  | `chen_sifted_lower` | `2.6408·A` | **1.515× too strong** vs Chen | weaker than Chen ✅ |
+  | `chen_penalty_upper` | `3.9404·A` | weaker than Chen ✅ | **1.33× too strong** vs Chen |
+
+  *Decisive consistency test* (using our own sieve, `f(5) = 0.4938`, `ρ := |A|/(N/log N)`):
+  the sieve yields `7.414·f(5)·ρ = 3.662·ρ` in `A`-units, i.e. `2.774·ρ` in HL units and
+  `5.547·ρ` in Liu units.  Against Chen's `2.6408` that is a **5 % margin under HL**
+  (exactly what `W ⊂ sifted` should look like) but a **2.10× overshoot under Liu**.
+  **The HL reading (leading `2` present) is the self-consistent one.**
+
+  *Practical upshot — this does NOT block node 0.*  `chen_sifted_lower` is proved from our
+  own sieve, not by importing Chen's `W`, so it stands or falls on
+  `7.414·f(5)·ρ ≥ 2.6408`, i.e. **`ρ ≥ 0.721`** (the audit's existing `0.720`), which
+  Chebyshev's `log 2 = 0.693` misses and PNT delivers.  The normalisation *does* gate
+  `chen_penalty_upper`'s constant: under HL, `3.9404·A` is stronger than Chen's `5.2017·A`
+  and must be justified by our own Stage-C Selberg bound rather than quoted from Chen.
+  **Residual check before either constant is frozen: obtain Chen's original Lemma 9
+  (Sci. Sinica 16 (1973) 157–176) and confirm whether `𝔖(N)` carries the leading `2`.**
 
   **Reference status (route-finding only, `goldbach-lean`).**  The reference contains
   `MathlibNt.ChensTheorem.chens_theorem_unconditional` (`MathlibNt/ChensTheoremUnconditional.lean`,
