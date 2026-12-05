@@ -113,4 +113,69 @@ theorem log_factorial_eq (n : ℕ) :
     rw [hR, Finset.sum_add_distrib]
     ring
 
+/-! ## Piece 3: Stirling sandwich -/
+
+/-- `log n ! = ∑_{i < n} log (i + 1)`. -/
+theorem log_factorial_eq_sum_log (n : ℕ) :
+    Real.log (Nat.factorial n) = ∑ i ∈ Finset.range n, Real.log (i + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Nat.factorial_succ, Nat.cast_mul, Real.log_mul (by positivity) (by positivity), ih,
+      Finset.sum_range_succ]
+    simp [Nat.cast_add, Nat.cast_one, add_comm]
+
+/-- Cruder Stirling upper bound `log n ! ≤ (1 + n) * log (1 + n) - n`, from
+`MonotoneOn.sum_le_integral` applied to the increasing `log` plus `integral_log`. -/
+theorem log_factorial_le_add (n : ℕ) :
+    Real.log (Nat.factorial n) ≤ (1 + (n : ℝ)) * Real.log (1 + n) - n := by
+  rw [log_factorial_eq_sum_log]
+  have hmono : MonotoneOn Real.log (Set.Icc (1:ℝ) (1 + n)) := by
+    rintro x hx y hy hxy
+    exact Real.log_le_log (by linarith [(Set.mem_Icc.1 hx).1]) hxy
+  have hsum := MonotoneOn.sum_le_integral (x₀ := 1) (a := n) (f := Real.log) hmono
+  have heq : ∑ i ∈ Finset.range n, Real.log ((i : ℝ) + 1)
+      = ∑ i ∈ Finset.range n, Real.log (1 + (i : ℝ)) :=
+    Finset.sum_congr rfl fun i _ => by rw [add_comm]
+  rw [heq]
+  refine le_trans hsum ?_
+  simp only [integral_log, Real.log_one, mul_zero, sub_zero]
+  have h : (1 + (n:ℝ)) * Real.log (1 + n) - (1 + (n:ℝ)) + 1
+      = (1 + (n:ℝ)) * Real.log (1 + n) - n := by ring
+  rw [h]
+
+/-- Upper Stirling in the form used by the Chebyshev combination:
+`log n ! ≤ n * log n - n + log (n+1) + 1` for `1 ≤ n`. -/
+theorem log_factorial_upper {n : ℕ} (hn : 1 ≤ n) :
+    Real.log (Nat.factorial n) ≤ n * Real.log n - n + Real.log (n + 1) + 1 := by
+  have h0 : (0:ℝ) < n := by exact_mod_cast hn
+  have hne : (n:ℝ) ≠ 0 := ne_of_gt h0
+  refine le_trans (log_factorial_le_add n) ?_
+  have hd : Real.log ((1 + (n:ℝ)) / n) = Real.log (1 + n) - Real.log n :=
+    Real.log_div (by positivity) hne
+  have hdiv : (1 + (n:ℝ)) / n = 1 + 1 / n := by
+    rw [add_div, div_self hne, add_comm]
+  have hlog : Real.log (1 + n) - Real.log n ≤ 1 / n := by
+    rw [← hd, hdiv]
+    simpa using Real.log_le_sub_one_of_pos (by positivity : (0:ℝ) < 1 + 1 / n)
+  have hle : (n:ℝ) * (Real.log (1 + n) - Real.log n) ≤ 1 := by
+    refine le_trans (mul_le_mul_of_nonneg_left hlog (le_of_lt h0)) ?_
+    simp [div_eq_mul_inv, mul_inv_cancel₀ hne]
+  have hmul : (n:ℝ) * Real.log (1 + n) ≤ n * Real.log n + 1 := by
+    have hring : (n:ℝ) * (Real.log (1 + n) - Real.log n)
+        = n * Real.log (1 + n) - n * Real.log n := by ring
+    linarith [hring]
+  have heq : Real.log (1 + (n:ℝ)) = Real.log ((n:ℝ) + 1) := by rw [add_comm]
+  have hmain : (1 + (n:ℝ)) * Real.log (1 + n) - n
+      ≤ n * Real.log n - n + Real.log (n + 1) + 1 := by
+    have h1 : (1 + (n:ℝ)) * Real.log (1 + n) - n
+        = n * Real.log (1 + n) + Real.log (1 + n) - n := by ring
+    rw [h1]
+    have h2 : n * Real.log (1 + n) + Real.log (1 + n) - n
+        ≤ n * Real.log n + 1 + Real.log (1 + n) - n := by linarith [hmul]
+    refine le_trans h2 ?_
+    rw [heq]
+    linarith
+  exact hmain
+
 end ChenChebyshev
