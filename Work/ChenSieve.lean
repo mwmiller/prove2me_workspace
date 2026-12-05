@@ -613,4 +613,78 @@ theorem chenSieve_siftedSum_le_V (N h z : ℕ) (hh : Even h) :
   exact BoundingSieve.siftedSum_le_mainSum_errSum_of_upperMoebius _
     isUpperMoebius_moebius
 
+/-! ### How large the ground set is (Chebyshev) -/
+
+/-- A prime failing `Coprime p h` divides `h`, hence lies among the prime divisors of `h`. -/
+lemma mem_primeFactors_of_not_coprime {p h : ℕ} (hp : p.Prime) (hc : ¬ p.Coprime h)
+    (h0 : h ≠ 0) : p ∈ h.primeFactors := by
+  rw [hp.coprime_iff_not_dvd] at hc
+  exact mem_primeFactors.mpr ⟨hp, not_not.mp hc, h0⟩
+
+/-- **The ground set contains all but `ω(h)` of the primes up to `N`.**
+
+The candidates are `p ≤ N` with `p.Prime` and `p.Coprime h`; the primes that the
+coprimality condition throws away are exactly the primes dividing `h`, of which there are
+`#(h.primeFactors)` — a quantity *independent of `N`*. -/
+theorem card_candidates_ge (N h : ℕ) (h0 : h ≠ 0) :
+    (candidates N h).card + h.primeFactors.card ≥ (primesLE N).card := by
+  have hsub : primesLE N ⊆ candidates N h ∪ h.primeFactors := by
+    intro p hp
+    rw [primesLE, Nat.primesBelow] at hp
+    rw [Finset.mem_filter] at hp
+    rw [Finset.mem_union]
+    by_cases hc : Nat.Coprime p h
+    · left
+      rw [candidates, Finset.mem_filter]
+      exact ⟨hp.1, hp.2, hc⟩
+    · right
+      exact mem_primeFactors_of_not_coprime hp.2 hc h0
+  exact le_trans (Finset.card_le_card hsub) (Finset.card_union_le ..)
+
+/-- **`|A| ≥ π N − ω(h)`**, the ground-set bound in the form the sieve uses.
+
+`ω(h) = #(h.primeFactors)` is a constant in `N`, so this says the sieve's input set has the
+same order of magnitude as `π N`. -/
+theorem totalMass_ge_pi_sub (N h : ℕ) (h0 : h ≠ 0) :
+    (N.primeCounting : ℝ) ≤ ((totalMass N h + h.primeFactors.card : ℕ) : ℝ) := by
+  simp only [totalMass]
+  rw [← primesLE_card_eq_primeCounting N]
+  exact_mod_cast card_candidates_ge N h h0
+
+/-- **Chebyshev: `π N ≥ θ N / log N` for `N > 1`.** -/
+theorem primeCounting_ge_theta_div_log {N : ℕ} (hN : 1 < N) :
+    Chebyshev.theta N / Real.log N ≤ N.primeCounting := by
+  have hlog : 0 < Real.log N := Real.log_pos (by exact_mod_cast hN)
+  exact (div_le_iff₀ hlog).mpr (Chebyshev.theta_le_pi_mul_log N)
+
+/-- **A quantitative, unconditional lower bound on the ground set.**
+
+For `N > 1`,
+
+`N · log 2 − log(N+1) − 2√N · log N ≤ (|A| + ω(h)) · log N`.
+
+The left side is `Chebyshev.theta_ge` and the right is `Chebyshev.theta_le_pi_mul_log`,
+chained through `totalMass_ge_pi_sub`.  So `|A| ≥ (log 2 − o(1)) · N / log N` with **no**
+analytic input beyond what `Mathlib/NumberTheory/Chebyshev.lean` already proves.
+
+What this deliberately does *not* supply is the sharp leading constant `1` of
+`π N ∼ N / log N` (the Prime Number Theorem) — `log 2 ≈ 0.693` is Chebyshev's constant.
+Whether `chen_sifted_lower` can be closed on `log 2` or needs PNT is a Stage D numeric
+question (`Work/ChenPlan.md` §3), not a combinatorial one. -/
+theorem totalMass_ge_chebyshev (N h : ℕ) (h0 : h ≠ 0) (h1 : 1 < N) :
+    (N : ℝ) * Real.log 2 - Real.log ((N : ℝ) + 1) - 2 * Real.sqrt N * Real.log N
+      ≤ ((totalMass N h + h.primeFactors.card : ℕ) : ℝ) * Real.log N := by
+  simp only [totalMass, Nat.cast_add]
+  have hp : (N.primeCounting : ℝ)
+      ≤ ((candidates N h).card + h.primeFactors.card : ℝ) := by
+    rw [← primesLE_card_eq_primeCounting N]
+    exact_mod_cast card_candidates_ge N h h0
+  have hθ := Chebyshev.theta_ge N
+  have hπ := Chebyshev.theta_le_pi_mul_log N
+  have hlog : 0 ≤ Real.log N := Real.log_nonneg (by exact_mod_cast (le_of_lt h1))
+  have hmul : (N.primeCounting : ℝ) * Real.log N
+      ≤ ((candidates N h).card + h.primeFactors.card : ℝ) * Real.log N :=
+    mul_le_mul_of_nonneg_right hp hlog
+  linarith [hθ, hπ, hmul]
+
 end ChenSieve
