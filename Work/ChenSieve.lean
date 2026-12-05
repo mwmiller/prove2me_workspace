@@ -446,4 +446,43 @@ theorem chenSieve_siftedSum (N h z : ℕ) (hh : Even h) :
 theorem chenSieve_totalMass (N h z : ℕ) (hh : Even h) :
     (chenSieve N h z hh).totalMass = ((candidates N h).card : ℝ) := rfl
 
+/-! ### The Λ² upper bound sieve on Chen's sifted set -/
+
+/-- For `d ∣ Pₛ z h`, every prime factor of `d` is a sifted prime, so
+`ν(d) = ∏_{q ∣ d} (q − 1)⁻¹` — Chen's classical density. -/
+theorem chenNu_eq_prod {h d z : ℕ} (hd : d ∣ Ps z h) (hd0 : d ≠ 0) :
+    chenNu h d = ∏ q ∈ d.primeFactors, ((q - 1 : ℕ) : ℝ)⁻¹ := by
+  rw [chenNu, ArithmeticFunction.prodPrimeFactors_apply hd0]
+  refine Finset.prod_congr rfl fun q hq => ?_
+  have hqp : q.Prime := (Nat.mem_primeFactors.mp hq).1
+  have hdq : q ∣ Ps z h := (Nat.mem_primeFactors.mp hq).2.1.trans hd
+  rw [if_pos (siftingPrimes_of_dvd_Ps hqp hdq)]
+
+/-- Unfolding `mainSum` for the Chen sieve. -/
+theorem chenSieve_mainSum (N h z : ℕ) (hh : Even h) (muPlus : ℕ → ℝ) :
+    (chenSieve N h z hh).mainSum muPlus
+      = ∑ d ∈ (Ps z h).divisors, muPlus d * chenNu h d := rfl
+
+/-- Unfolding `rem` for the Chen sieve: the deviation of `A_d` from `ν(d) · X`. -/
+theorem chenSieve_rem (N h z : ℕ) (hh : Even h) (d : ℕ) :
+    (chenSieve N h z hh).rem d
+      = (multCount N h d : ℝ) - chenNu h d * ((candidates N h).card : ℝ) := by
+  rw [BoundingSieve.rem, chenSieve_multSum, chenSieve_totalMass]
+  simp only [chenSieve]
+
+/-- **The Λ² sieve bounds Chen's sifted set.**
+
+For any coefficients `λ` with `λ 1 = 1`, Chen's sifted count is at most the main term
+`|A| · Σ_{d ∣ Pₛ} λ⁺(d) ν(d)` plus the remainder term `Σ_{d ∣ Pₛ} |λ⁺(d)| · |rem d|`.
+
+Together with `chenSieve_siftedSum` this is the combinatorial half of the upper bound
+in Chen's theorem; the analytic half is the evaluation of the main term. -/
+theorem chenSieve_siftedSum_le (N h z : ℕ) (hh : Even h) (lam : ℕ → ℝ) (hl : lam 1 = 1) :
+    (chenSieve N h z hh).siftedSum ≤
+        (chenSieve N h z hh).totalMass
+ * (chenSieve N h z hh).mainSum (BoundingSieve.lambdaSquared lam)
+      + (chenSieve N h z hh).errSum (BoundingSieve.lambdaSquared lam) :=
+  BoundingSieve.siftedSum_le_mainSum_errSum_of_upperMoebius _
+    (BoundingSieve.upperMoebius_lambdaSquared _ hl)
+
 end ChenSieve
