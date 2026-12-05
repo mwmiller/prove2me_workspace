@@ -250,6 +250,58 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   `goldbach-lean` proves Mertens (0 `sorry`) but *imports PNT* for it
   (`AnalyticNumberTheory/PrimeDistribution/PrimeNumberTheorem.lean` →
   `PrimeNumberTheoremAnd.MediumPNT`); its own doc comment notes the elementary route exists.
+
+  **Node 0 constant budget (worked through, all elementary).**  Writing
+  `−log∏_{q<z}(1−1/q) = ∑_{q<z}1/q + R(z)` with `0 ≤ R(z) ≤ R∞ = 0.3157`
+  (`R∞ = ∑_p ∑_{k≥2} 1/(k p^k)`, computed as `0.1931 + 0.0721 + 0.0231 + …`), a bound
+  `∑_{q<z}1/q ≤ log log z + K′` gives `c₀ = e^{−(K′+R∞)}`.  The elementary derivation of `K′`:
+  `∑_{n≤x}Λ(n)⌊x/n⌋ = log(x!)` forces `x·∑_{n≤x}Λ(n)/n = log(x!) + ∑_{n≤x}Λ(n){x/n}`, and
+  `∑Λ(n){x/n} ≤ ψ(x) ≤ x·log 4 + o(x)` (Mathlib `abs_psi_sub_theta_le_sqrt_mul_log` +
+  `theta_le_log4_mul_x`) gives `∑_{n≤x}Λ(n)/n ≤ log x + 0.386`; subtracting the prime-power
+  tail `∑_p log p/(p(p−1)) ≈ 0.74` yields `A(t) = ∑_{p≤t}log p/p ≤ log t − 0.354`, and Abel
+  with `1/log t` gives `K′ = 1 − log log 2 + (−0.354)/log 2 ≈ 0.856`, hence
+  `c₀ ≥ e^{−1.172} = 0.310`.  Combined with the `log(1−x) ≥ −x − x²` bound
+  `C(z) ≥ e^{−(π²/6−1)−(π⁴/90−1)} = 0.4832` this needs `c₀ ≥ 0.394` and **misses**.
+  The loss is entirely the `ψ(x) ≤ x log 4` slack: the true average of `{x/n}` is
+  `≈ (log 2)·ψ(x)`, so `A(t) − log t → −0.766` rather than `−0.354`, giving `K′ → M = 0.2615`
+  and `c₀ → e^{−γ} = 0.5615`.  **Closing node 0 therefore needs either a sharper
+  `∑_{n≤x}Λ(n){x/n}` bound (the `ψ(x) ≤ x log 4` slack is exactly the gap) or Mertens'
+  second theorem by another route.**
+
+  **Numeric audit of `chen_sifted_lower` (ChenSieve layers 7–9 + node 0).**  With layer 8's
+  Chebyshev input `|A| ≥ (log 2 − o(1))·N/log N` (PNT not needed for `|A|`) and layer 9's
+  `V(z) = 𝔖(h)·M(z)`, `M(z) ≈ 0.7414/log z`, `z = N^{1/10}` gives
+  `|A|·V(z) ≈ 5.14·𝔖·N/log²N`.  The Jurkat–Richert **lower** factor at
+  `s = log D/log z = 5` is `f(5) = 2e^γ·log 2/5 = 0.4938` (integrate `(s f(s))′ = F(s−1)`
+  across `[3,4]` then `[4,5]`; both pieces collapse to `2e^γ log 2`), so the sieve lower bound
+  yields `2.537·𝔖·N/log²N` — **4 % short of Chen's `2.6408`**.  Under PNT
+  (`|A| ~ N/log N`) the same computation gives `3.66 > 2.6408`.  So the assembly needs
+  `|A| ≥ 0.720·N/log N`, strictly better than Chebyshev's `log 2 = 0.693`; that is a real
+  analytic input (Mathlib ships only `Chebyshev.theta_ge` ⇒ `0.693`), not bookkeeping.
+
+  **Structural constraint on the lower sieve (`IsLowerMoebius`).**  The condition
+  `∑_{d∣n} μ⁻(d) ≤ 1_{n=1}` applied to a sifted prime `n = p` forces `1 + μ⁻(p) ≤ 0`, i.e.
+  **`μ⁻(p) ≤ −1` for every sifted prime**.  Consequently *no truncation* of Möbius weights is
+  admissible: setting `μ⁻(d) = 0` for `d ≥ D` leaves `∑_{d∣p}μ⁻(d) = 1 > 0` and is rejected,
+  while untruncated `μ⁻ = μ` has `errSum ≥ |A|·∑_{d∣P, d>N}ν(d) ≳ |A|·log z`, far too large.
+  Two admissible families remain, and they are the classical ones:
+  (i) **Bonferroni truncation** `μ⁻(d) = (−1)^{Ω(d)}` for `Ω(d) ≤ 2k+1`, which *is* lower
+  Moebius (`∑_{j≤2k+1}(−1)^j C(r,j) = (−1)^{2k+1}C(r−1,2k) ≤ 0` for `r > 2k+1`) but whose
+  `errSum` with only the trivial `A_d ≤ N/d + 1` is `≳ N·(log log z)^{2k+1}/(2k+1)!`, far
+  above `N/log²N`; and (ii) the **Jurkat–Richert `F₁/f₁` weights** of node 7, which satisfy the
+  constraint by construction and are what `chen_sifted_lower` must actually use.
+  `chenSieve_siftedSum_ge` with `μ⁻ = μ` (layer 6) is therefore a *combinatorial identity*,
+  not a usable bound — the plan's node 7 is load-bearing, not optional.
+
+  **Reference status (route-finding only, `goldbach-lean`).**  The reference contains
+  `MathlibNt.ChensTheorem.chens_theorem_unconditional` (`MathlibNt/ChensTheoremUnconditional.lean`,
+  26 lines, **0 `sorry`, 0 top-level `axiom`**), assembled from a *proved* Liu–Pan distribution
+  theorem (`…/Distribution/LiuPan/LiuPanUnweightedUnconditional.lean`) and
+  `ChenVerifiedPrerequisites` (Jurkat–Richert consumer + Liu–Selberg bridge).  Its
+  `AnalyticNumberTheory/Sieve/{LinearSieve,BombieriVinogradov}.lean` are **interfaces and
+  documentation only** — the classical Bombieri–Vinogradov theorem is explicitly *not asserted
+  there*.  Chen's import closure is ≈ 99 000 lines, so the full proof is a long project; the
+  reference is a map, not a shortcut (Apache-2.0, consulted never copied).
 * **Stage C — Selberg weights / `G(z)`.** Combinatorial.
   **DONE — `Work/ChenSelberg.lean`, 288 lines, 0 `sorry`, 0 errors.**  Proves, on top of
   Mathlib's `BoundingSieve`: `G_pos`/`G_ne_zero`; the divisor-reindexing identity
