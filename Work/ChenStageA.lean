@@ -1,6 +1,7 @@
 import Mathlib
 import ChenWeight
 import ChenTheoremII
+import ChenSieve
 import Theorems.Thm_chen_theorem_two_of_lower_bound
 
 /-!
@@ -19,6 +20,9 @@ The chain is
 What is proved here:
 
 * the **singular series** `𝔖(h)` and its positivity;
+* `V_eq_singularSeries_mul` — the exact bridge from the sieve's density product to the
+  singular series, `V(z) = 𝔖(h) · ∏_{2<q<z} (1 − 1/(q−1))` for even `0 < h`, `z > h`
+  (Stage B layer 9);
 * `chen_params_ok` — Chen's parameter constraints of `Work/ChenPlan.md` §3, i.e. node 8's
   remainder: `2 ≤ z`, `z < y`, `N + h < y³`.  Elementary, and *proved*;
 * `p2Count_ge_chen_bound` — the *numerical core*: Chen's margin
@@ -71,6 +75,124 @@ theorem singularSeriesQ_pos (h : ℕ) : 0 < singularSeriesQ h := by
 theorem singularSeries_pos (h : ℕ) : 0 < singularSeries h := by
   unfold singularSeries
   exact Rat.cast_pos.mpr (singularSeriesQ_pos h)
+
+/-! ## The density product `V(z)` factored through `𝔖(h)` -/
+
+/-- One factor of the singular series, cast to `ℝ`. -/
+lemma singularSeriesQ_factor (p : ℕ) (hp : 2 < p) :
+    (((((p : ℚ) - 1) / ((p : ℚ) - 2) : ℚ) : ℝ)) = ((p - 1 : ℕ) : ℝ) / ((p - 2 : ℕ) : ℝ) := by
+  have h1 : (1 : ℕ) ≤ p := by omega
+  have h2 : (2 : ℕ) ≤ p := by omega
+  push_cast
+  norm_cast
+
+/-- One factor of `V(z)` cancels one factor of `𝔖(h)`. -/
+lemma factor_cancel (p : ℕ) (hp : 2 < p) :
+    (((p - 1 : ℕ) : ℝ) / ((p - 2 : ℕ) : ℝ)) * (1 - ((p - 1 : ℕ) : ℝ)⁻¹) = 1 := by
+  have h2 : (0 : ℝ) < ((p - 2 : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < p - 2)
+  have h1 : (0 : ℝ) < ((p - 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < p - 1)
+  have hsub : ((p - 1 : ℕ) : ℝ) - 1 = ((p - 2 : ℕ) : ℝ) := by
+    have ha : (1 : ℕ) ≤ p := by omega
+    have hb : (2 : ℕ) ≤ p := by omega
+    rw [Nat.cast_sub ha, Nat.cast_sub hb, Nat.cast_one, Nat.cast_two]
+    ring
+  field_simp
+  linarith [hsub]
+
+/-- **Chen's density product `V(z)` is the singular series times an `h`-free product.**
+
+For even `0 < h` and `z > h`:
+
+    `V(z) = 𝔖(h) · ∏_{2 < q < z} (1 − 1/(q−1))`.
+
+Every odd prime below `z` falls into exactly one of two classes:
+
+* `q ∤ h` — it contributes `(q−2)/(q−1)` to `V(z)` and nothing to `𝔖(h)`;
+* `q ∣ h` — it contributes nothing to `V(z)`, but `(q−1)/(q−2)` to `𝔖(h)` *and*
+  `(q−2)/(q−1)` to the right-hand product, so the two cancel exactly.
+
+A prime dividing `h` and lying at `≥ z` would be the only discrepancy, and `z > h` excludes
+it.  What survives is a product that does not mention `h` at all — Stage D only has to bound
+it below by `c / log z` (Mertens, `Work/ChenPlan.md` node 0).  This is the exact bridge
+`chen_sifted_lower` needs, since its target is stated with `𝔖(h)` while the sieve produces
+`V(z)`. -/
+theorem V_eq_singularSeries_mul (h z : ℕ) (hh : Even h) (h0 : 0 < h) (hz : h + 1 ≤ z) :
+    ChenSieve.V z h = (singularSeriesQ h : ℝ) *
+      ∏ q ∈ (Finset.range z).filter (fun q => q.Prime ∧ 2 < q),
+        (1 - ((q - 1 : ℕ) : ℝ)⁻¹) := by
+  -- a prime not dividing `h` (with `h` even) is odd, hence `> 2`
+  have hodd : ∀ p : ℕ, p.Prime → ¬ p ∣ h → 2 < p := by
+    intro p hq hd
+    by_contra hle
+    have hp3 : 2 ≤ p := hq.two_le
+    have heq : p = 2 := by omega
+    rw [heq] at hd
+    exact hd (Even.two_dvd hh)
+  -- `V(z)` is the product over the primes below `z` that do not divide `h`
+  have hV : ChenSieve.V z h
+      = ∏ p ∈ (Finset.range z).filter (fun p => p.Prime ∧ ¬ p ∣ h),
+          (1 - ((p - 1 : ℕ) : ℝ)⁻¹) := rfl
+  -- the index set of `𝔖(h)` is exactly the primes below `z` that divide `h`
+  have hIdx : (Finset.range (h + 1)).filter (fun p => p.Prime ∧ p ∣ h ∧ 2 < p)
+      = (Finset.range z).filter (fun p => p.Prime ∧ 2 < p ∧ p ∣ h) := by
+    apply Finset.ext
+    intro p
+    simp only [Finset.mem_filter, Finset.mem_range]
+    constructor
+    · rintro ⟨hlt, hq, hd, h2⟩
+      have hle : p ≤ h := Nat.le_of_dvd h0 hd
+      exact ⟨by omega, hq, h2, hd⟩
+    · rintro ⟨hlt, hq, h2, hd⟩
+      have hle : p ≤ h := Nat.le_of_dvd h0 hd
+      exact ⟨by omega, hq, hd, h2⟩
+  have hcast : ∀ p ∈ (Finset.range z).filter (fun p => p.Prime ∧ 2 < p ∧ p ∣ h),
+      (((((p : ℚ) - 1) / ((p : ℚ) - 2) : ℚ) : ℝ)) = ((p - 1 : ℕ) : ℝ) / ((p - 2 : ℕ) : ℝ) :=
+    fun p hp => singularSeriesQ_factor p (Finset.mem_filter.mp hp).2.2.1
+  -- `𝔖(h)` as a real product over that index set
+  have hSS : (singularSeriesQ h : ℝ)
+      = ∏ p ∈ (Finset.range z).filter (fun p => p.Prime ∧ 2 < p ∧ p ∣ h),
+          ((p - 1 : ℕ) : ℝ) / ((p - 2 : ℕ) : ℝ) := by
+    rw [singularSeriesQ, Rat.cast_prod, hIdx]
+    exact Finset.prod_congr rfl hcast
+  -- the odd primes below `z` split by divisibility of `h`
+  have hAB : (Finset.range z).filter (fun q => q.Prime ∧ 2 < q)
+      = (Finset.range z).filter (fun p => p.Prime ∧ ¬ p ∣ h)
+        ∪ (Finset.range z).filter (fun p => p.Prime ∧ 2 < p ∧ p ∣ h) := by
+    apply Finset.ext
+    intro p
+    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_range]
+    constructor
+    · rintro ⟨hq, h2⟩
+      by_cases hd : p ∣ h
+      · right; exact ⟨hq, h2.1, h2.2, hd⟩
+      · left; exact ⟨hq, h2.1, hd⟩
+    · rintro (h | h)
+      · obtain ⟨hq, hq', hd⟩ := h
+        exact ⟨hq, hq', hodd p hq' hd⟩
+      · obtain ⟨hq, hq', h2, _⟩ := h
+        exact ⟨hq, hq', h2⟩
+  have hdis : Disjoint ((Finset.range z).filter (fun p => p.Prime ∧ ¬ p ∣ h))
+      ((Finset.range z).filter (fun p => p.Prime ∧ 2 < p ∧ p ∣ h)) :=
+    Finset.disjoint_left.mpr fun p hpA hpB =>
+      (Finset.mem_filter.mp hpA).2.2 (Finset.mem_filter.mp hpB).2.2.2
+  -- the product over the odd primes is the product over the two halves
+  have hprod : ∏ q ∈ (Finset.range z).filter (fun q => q.Prime ∧ 2 < q),
+          (1 - ((q - 1 : ℕ) : ℝ)⁻¹)
+      = (∏ p ∈ (Finset.range z).filter (fun p => p.Prime ∧ ¬ p ∣ h),
+            (1 - ((p - 1 : ℕ) : ℝ)⁻¹))
+        * (∏ p ∈ (Finset.range z).filter (fun p => p.Prime ∧ 2 < p ∧ p ∣ h),
+            (1 - ((p - 1 : ℕ) : ℝ)⁻¹)) := by
+    rw [hAB]
+    exact Finset.prod_union hdis
+  -- the `h`-dividing half of `𝔖` cancels the corresponding half of the `V` product
+  have hcancel : ∀ p ∈ (Finset.range z).filter (fun p => p.Prime ∧ 2 < p ∧ p ∣ h),
+      (((p - 1 : ℕ) : ℝ) / ((p - 2 : ℕ) : ℝ)) * (1 - ((p - 1 : ℕ) : ℝ)⁻¹) = 1 :=
+    fun p hp => factor_cancel p (Finset.mem_filter.mp hp).2.2.1
+  rw [hV, hSS, hprod]
+  rw [mul_left_comm]
+  rw [← Finset.prod_mul_distrib]
+  rw [Finset.prod_eq_one hcancel]
+  rw [mul_one]
 
 /-! ## Chen's parameters -/
 
