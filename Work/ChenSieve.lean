@@ -549,4 +549,68 @@ theorem chenSieve_siftedSum_ge (N h z : ℕ) (hh : Even h) (muMinus : ℕ → �
   rw [← chenSieve_siftedSum N h z hh]
   exact siftedSum_ge_mainSum_errSum_of_lowerMoebius _ muMinus hl
 
+/-! ### Chen's density product `V(z)` -/
+
+/-- `(Pₛ z h).primeFactors` is exactly the sifted-prime set. -/
+theorem Ps_primeFactors (z h : ℕ) : (Ps z h).primeFactors = siftingPrimes z h :=
+  Nat.primeFactors_prod fun _q hq => (Finset.mem_filter.mp hq).2.1
+
+/-- The sieve density `ν` is multiplicative. -/
+theorem chenNu_mult (h : ℕ) : (chenNu h).IsMultiplicative :=
+  ArithmeticFunction.IsMultiplicative.prodPrimeFactors _
+
+/-- **Chen's density product `V(z)`**: the density of the sifted set among the candidates,
+
+`V(z) = ∏_{q < z, q ∤ h} (1 − 1/(q−1))`.
+
+This is the product whose Mertens-type asymptotic supplies the `𝔖(h)/log z` factor in
+Chen's `2.6408 · 𝔖(N) · N / log²N`. -/
+noncomputable def V (z h : ℕ) : ℝ :=
+  ∏ q ∈ siftingPrimes z h, (1 - ((q - 1 : ℕ) : ℝ)⁻¹)
+
+/-- **The Möbius main term of Chen's sieve is exactly `V(z)`.**
+
+`mainSum μ = ∑_{d ∣ Pₛ} μ(d) ν(d) = ∏_{q ∣ Pₛ} (1 − ν(q))`, and `ν(q) = 1/(q−1)` at a
+sifted prime — so the main term of the sieve *is* Chen's `V(z)`. -/
+theorem chenSieve_mainSum_V (N h z : ℕ) (hh : Even h) :
+    (chenSieve N h z hh).mainSum (fun d => (μ d : ℝ)) = V z h := by
+  rw [chenSieve_mainSum, V]
+  rw [(ArithmeticFunction.IsMultiplicative.prodPrimeFactors_one_sub_of_squarefree
+      (chenNu h) (chenNu_mult h) (Ps_squarefree z h)).symm]
+  rw [Ps_primeFactors]
+  exact Finset.prod_congr rfl fun q hq => by
+    have hq1 : q.Prime := (Finset.mem_filter.mp hq).2.1
+    have hq2 : ¬ q ∣ h := (Finset.mem_filter.mp hq).2.2
+    rw [chenNu_prime h q hq1, if_pos ⟨hq1, hq2⟩]
+
+/-! ### Möbius weights are admissible for both bound sieves -/
+
+/-- `∑_{d ∣ n} μ d = 1_{n = 1}`, so Möbius weights are **lower** Moebius. -/
+theorem isLowerMoebius_moebius : IsLowerMoebius (fun d => (μ d : ℝ)) :=
+  fun n => by rw [ChenSelberg.sum_moebius_divisors]
+
+/-- Möbius weights are also **upper** Moebius (the same identity, read the other way). -/
+theorem isUpperMoebius_moebius : BoundingSieve.IsUpperMoebius (fun d => (μ d : ℝ)) :=
+  fun n => by rw [ChenSelberg.sum_moebius_divisors]
+
+/-- **Chen's sifted count is at least `|A| · V(z)` minus the sieve remainder.**
+
+This is the combinatorial core of `chen_sifted_lower`: the Fundamental Lemma + Mertens
+only have to evaluate `V(z)` and bound `errSum`. -/
+theorem chenSieve_siftedSum_ge_V (N h z : ℕ) (hh : Even h) :
+    (chenSieve N h z hh).totalMass * V z h
+        - (chenSieve N h z hh).errSum (fun d => (μ d : ℝ)) ≤ ((sifted N h z : ℕ) : ℝ) := by
+  rw [← chenSieve_mainSum_V N h z hh]
+  exact chenSieve_siftedSum_ge N h z hh _ isLowerMoebius_moebius
+
+/-- **Chen's sifted count is at most `|A| · V(z)` plus the sieve remainder** (the mirror
+inequality — Möbius weights are upper Moebius too). -/
+theorem chenSieve_siftedSum_le_V (N h z : ℕ) (hh : Even h) :
+    ((sifted N h z : ℕ) : ℝ) ≤
+        (chenSieve N h z hh).totalMass * V z h
+      + (chenSieve N h z hh).errSum (fun d => (μ d : ℝ)) := by
+  rw [← chenSieve_siftedSum N h z hh, ← chenSieve_mainSum_V N h z hh]
+  exact BoundingSieve.siftedSum_le_mainSum_errSum_of_upperMoebius _
+    isUpperMoebius_moebius
+
 end ChenSieve
