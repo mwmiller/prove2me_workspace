@@ -444,6 +444,40 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   > is no longer sufficient.)  This *raises* node 0's target from `0.4178` to `0.45348`
   > but *removes PNT from the DAG entirely* — a strictly cheaper trade.
 
+  > **`x₀`-split WITHDRAWN — see the node-0 block further down.**  The `x₀` figures quoted
+  > above came from a script with a sign error and do not survive honest re-derivation.
+  > Node 3 itself is unaffected: it is now the *load-bearing* input (see below).
+
+  **Node 3 — proof architecture (worked out, not yet started).**  Goal:
+  `ψ n ≥ A·n − C·log n − C'` with `A = (log2)/2+(log3)/3+(log5)/5−(log30)/30 = 0.92129`.
+  Four pieces, all elementary:
+
+  1. **`f : ℕ → ℕ`, `f u = u - u/2 - u/3 - u/5 + u/30`, satisfies `f u ∈ {0,1}`.**
+     Write `f u = ∑_{k ≤ u} g k` with `g k = 1 - 1_{2∣k} - 1_{3∣k} - 1_{5∣k} + 1_{30∣k}`.
+     `g` is `30`-periodic and `∑_{k=1}^{30} g k = f 30 = 0`, hence **`f` itself is
+     `30`-periodic**: only `u = 0..29` need checking (30 `norm_num` cases), then
+     `Nat.mod_add_div u 30` + `interval_cases`.  No number theory beyond `Nat.div`.
+  2. **`log (m!) = ∑_{p^k ≤ m, p prime} log p * ⌊m/p^k⌋`.**  Λ-free route:
+     `log j = ∑_{d ∣ j, d a prime power} log p` (i.e. `∑ e_p log p` over
+     `j.factorization`), then交换 sums: `∑_{j≤m}∑_{p^k∣j}log p = ∑_{p^k≤m}log p·⌊m/p^k⌋`.
+     **No von Mangoldt in Mathlib** (confirmed: zero hits for `vonMangault`), so define
+     the prime-power sum directly; `ArithmeticFunction` is not needed.
+  3. **Stirling sandwich for `L m = log m!`:** `L m = m·log m - m + r m` with
+     `1 ≤ r m ≤ log (m+1) + 1`, from `MonotoneOn.sum_le_integral` /
+     `MonotoneOn.integral_le_sum` (`Mathlib/Analysis/SumIntegralComparisons.lean:124,134`)
+     applied to the increasing `log`, plus `∫ log = t·log t - t`.
+     Then `T := L n - L (n/2) - L (n/3) - L (n/5) + L (n/30) = A·n + O(log n)`
+     because `∑ c_a = -1` and `∑ c_a/a = 0` (the `x log x` terms cancel).
+  4. **`T ≤ ψ n`** from pieces 1–2: `T = ∑_{p^k≤n} log p · f (n/p^k)` and `0 ≤ f ≤ 1`.
+     Then `θ n ≥ ψ n - √n·log n` (Mathlib `abs_psi_sub_theta_le_sqrt_mul_log`),
+     and `π n ≥ θ n / log n` (Mathlib `theta_le_pi_mul_log`).
+     Finally `|candidates N h| = π N - ω(h)` so `ρ → A = 0.92129`.
+
+  Mathlib assets confirmed in `Chebyshev.lean`: `psi_eq_sum_mul_log_prime` (L270),
+  `theta_le_pi_mul_log` (L823), `abs_psi_sub_theta_le_sqrt_mul_log` (L414),
+  `theta_le_log4_mul_x` (L195), `psi_le_const_mul_self` (L457),
+  `primeCounting_eq_theta_div_log_add_integral` (L637).
+
   **Structural constraint on the lower sieve (`IsLowerMoebius`).**  The condition
   `∑_{d∣n} μ⁻(d) ≤ 1_{n=1}` applied to a sifted prime `n = p` forces `1 + μ⁻(p) ≤ 0`, i.e.
   **`μ⁻(p) ≤ −1` for every sifted prime**.  Consequently *no truncation* of Möbius weights is
