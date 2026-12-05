@@ -141,6 +141,11 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
         └── weights `w = μ`, `G > 0`, `Σ₁ = 1/G` proved in `Work/ChenSelberg.lean`
 7.  Fundamental Lemma of the Sieve (Jurkat–Richert)     [combinatorial, given a level]
         ├── needs 5 for the Σ₂ error
+        ├── ✔ combinatorial core DONE (Work/ChenSieve.lean, 0 sorry): the exact
+        │   sieve identity, the A_d prime-in-AP reformulation, the BoundingSieve
+        │   instance, the Λ² upper sieve, the lower sieve Mathlib lacks, and
+        │   `|A|·V(z) − err ≤ sifted ≤ |A|·V(z) + err`
+        └── ✘ level-D truncation + Φ/φ/f(5) numerics  ──►  Stage D input (named hypotheses)
 8.  Chen weight + decomposition (§1)                    [elementary]   ✔ DONE
 9.  Assemble §2  ──►  quantitative Chen bound            ✔ DONE (Work/ChenStageA.lean)
 10. Apply published chen_theorem_two_of_lower_bound  ──►  chen_theorem_two
@@ -180,6 +185,28 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   `chen_sifted_lower` (nodes 7 lower + 3) and `chen_penalty_upper` (nodes 6 + 7 upper + 5).
 * **Stage B — Fundamental Lemma of the Sieve.** Combinatorial, self-contained, no
   analysis. The single highest-value leaf.  **This is now the critical path.**
+  **CORE DONE — `Work/ChenSieve.lean`, 616 lines, 0 `sorry`, 0 errors.**  Seven layers:
+  1. `sifted_eq_sum_moebius_multCount` — the exact identity
+     `sifted N h z = ∑_{d ∣ P z} μ d · A_d`;
+  2. the `A_d` prime-in-AP reformulation (`dvd_add_iff_mod`,
+     `multCount_eq_card_filter_mod`, `multCount_le_totalMass`);
+  3. the sifting product `P_s z h` (primes `< z` that do not divide `h`) and the bridge
+     `coprime_partner_iff` showing sifting at `q ∣ h` removes nothing;
+  4. the `BoundingSieve` instance `chenSieve` — support = partners `p + h`,
+     `prodPrimes = P_s z h`, `nu q = 1/(q−1)`, all four sieve axioms discharged — with
+     `chenSieve_multSum` / `chenSieve_siftedSum` / `chenSieve_totalMass` identifying its
+     data with Chen's `A_d`, `sifted`, `|candidates|`;
+  5. the Λ² **upper** bound `siftedSum ≤ |A|·mainSum λ² + errSum λ²`
+     (`chenSieve_siftedSum_le`), plus `chenNu_eq_prod`, `chenSieve_mainSum`,
+     `chenSieve_rem`;
+  6. the **lower** bound sieve Mathlib does not ship — `IsLowerMoebius`,
+     `siftedSum_ge_sum_of_lowerMoebius`,
+     `siftedSum_ge_mainSum_errSum_of_lowerMoebius`, `chenSieve_siftedSum_ge`;
+  7. Chen's density product `V z h = ∏_{q<z, q∤h} (1 − 1/(q−1))`, the identity
+     `mainSum μ = V z h`, Möbius admissible for *both* bound sieves, and the two-sided pin
+     `|A|·V(z) − errSum μ ≤ sifted N h z ≤ |A|·V(z) + errSum μ`.
+  **Open follow-up:** the level-`D` truncation `∑_{d<D}` and the Fundamental Lemma
+  numerics `Φ(log D/log z)`, `f(5)` — stated as named hypotheses handed to Stage D.
 * **Stage C — Selberg weights / `G(z)`.** Combinatorial.
   **DONE — `Work/ChenSelberg.lean`, 288 lines, 0 `sorry`, 0 errors.**  Proves, on top of
   Mathlib's `BoundingSieve`: `G_pos`/`G_ne_zero`; the divisor-reindexing identity
@@ -189,8 +216,10 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   (`w = μ` attains main term exactly `1/G`); and **optimality**
   `mainSum_lambdaSquared_ge_inv_G` (no admissible `w` beats `1/G`).  The optimality proof is
   `∑_{l ∣ P} μ(l)·T(l) = 1` from `w 1 = 1` (Möbius inversion, `sum_moebius_divisors`) followed
-  by Titu's lemma `Finset.sq_sum_div_le_sum_sq_div`.  Open follow-up: instantiate a
-  `BoundingSieve` over Chen's `sifted`/`rough` so these feed `Σ₁` in Stage A.
+  by Titu's lemma `Finset.sq_sum_div_le_sum_sq_div`.  **Follow-up DONE:** the
+  `BoundingSieve` over Chen's `sifted` set is `ChenSieve.chenSieve`
+  (`Work/ChenSieve.lean` layer 4), so `G`, `mainSum` and `errSum` now feed Stage A directly
+  through `chenSieve_mainSum_V` (`mainSum μ = V(z)`).
 * **Stage D — Siegel–Walfisz, then zero-free region, then BV.** The analytic stack; the
   long pole.
 
