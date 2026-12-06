@@ -265,4 +265,115 @@ theorem step_log_le (n : ℕ) (hn : 2 ≤ n) :
     Real.log_div hsp.ne' hnpos.ne'
   linarith
 
+/-! ### The counting lemma `n · A(n) ≤ log(n!) + θ(n)` -/
+
+/-- The primes `≤ n`, as a reducible abbreviation of the filter inside `sumLogDiv`. -/
+private abbrev P (n : ℕ) : Finset ℕ := (Finset.range (n + 1)).filter (fun p => p.Prime)
+
+/-- Quotient/remainder split of a cast natural division. -/
+private theorem cast_div_add_mod (n p : ℕ) (hp : p ≠ 0) :
+    (n : ℝ) / (p : ℝ) = ((n / p : ℕ) : ℝ) + ((n % p : ℕ) : ℝ) / (p : ℝ) := by
+  have heq : (n : ℝ) = ((p * (n / p) + n % p : ℕ) : ℝ) :=
+    congrArg Nat.cast (Nat.div_add_mod n p).symm
+  have hp0 : (p : ℝ) ≠ 0 := by exact_mod_cast hp
+  rw [heq, Nat.cast_add, Nat.cast_mul, add_div]
+  rw [mul_div_cancel_left₀ _ hp0]
+
+/-- Quotient half: `∑_{p ≤ n} log p · ⌊n/p⌋ ≤ log(n!)`, by swapping the double
+sum and bounding `log(rad m) ≤ log m`. -/
+private theorem count_part1 (n : ℕ) :
+    ∑ p ∈ P n, Real.log p * ((n / p : ℕ) : ℝ) ≤ Real.log (Nat.factorial n) := by
+  have hind : ∀ p : ℕ, ((n / p : ℕ) : ℝ) =
+      ∑ e ∈ Finset.range n, if p ∣ e + 1 then (1:ℝ) else 0 := fun p => by
+    have hcast : ∀ s : Finset ℕ, (s.card : ℝ) = ∑ e ∈ s, (1:ℝ) := fun s => by
+      rw [Finset.card_eq_sum_ones, Nat.cast_sum]
+      simp
+    rw [← Nat.card_multiples, hcast, ← Finset.sum_filter]
+  calc
+    ∑ p ∈ P n, Real.log p * ((n / p : ℕ) : ℝ)
+        = ∑ p ∈ P n, ∑ e ∈ Finset.range n, if p ∣ e + 1 then Real.log p else 0 := by
+      refine Finset.sum_congr rfl fun p hp => ?_
+      rw [hind p, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun e he => by by_cases h : p ∣ e + 1 <;> simp [h]
+    _ = ∑ e ∈ Finset.range n, ∑ p ∈ P n, if p ∣ e + 1 then Real.log p else 0 := by
+      rw [Finset.sum_comm]
+    _ = ∑ e ∈ Finset.range n, ∑ p ∈ (e + 1).primeFactors, Real.log p := by
+      refine Finset.sum_congr rfl fun e he => ?_
+      have hn : e < n := Finset.mem_range.mp he
+      rw [← Finset.sum_filter]
+      have heq : (P n).filter (fun p => p ∣ e + 1) = (e + 1).primeFactors := by
+        refine Finset.ext fun p => ?_
+        show p ∈ ((Finset.range (n + 1)).filter (fun q => q.Prime)).filter (fun p => p ∣ e + 1)
+            ↔ p ∈ (e + 1).primeFactors
+        simp only [Finset.mem_filter, Nat.mem_primeFactors]
+        constructor
+        · rintro ⟨⟨_, hprime⟩, hdvd⟩
+          exact ⟨hprime, hdvd, by omega⟩
+        · rintro ⟨hprime, hdvd, _⟩
+          have hle : p ≤ e + 1 := Nat.le_of_dvd (by omega) hdvd
+          have hn : e < n := Finset.mem_range.mp he
+          exact ⟨⟨Finset.mem_range.mpr (by omega), hprime⟩, hdvd⟩
+      rw [heq]
+    _ = ∑ e ∈ Finset.range n, Real.log ((UniqueFactorizationMonoid.radical (e + 1) : ℕ) : ℝ) := by
+      refine Finset.sum_congr rfl fun e he => ?_
+      rw [Nat.radical_eq_prod_primeFactors, Nat.cast_prod, ← Real.log_prod]
+      · exact fun p hp => by
+          exact_mod_cast (ne_of_gt (Nat.Prime.pos (Nat.mem_primeFactors.mp hp).1))
+    _ ≤ ∑ e ∈ Finset.range n, Real.log ((e + 1 : ℕ) : ℝ) :=
+      Finset.sum_le_sum fun e he => Real.log_le_log
+        (by exact_mod_cast Nat.radical_pos (e + 1))
+        (by exact_mod_cast Nat.radical_le_self_iff.mpr (Nat.succ_ne_zero e))
+    _ = Real.log (Nat.factorial n) := by
+      rw [Nat.factorial_eq_prod_range_add_one, Nat.cast_prod, Real.log_prod]
+      · exact fun i _ => by exact_mod_cast (Nat.succ_ne_zero i)
+
+/-- Remainder half: `∑_{p ≤ n} log p · {n/p} ≤ θ(n)`. -/
+private theorem count_part2 (n : ℕ) :
+    ∑ p ∈ P n, Real.log p * (((n % p : ℕ) : ℝ) / ((p : ℕ) : ℝ)) ≤ Chebyshev.theta n := by
+  rw [Chebyshev.theta_eq_sum_primesLE_log, Nat.primesLE_eq_filter_range]
+  refine Finset.sum_le_sum fun p hp => ?_
+  have hpp : p.Prime := (Finset.mem_filter.mp hp).2
+  have hp0 : 0 < p := Nat.Prime.pos hpp
+  have h0 : (0:ℝ) < p := by exact_mod_cast hp0
+  have hfrac : (((n % p : ℕ) : ℝ) / ((p : ℕ) : ℝ)) ≤ 1 := by
+    have hlt : (n % p : ℕ) < p := Nat.mod_lt n hp0
+    rw [div_le_iff₀ h0]
+    simp only [one_mul]
+    exact_mod_cast hlt.le
+  have hlog : 0 ≤ Real.log p :=
+    Real.log_nonneg (le_trans (by norm_num : (1:ℝ) ≤ 2) (by exact_mod_cast hpp.two_le))
+  calc Real.log p * (((n % p : ℕ) : ℝ) / ((p : ℕ) : ℝ)) ≤ Real.log p * 1 :=
+      mul_le_mul_of_nonneg_left hfrac hlog
+    _ = Real.log p := mul_one _
+
+/-- **Counting lemma.** For every `n`, `n · A(n) ≤ log(n!) + θ(n)` where
+`A(n) = ∑_{p ≤ n} log p / p`.
+
+Splitting `n/p = ⌊n/p⌋ + {n/p}`, the quotient part is `∑_p log p · ⌊n/p⌋ =
+∑_{m ≤ n} log rad m ≤ log(n!)` and the remainder part is `≤ θ(n)`.  This is the
+analytic heart of the Mertens-I tail bound. -/
+theorem count_le (n : ℕ) :
+    (n : ℝ) * sumLogDiv n ≤ Real.log (Nat.factorial n) + Chebyshev.theta n := by
+  show (n : ℝ) * ∑ p ∈ P n, Real.log p / p ≤ Real.log (Nat.factorial n) + Chebyshev.theta n
+  rw [Finset.mul_sum]
+  have hp0 : ∀ p ∈ P n, p ≠ 0 :=
+    fun p hp => ne_of_gt (Nat.Prime.pos (Finset.mem_filter.mp hp).2)
+  have hsplit : ∀ p ∈ P n, (n : ℝ) * (Real.log p / p) =
+      Real.log p * ((n / p : ℕ) : ℝ) +
+        Real.log p * (((n % p : ℕ) : ℝ) / ((p : ℕ) : ℝ)) := fun p hp => by
+    have h1 : (n : ℝ) * (Real.log p / p) = Real.log p * ((n : ℝ) / (p : ℝ)) := by
+      rw [div_eq_mul_inv]
+      ring
+    rw [h1, cast_div_add_mod n p (hp0 p hp), mul_add]
+  calc
+    ∑ p ∈ P n, (n : ℝ) * (Real.log p / p)
+        = ∑ p ∈ P n, (Real.log p * ((n / p : ℕ) : ℝ) +
+            Real.log p * (((n % p : ℕ) : ℝ) / ((p : ℕ) : ℝ))) :=
+      Finset.sum_congr rfl hsplit
+    _ = (∑ p ∈ P n, Real.log p * ((n / p : ℕ) : ℝ)) +
+          ∑ p ∈ P n, Real.log p * (((n % p : ℕ) : ℝ) / ((p : ℕ) : ℝ)) :=
+      Finset.sum_add_distrib
+    _ ≤ Real.log (Nat.factorial n) + Chebyshev.theta n :=
+      add_le_add (count_part1 n) (count_part2 n)
+
 end ChenMertensOne
