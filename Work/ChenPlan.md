@@ -474,6 +474,60 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   > above came from a script with a sign error and do not survive honest re-derivation.
   > Node 3 itself is unaffected: it is now the *load-bearing* input (see below).
 
+  > **`f(5)` RESOLVED — both previously recorded values were wrong (2026-12-06).**
+  > The `f(5)` provenance question is settled by the definition of Chen's equation-(26)
+  > lower-sieve factor, which is the dimension-one lower linear-sieve factor at `s = 5`:
+  >
+  >     F(s) = (2·e^γ / s) · ( log(s−1) + ∫₃^{s−1} [ ∫₂^{u−1} log(t−1)/t dt ] / u du )
+  >     f(5) = F(5) = (2·e^γ/5) · (log 4 + J),   J = ∫₃⁴ inner(u)/u du = 0.0148863467
+  >
+  > so **`log 4 + J = 1.4011807078`** and **`f(5) = 0.9982417245`** (numeric check: `F`
+  > rises `0.9326 (3.5) → 0.9784 (4) → 0.9936 (4.5) → 0.9982 (5) → 0.9999 (6)`,
+  > i.e. a genuine lower factor, monotone up to `≈7` and always `≤ 1`).
+  > Script: `/tmp/f5.py`, `/tmp/f5b.py`.
+  >
+  > *Why the two earlier values fail arithmetically*:
+  >
+  > * `f(5) = 0.4938` came from `(2e^γ/5)·log 2`, i.e. it silently substituted
+  >   `log 4 + J := log 2`.  But `J ≥ 0`, so `log 4 + J ≥ log 4 = 1.3863 > 0.6931`.
+  >   **Impossible.**
+  > * `f(5) = 0.3509` came from `(2e^γ/5)·0.49254`, i.e. from `B₀ = 8(log 4 + J) = 3.9404`.
+  >   But `8·(log 4 + J) ≥ 8·1.3863 = 11.09 > 3.9404`.  **Impossible.**  The `3.9404`
+  >   is a *different* `8`: Liu's eq. (11) `M₁ ≤ [8+O(ε)]·𝔖/log N · 0.49254·N/log N`,
+  >   where `8` is **Lemma 3's** Selberg constant and `0.49254` is **Lemma 4's**
+  >   `∑ f(a)/a·log(N/a)` bound.  It has nothing to do with Chen's lower-sieve
+  >   coefficient `8·(log 4 + J)` (which numerically equals `11.2094`).
+  >   Verified against arXiv:2203.07871v1 §I eq. (5) and §III eq. (11) directly.
+  >
+  > *Consequence for the budget.*  With `f(5) = 0.99824` the single product constraint
+  > becomes
+  >
+  >     ρ · Mconst ≥ 2.6408 / (10 · f(5)) = 2.6408 / 9.98242 = **0.26455**
+  >
+  > | `ρ` | source | needs `Mconst ≥` | needs `c₀ ≥` (at `C ≥ 0.64`) |
+  > |---|---|---|---|
+  > | `0.69315` | Mathlib `theta_ge` (free) | `0.38167` | **`0.29818`** |
+  > | `0.92129` | **Chebyshev `A`, elementary** | `0.28715` | **`0.22434`** |
+  > | `1.0` | PNT | `0.26455` | `0.20668` |
+  >
+  > The naive uniform Abel bound `c₀ = 0.30654` (`K′ = 1/2 − log log 2 = 0.86651`,
+  > `R∞ = 0.315718`) now **clears every row**, including the free Mathlib row.
+  > **Node 0's constant pressure is gone** — no 168-log `Sbound` package is needed
+  > for the budget; the remaining node-0 obligation is only to *prove*
+  > `M(z) ≥ 0.299/log z` (true uniform value `≈ 0.65`, so ~2× slack).
+  >
+  > *The real node-0 obstacle is no longer a constant but a theorem*: `P(z) ≥ c₀/log z`
+  > is equivalent to `∑_{p<z} 1/p ≤ log log z + O(1)` (Mertens I).  Chebyshev
+  > `π(x) ≤ log4·x/log x` only yields `∑ 1/p ≤ log4·log log x + O(1)`, i.e.
+  > `P(z) ≥ c/(log z)^{1.386}` — **the exponent is the problem, not the constant**.
+  > Getting exponent `1` needs `π(x) ≤ (1+o(1))·x/log x`-strength input.
+  > *Status: open; decide Mertens-first-theorem route vs. a direct bound on `M(z)`.*
+  >
+  > *Also superseded:* the `K′`-chase tables below (`0.475082` target, 303/430-prime
+  > packages, 168-log `Sbound` partition) were all derived under `f(5)=0.4938`.
+  > At `c₀ ≥ 0.299` the required `K′` is `≤ 1/2 − log log 2 = 0.86651` — already the
+  > elementary uniform value.  **Those packages are retained as reference only.**
+
   **Node 3 — proof architecture (worked out, not yet started).**  Goal:
   `ψ n ≥ A·n − C·log n − C'` with `A = (log2)/2+(log3)/3+(log5)/5−(log30)/30 = 0.92129`.
   Four pieces, all elementary:
