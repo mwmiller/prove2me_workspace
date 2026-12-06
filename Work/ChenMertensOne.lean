@@ -424,4 +424,107 @@ theorem sumLogDiv_tail (n : ℕ) (hn : 16 ≤ n) :
     exact tail_num n hn
   exact le_of_mul_le_mul_left hle hnpos
 
+/-! ### The Abel head `H = ∑_{n=2}^{15} A(n)·w n`
+
+The Abel identity of node 0 splits `∑_{p≤N} 1/p` into `A(N)/log N` plus a sum of
+`A(n)·w n` over `n`.  This block bounds the head of that sum, `2 ≤ n ≤ 16`,
+by `S15 - 3/8`: the head inequality `A(n) ≤ log n - (log 2)/2` contributes
+`1 - log n/log(n+1)` per term and a residue `-(log 2)/2 · w n`, which
+telescopes to exactly `3/8`.
+-/
+
+/-- Abel coefficient `1 / log n`. -/
+noncomputable def vInv (n : ℕ) : ℝ := 1 / Real.log n
+
+/-- Abel weight `w n = 1/log n - 1/log(n+1)`, the coefficient of `A(n)`. -/
+noncomputable def wght (n : ℕ) : ℝ := vInv n - vInv (n + 1)
+
+/-- `w n ≥ 0` for `n ≥ 2`, so the head inequality may be multiplied by it. -/
+theorem wght_nonneg (n : ℕ) (hn : 2 ≤ n) : 0 ≤ wght n := by
+  unfold wght vInv
+  have h1 : (1 : ℝ) < (n : ℝ) :=
+    lt_of_lt_of_le (by norm_num : (1 : ℕ) < 2) hn |> fun h => by exact_mod_cast h
+  have h2 : (1 : ℝ) < ((n + 1 : ℕ) : ℝ) := by
+    exact_mod_cast (lt_of_lt_of_le (by norm_num : (1 : ℕ) < 2) (by omega : 2 ≤ n + 1))
+  have hp : 0 < Real.log (n : ℝ) := Real.log_pos h1
+  have hq : 0 < Real.log ((n + 1 : ℕ) : ℝ) := Real.log_pos h2
+  have hlt : Real.log (n : ℝ) < Real.log ((n + 1 : ℕ) : ℝ) :=
+    Real.log_lt_log (by positivity) (by exact_mod_cast (by omega : (n : ℕ) < n + 1))
+  field_simp
+  linarith
+
+/-- Pointwise head step: multiplying `A(n) ≤ log n - d` by `w n ≥ 0` turns the
+left factor into `1 - log n/log(n+1)` and leaves `d · w n` as residue. -/
+theorem head_step (n : ℕ) (hn : 2 ≤ n) (d : ℝ)
+    (hA : sumLogDiv n ≤ Real.log n - d) :
+    sumLogDiv n * wght n
+      ≤ (1 - Real.log (n : ℝ) / Real.log ((n + 1 : ℕ) : ℝ)) - d * wght n := by
+  have hn0 : (0 : ℝ) ≤ wght n := wght_nonneg n hn
+  have h := mul_le_mul_of_nonneg_right hA hn0
+  rw [show (Real.log n - d) * wght n
+      = (Real.log (n : ℝ) * wght n) - d * wght n by ring] at h
+  have h1 : Real.log (n : ℝ) * wght n
+      = 1 - Real.log (n : ℝ) / Real.log ((n + 1 : ℕ) : ℝ) := by
+    unfold wght vInv
+    have hn1 : (1 : ℝ) < (n : ℝ) :=
+      lt_of_lt_of_le (by norm_num : (1 : ℕ) < 2) hn |> fun hh => by exact_mod_cast hh
+    have hp : Real.log (n : ℝ) ≠ 0 := (Real.log_pos hn1).ne'
+    rw [mul_sub, mul_div_cancel₀ _ hp]
+    simp only [div_eq_mul_inv]
+    ring
+  rw [h1] at h
+  linarith
+
+/-- `∑_{m ≤ n < k} w n = 1/log m - 1/log k`: the Abel weights telescope. -/
+theorem sum_wght (m k : ℕ) (hmk : m ≤ k) :
+    ∑ n ∈ Finset.Ico m k, wght n = vInv m - vInv k := by
+  unfold wght
+  have hf : ∀ n ∈ Finset.Ico m k,
+      vInv n - vInv (n + 1) = -(vInv (n + 1) - vInv n) := fun _ _ => by ring
+  rw [Finset.sum_congr rfl hf, Finset.sum_neg_distrib,
+    Finset.sum_Ico_sub (f := vInv) hmk]
+  ring
+
+/-- The head summand `1 - log n/log(n+1)` reindexed onto `range 14`. -/
+theorem head_summand_Ico :
+    ∑ n ∈ Finset.Ico (2 : ℕ) 16,
+        (1 - Real.log (n : ℝ) / Real.log ((n + 1 : ℕ) : ℝ))
+      = ∑ i ∈ Finset.range 14,
+        (1 - Real.log ((i + 2 : ℕ) : ℝ) / Real.log ((i + 3 : ℕ) : ℝ)) := by
+  rw [Finset.sum_Ico_eq_sum_range]
+  simp only [show (16 : ℕ) - 2 = 14 from by norm_num]
+  exact Finset.sum_congr rfl fun i _ => by
+    rw [show (2 : ℕ) + i = i + 2 from Nat.add_comm 2 i]
+
+/-- The residue telescopes to exactly `3/8`. -/
+theorem head_residue :
+    (Real.log 2 / 2) * (vInv 2 - vInv 16) = (3 / 8 : ℝ) := by
+  have h2pos : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
+  unfold vInv
+  show Real.log 2 / 2 * (1 / Real.log ((2 : ℕ) : ℝ) - 1 / Real.log ((16 : ℕ) : ℝ)) = _
+  simp only [show ((2 : ℕ) : ℝ) = 2 from rfl, show ((16 : ℕ) : ℝ) = 16 from rfl]
+  rw [ChenLog.log16_eq]
+  field_simp
+  ring
+
+/-- **Head bound.** `H = ∑_{n=2}^{15} A(n)·w n ≤ 1.26874 - 3/8 = 0.89374`. -/
+theorem abel_head :
+    ∑ n ∈ Finset.Ico 2 16, sumLogDiv n * wght n
+      ≤ (1.26874 : ℝ) - 3 / 8 := by
+  have hstep : ∀ n ∈ Finset.Ico 2 16,
+      sumLogDiv n * wght n
+        ≤ (1 - Real.log (n : ℝ) / Real.log ((n + 1 : ℕ) : ℝ))
+            - (Real.log 2 / 2) * wght n := by
+    intro n hn
+    have hmem := Finset.mem_Ico.mp hn
+    exact head_step n (by omega) (Real.log 2 / 2)
+      (sumLogDiv_head n (by omega) (by omega))
+  have hsum := Finset.sum_le_sum hstep
+  rw [Finset.sum_sub_distrib] at hsum
+  rw [← Finset.mul_sum] at hsum
+  rw [head_summand_Ico] at hsum
+  rw [sum_wght 2 16 (by norm_num)] at hsum
+  rw [head_residue] at hsum
+  linarith [s15_le]
+
 end ChenMertensOne
