@@ -259,4 +259,285 @@ theorem pi_ge_theta (n : ℕ) (hn : 2 ≤ n) :
   rw [div_le_iff₀ hl]
   linarith
 
+/-! ## Piece 4d: the numeric constant `A = 0.92129` -/
+
+/-- Chebyshev's 1852 constant
+
+`A = (log 2)/2 + (log 3)/3 + (log 5)/5 − (log 30)/30 = 0.9212920229…`. -/
+noncomputable def chebA : ℝ :=
+  Real.log 2 / 2 + Real.log 3 / 3 + Real.log 5 / 5 - Real.log 30 / 30
+
+/-- `log 30 = log 2 + log 3 + log 5`. -/
+theorem log_thirty : Real.log (30:ℝ) = Real.log 2 + Real.log 3 + Real.log 5 := by
+  have h2 : (30:ℝ) = 2 * 15 := by norm_num
+  rw [h2, Real.log_mul (by norm_num) (by norm_num)]
+  have h15 : (15:ℝ) = 3 * 5 := by norm_num
+  rw [h15, Real.log_mul (by norm_num) (by norm_num)]
+  ring
+
+/-- `A = (14·log 2 + 9·log 3 + 5·log 5)/30`, the form used for numeric bounds. -/
+theorem chebA_eq : chebA = (14 * Real.log 2 + 9 * Real.log 3 + 5 * Real.log 5) / 30 := by
+  unfold chebA
+  rw [log_thirty]
+  field_simp
+  ring
+
+/-- `A > 0.92129`. -/
+theorem chebA_gt : 0.92129 < chebA := by
+  rw [chebA_eq]
+  have h2 := Real.log_two_gt_d9
+  have h3 := Real.log_three_gt_d9
+  have h5 := Real.log_five_gt_d9
+  linarith
+
+/-- `A < 0.92130`. -/
+theorem chebA_lt : chebA < 0.92130 := by
+  rw [chebA_eq]
+  have h2 := Real.log_two_lt_d9
+  have h3 := Real.log_three_lt_d9
+  have h5 := Real.log_five_lt_d9
+  linarith
+
+/-! ## Piece 4e: the lower bound `T n ≥ A·n − 4·log(n+1) − 4` -/
+
+/-- For `1 ≤ q ≤ X`, the function `x ↦ x·log x` is monotone at `q` and `X`. -/
+theorem log_mul_mono {q X : ℝ} (hq : 1 ≤ q) (hle : q ≤ X) :
+    q * Real.log q ≤ X * Real.log X :=
+  le_trans (mul_le_mul_of_nonneg_right hle (Real.log_nonneg hq))
+    (mul_le_mul_of_nonneg_left (Real.log_le_log (by linarith) hle) (by linarith))
+
+/-- `X·log X − (X−1)·log(X−1) ≤ log X + 1` for `X > 1`. -/
+theorem phi_sub (X : ℝ) (hX : 1 < X) :
+    X * Real.log X - (X - 1) * Real.log (X - 1) ≤ Real.log X + 1 := by
+  have hx1 : 0 < X - 1 := by linarith
+  have hdiv : Real.log X - Real.log (X - 1) = Real.log (X / (X - 1)) :=
+    (Real.log_div (by linarith) (by linarith)).symm
+  have h1 : Real.log (X / (X - 1)) ≤ X / (X - 1) - 1 :=
+    Real.log_le_sub_one_of_pos (by positivity)
+  have h2 : X / (X - 1) - 1 = 1 / (X - 1) := by field_simp; ring
+  have h3 : (X - 1) * (Real.log X - Real.log (X - 1)) ≤ 1 := by
+    rw [hdiv]
+    refine le_trans (mul_le_mul_of_nonneg_left h1 (by linarith)) ?_
+    rw [h2, mul_one_div_cancel (by linarith)]
+  have h4 : X * Real.log X - (X - 1) * Real.log (X - 1)
+      = Real.log X + (X - 1) * (Real.log X - Real.log (X - 1)) := by
+    have h5 : (X - 1) * Real.log (X - 1)
+        = X * Real.log (X - 1) - Real.log (X - 1) := by ring
+    rw [h5]
+    ring
+  linarith
+
+/-- Same, valid for `X ≥ 1`. -/
+theorem phi_sub' (X : ℝ) (hX : 1 ≤ X) :
+    Real.log X + 1 ≥ X * Real.log X - (X - 1) * Real.log (X - 1) := by
+  rcases lt_or_eq_of_le hX with h | h
+  · exact phi_sub X h
+  · subst h
+    simp [Real.log_one, Real.log_zero]
+
+/-- `↑(m / k) ≥ m / k − 1` read in `ℝ`. -/
+theorem natDiv_floor (m k : ℕ) (hk : 0 < k) :
+    ((m / k : ℕ) : ℝ) ≥ (m : ℝ) / k - 1 := by
+  have h := Nat.div_add_mod m k
+  have hk0 : (0:ℝ) < k := by exact_mod_cast hk
+  have hmk : m % k < k := Nat.mod_lt _ hk
+  have h1 : (k : ℝ) * ((m / k : ℕ) : ℝ) + ((m % k : ℕ) : ℝ) = (m : ℝ) := by exact_mod_cast h
+  have h2 : ((m % k : ℕ) : ℝ) ≤ (k : ℝ) := by exact_mod_cast (Nat.le_of_lt hmk)
+  rw [ge_iff_le, sub_le_iff_le_add, div_le_iff₀ hk0]
+  have h4 : (↑(m / k) + 1) * (k:ℝ) = ↑(m / k) * (k:ℝ) + (k:ℝ) := by ring
+  rw [h4]
+  linarith
+
+/-- `↑(m / k) ≤ m / k` read in `ℝ`. -/
+theorem natDiv_le (m k : ℕ) : ((m / k : ℕ) : ℝ) ≤ (m : ℝ) / k := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  have hk0 : (0:ℝ) < k := by exact_mod_cast hk
+  have h := Nat.div_add_mod m k
+  have h1 : (k : ℝ) * ((m / k : ℕ) : ℝ) + ((m % k : ℕ) : ℝ) = (m : ℝ) := by exact_mod_cast h
+  have h2 : 0 ≤ ((m % k : ℕ) : ℝ) := by positivity
+  have h3 : ((m / k : ℕ) : ℝ) * (k:ℝ) = (k:ℝ) * ((m / k : ℕ) : ℝ) := by ring
+  rw [le_div_iff₀ hk0]
+  linarith
+
+/-- `log 30 > 3`. -/
+theorem log_thirty_gt : 3 < Real.log 30 := by
+  rw [log_thirty]
+  linarith [Real.log_two_gt_d9, Real.log_three_gt_d9, Real.log_five_gt_d9]
+
+/-- `1 ≤ 2π`, so `Real.log (2π) ≥ 0`. -/
+theorem one_le_two_pi : (1 : ℝ) ≤ 2 * Real.pi := by
+  have h := Real.pi_gt_d2
+  linarith
+
+/-! ## Piece 4e: the lower bound `T n ≥ A·n − 4·log(n+1) − 4` -/
+
+/-- `1 − u⁻¹ ≤ log u` for `u > 0`, obtained from `log x ≤ x − 1` at `1/u`. -/
+theorem log_ge_one_sub_inv {u : ℝ} (hu : 0 < u) : 1 - u⁻¹ ≤ Real.log u := by
+  have h := Real.log_le_sub_one_of_pos (inv_pos.mpr hu)
+  rw [Real.log_inv] at h
+  linarith
+
+/-- The function `x ↦ x·log x − x` is monotone on `[1, ∞)`. -/
+theorem xlogx_mono {a b : ℝ} (ha : 1 ≤ a) (hab : a ≤ b) :
+    a * Real.log a - a ≤ b * Real.log b - b := by
+  have ha0 : 0 < a := by linarith
+  have hb0 : 0 < b := by linarith [ha0, hab]
+  have hloga : 0 ≤ Real.log a := Real.log_nonneg ha
+  have hident : b * Real.log b - a * Real.log a
+      = (b - a) * Real.log a + b * (Real.log b - Real.log a) := by ring
+  have hdiv : Real.log b - Real.log a = Real.log (b / a) :=
+    (Real.log_div hb0.ne' ha0.ne').symm
+  have hz : 0 < b / a := by positivity
+  have hge : 1 - (b / a)⁻¹ ≤ Real.log (b / a) := log_ge_one_sub_inv hz
+  have hprod : (b / a) - 1 ≤ (b / a) * Real.log (b / a) := by
+    have h1 : (b / a) * (1 - (b / a)⁻¹) = (b / a) - 1 := by
+      rw [mul_sub, mul_one, mul_inv_cancel₀ hz.ne']
+    rw [← h1]
+    exact mul_le_mul_of_nonneg_left hge (le_of_lt hz)
+  have h4 : b * Real.log (b / a) = a * ((b / a) * Real.log (b / a)) := by
+    rw [← mul_assoc, mul_div_cancel₀ b ha0.ne']
+  have h5 : a * ((b / a) - 1) = b - a := by
+    rw [mul_sub, mul_one, mul_div_cancel₀ b ha0.ne']
+  have hmain : b - a ≤ b * (Real.log b - Real.log a) := by
+    rw [hdiv]
+    calc b - a = a * ((b / a) - 1) := h5.symm
+      _ ≤ a * ((b / a) * Real.log (b / a)) :=
+        mul_le_mul_of_nonneg_left hprod (le_of_lt ha0)
+      _ = b * Real.log (b / a) := h4.symm
+  have hstep : 0 ≤ (b - a) * Real.log a :=
+    mul_nonneg (sub_nonneg.mpr hab) hloga
+  linarith [hident, hstep, hmain]
+
+/-- Stepping down by one costs at most `log b`: `F(b) − F(b−1) ≤ log b` for `F x = x·log x − x`. -/
+theorem xlogx_step (b : ℝ) (hb : 1 < b) :
+    b * Real.log b - b - ((b - 1) * Real.log (b - 1) - (b - 1)) ≤ Real.log b := by
+  have hpos : 0 < b - 1 := by linarith
+  have hne : b - 1 ≠ 0 := ne_of_gt hpos
+  have hident : b * Real.log b - b - ((b - 1) * Real.log (b - 1) - (b - 1))
+      = Real.log b + (b - 1) * (Real.log b - Real.log (b - 1)) - 1 := by ring
+  rw [hident]
+  have hdiv : Real.log b - Real.log (b - 1) = Real.log (b / (b - 1)) :=
+    (Real.log_div (by linarith) hne).symm
+  rw [hdiv]
+  have hle : (b - 1) * Real.log (b / (b - 1)) ≤ 1 := by
+    have h1 : Real.log (b / (b - 1)) ≤ b / (b - 1) - 1 :=
+      Real.log_le_sub_one_of_pos (by positivity)
+    have h2 : (b - 1) * (b / (b - 1) - 1) = 1 := by
+      rw [mul_sub, mul_one, mul_div_cancel₀ b hne]
+      ring
+    calc (b - 1) * Real.log (b / (b - 1)) ≤ (b - 1) * (b / (b - 1) - 1) :=
+        mul_le_mul_of_nonneg_left h1 (le_of_lt hpos)
+      _ = 1 := h2
+  linarith [hle]
+
+/-- **Reference identity.**  With *real* quotients the `x·log x` part of `T n` collapses to
+`A·n`, because `1 − 1/2 − 1/3 − 1/5 + 1/30 = 0`.  (With floors this is only an inequality.) -/
+theorem chebT_ref (n : ℕ) (hn : 0 < n) :
+    chebA * (n : ℝ)
+      = ((n : ℝ) * Real.log n - (n : ℝ))
+        - (((n : ℝ) / 2) * Real.log ((n : ℝ) / 2) - ((n : ℝ) / 2))
+        - (((n : ℝ) / 3) * Real.log ((n : ℝ) / 3) - ((n : ℝ) / 3))
+        - (((n : ℝ) / 5) * Real.log ((n : ℝ) / 5) - ((n : ℝ) / 5))
+        + (((n : ℝ) / 30) * Real.log ((n : ℝ) / 30) - ((n : ℝ) / 30)) := by
+  have hpos : (0:ℝ) < n := by exact_mod_cast hn
+  have hne : (n:ℝ) ≠ 0 := ne_of_gt hpos
+  have h2 : (2:ℝ) ≠ 0 := by norm_num
+  have h3 : (3:ℝ) ≠ 0 := by norm_num
+  have h5 : (5:ℝ) ≠ 0 := by norm_num
+  have h30 : (30:ℝ) ≠ 0 := by norm_num
+  rw [Real.log_div hne h2, Real.log_div hne h3, Real.log_div hne h5, Real.log_div hne h30]
+  unfold chebA
+  ring
+
+/-- Replacing the real quotients by floors costs at most `log (n/30)`. -/
+theorem chebT_ref_le (n : ℕ) (hn : 60 ≤ n) :
+    chebA * (n : ℝ) - Real.log ((n : ℝ) / 30)
+      ≤ (n : ℝ) * Real.log n
+        - ((n / 2 : ℕ) : ℝ) * Real.log ((n / 2 : ℕ) : ℝ)
+        - ((n / 3 : ℕ) : ℝ) * Real.log ((n / 3 : ℕ) : ℝ)
+        - ((n / 5 : ℕ) : ℝ) * Real.log ((n / 5 : ℕ) : ℝ)
+        + ((n / 30 : ℕ) : ℝ) * Real.log ((n / 30 : ℕ) : ℝ)
+        - (n : ℝ) + ((n / 2 : ℕ) : ℝ) + ((n / 3 : ℕ) : ℝ) + ((n / 5 : ℕ) : ℝ)
+        - ((n / 30 : ℕ) : ℝ) := by
+  have hn0 : 0 < n := by omega
+  rw [chebT_ref n hn0]
+  have h2 : 1 ≤ n / 2 := by omega
+  have h3 : 1 ≤ n / 3 := by omega
+  have h5 : 1 ≤ n / 5 := by omega
+  have hm2 : ((n / 2 : ℕ) : ℝ) * Real.log ((n / 2 : ℕ) : ℝ) - ((n / 2 : ℕ) : ℝ)
+      ≤ ((n : ℝ) / 2) * Real.log ((n : ℝ) / 2) - ((n : ℝ) / 2) :=
+    xlogx_mono (by exact_mod_cast h2) (natDiv_le n 2)
+  have hm3 : ((n / 3 : ℕ) : ℝ) * Real.log ((n / 3 : ℕ) : ℝ) - ((n / 3 : ℕ) : ℝ)
+      ≤ ((n : ℝ) / 3) * Real.log ((n : ℝ) / 3) - ((n : ℝ) / 3) :=
+    xlogx_mono (by exact_mod_cast h3) (natDiv_le n 3)
+  have hm5 : ((n / 5 : ℕ) : ℝ) * Real.log ((n / 5 : ℕ) : ℝ) - ((n / 5 : ℕ) : ℝ)
+      ≤ ((n : ℝ) / 5) * Real.log ((n : ℝ) / 5) - ((n : ℝ) / 5) :=
+    xlogx_mono (by exact_mod_cast h5) (natDiv_le n 5)
+  have hge : (2:ℝ) ≤ (n : ℝ) / 30 := by
+    have hc : (2:ℝ) * 30 = 60 := by norm_num
+    rw [le_div_iff₀ (by norm_num : (0:ℝ) < 30)]
+    linarith [hc, show (60:ℝ) ≤ n from by exact_mod_cast hn]
+  have hstep : ((n : ℝ) / 30) * Real.log ((n : ℝ) / 30) - ((n : ℝ) / 30)
+        - ((((n : ℝ) / 30) - 1) * Real.log (((n : ℝ) / 30) - 1) - (((n : ℝ) / 30) - 1))
+        ≤ Real.log ((n : ℝ) / 30) :=
+    xlogx_step ((n : ℝ) / 30) (by linarith)
+  have hmono : (((n : ℝ) / 30) - 1) * Real.log (((n : ℝ) / 30) - 1) - (((n : ℝ) / 30) - 1)
+      ≤ ((n / 30 : ℕ) : ℝ) * Real.log ((n / 30 : ℕ) : ℝ) - ((n / 30 : ℕ) : ℝ) :=
+    xlogx_mono (by linarith)
+      (by have h := natDiv_floor n 30 (by norm_num); linarith)
+  have hst : ((n : ℝ) / 30) * Real.log ((n : ℝ) / 30) - ((n : ℝ) / 30)
+        - (((n / 30 : ℕ) : ℝ) * Real.log ((n / 30 : ℕ) : ℝ) - ((n / 30 : ℕ) : ℝ))
+        ≤ Real.log ((n : ℝ) / 30) := by
+    linarith
+  linarith
+
+/-- **Piece 4e**: `T n ≥ A·n − 4·log(n+1) − 4` for `n ≥ 60`. -/
+theorem chebT_ge (n : ℕ) (hn : 60 ≤ n) :
+    chebA * (n : ℝ) - 4 * Real.log ((n : ℝ) + 1) - 4 ≤ chebT n := by
+  have h2 : 1 ≤ n / 2 := by omega
+  have h3 : 1 ≤ n / 3 := by omega
+  have h5 : 1 ≤ n / 5 := by omega
+  have hn0 : 0 < n := by omega
+  have href := chebT_ref_le n hn
+  have hLn : Real.log (Nat.factorial n)
+      ≥ (n : ℝ) * Real.log n - (n : ℝ) + Real.log n / 2 + Real.log (2 * Real.pi) / 2 :=
+    Stirling.le_log_factorial_stirling hn0.ne'
+  have hLt : Real.log (Nat.factorial (n / 30))
+      ≥ ((n / 30 : ℕ) : ℝ) * Real.log ((n / 30 : ℕ) : ℝ) - ((n / 30 : ℕ) : ℝ)
+        + Real.log ((n / 30 : ℕ) : ℝ) / 2 + Real.log (2 * Real.pi) / 2 :=
+    Stirling.le_log_factorial_stirling (by omega)
+  have hU2 : Real.log (Nat.factorial (n / 2))
+      ≤ ((n / 2 : ℕ) : ℝ) * Real.log ((n / 2 : ℕ) : ℝ) - ((n / 2 : ℕ) : ℝ)
+        + Real.log (((n / 2 : ℕ) : ℝ) + 1) + 1 :=
+    log_factorial_upper h2
+  have hU3 : Real.log (Nat.factorial (n / 3))
+      ≤ ((n / 3 : ℕ) : ℝ) * Real.log ((n / 3 : ℕ) : ℝ) - ((n / 3 : ℕ) : ℝ)
+        + Real.log (((n / 3 : ℕ) : ℝ) + 1) + 1 :=
+    log_factorial_upper h3
+  have hU5 : Real.log (Nat.factorial (n / 5))
+      ≤ ((n / 5 : ℕ) : ℝ) * Real.log ((n / 5 : ℕ) : ℝ) - ((n / 5 : ℕ) : ℝ)
+        + Real.log (((n / 5 : ℕ) : ℝ) + 1) + 1 :=
+    log_factorial_upper h5
+  have hlogn : 0 ≤ Real.log (n : ℝ) :=
+    Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ n))
+  have hlog30 : 0 ≤ Real.log ((n / 30 : ℕ) : ℝ) :=
+    Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ n / 30))
+  have hlog2pi : 0 ≤ Real.log (2 * Real.pi) := Real.log_nonneg one_le_two_pi
+  have hd2 : ((n / 2 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.div_le_self n 2
+  have hd3 : ((n / 3 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.div_le_self n 3
+  have hd5 : ((n / 5 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.div_le_self n 5
+  have hk2 : Real.log (((n / 2 : ℕ) : ℝ) + 1) ≤ Real.log ((n : ℝ) + 1) :=
+    Real.log_le_log (by positivity) (by linarith)
+  have hk3 : Real.log (((n / 3 : ℕ) : ℝ) + 1) ≤ Real.log ((n : ℝ) + 1) :=
+    Real.log_le_log (by positivity) (by linarith)
+  have hk5 : Real.log (((n / 5 : ℕ) : ℝ) + 1) ≤ Real.log ((n : ℝ) + 1) :=
+    Real.log_le_log (by positivity) (by linarith)
+  have hb30 : Real.log ((n : ℝ) / 30) ≤ Real.log ((n : ℝ) + 1) := by
+    refine Real.log_le_log (div_pos (by exact_mod_cast hn0) (by norm_num)) ?_
+    rw [div_le_iff₀ (by norm_num : (0:ℝ) < 30), add_mul]
+    linarith
+  simp only [chebT]
+  linarith
+
 end ChenChebyshev
