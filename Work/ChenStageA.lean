@@ -199,6 +199,39 @@ theorem V_eq_singularSeries_mul (h z : ℕ) (hh : Even h) (h0 : 0 < h) (hz : h +
 /-- Chen's roughness level `z = max 2 ⌊N^{1/10}⌋` (`Work/ChenPlan.md` §1). -/
 noncomputable def zN (N : ℕ) : ℕ := max 2 (Nat.floor ((N : ℝ) ^ (10⁻¹ : ℝ)))
 
+/-- **`zN` asymptotic glue.**  For `N ≥ 1024 = 2¹⁰`,
+
+`Real.log (zN N) ≤ (1/10) · Real.log N`.
+
+This is the bridge from the *definition* `z = max 2 ⌊N^{1/10}⌋` to Chen's analytic input
+`log z ≤ (1/10) log N`, i.e. `1/log²z ≥ 100/log²N`, used to convert sieve bounds at level
+`z` into the `N/log²N` normalisation of `chen_sifted_lower`.  The proof: `N^{1/10} ≥ 2` by
+monotonicity of `Real.log` (`log 1024 = 10·log 2`), so `zN N ≤ N^{1/10}` via
+`Nat.floor_le` and `max_le`, then `Real.log_le_log` and `Real.log_rpow`. -/
+theorem zN_log_le (N : ℕ) (h : (1024:ℕ) ≤ N) :
+    Real.log ((zN N : ℕ) : ℝ) ≤ (10⁻¹ : ℝ) * Real.log (N : ℝ) := by
+  have h1024 : (1024:ℝ) ≤ (N:ℝ) := by exact_mod_cast h
+  have hN : (0:ℝ) < (N:ℝ) := lt_of_lt_of_le (by norm_num) h1024
+  have hl : Real.log (1024:ℝ) ≤ Real.log (N:ℝ) := Real.log_le_log (by norm_num) h1024
+  have h2log : Real.log (1024:ℝ) = 10 * Real.log 2 := by
+    rw [show (1024:ℝ) = (2:ℝ)^10 from by norm_num, Real.log_pow]; simp
+  have h10 : (10 * Real.log 2 : ℝ) ≤ Real.log (N:ℝ) := by linarith
+  -- N^{1/10} ≥ 2, so the `max 2` in `zN` is inactive and `zN N = ⌊N^{1/10}⌋ ≤ N^{1/10}`
+  have h2 : (2:ℝ) ≤ (N:ℝ)^(10⁻¹:ℝ) := by
+    have hpos : (0:ℝ) < (N:ℝ)^(10⁻¹:ℝ) := Real.rpow_pos_of_pos hN (10⁻¹)
+    refine (Real.log_le_log_iff (by norm_num) hpos).mp ?_
+    rw [Real.log_rpow hN]; linarith [h10]
+  have hfl : (Nat.floor ((N:ℝ)^(10⁻¹:ℝ)) : ℝ) ≤ (N:ℝ)^(10⁻¹:ℝ) :=
+    Nat.floor_le (Real.rpow_nonneg (le_of_lt hN) (10⁻¹))
+  have hcast : ((zN N : ℕ) : ℝ)
+      = max (2:ℝ) (Nat.floor ((N:ℝ)^(10⁻¹:ℝ)) : ℝ) := by
+    simp only [zN]; exact Nat.cast_max ..
+  have hle : ((zN N : ℕ) : ℝ) ≤ (N:ℝ)^(10⁻¹:ℝ) := by
+    rw [hcast]; exact max_le h2 hfl
+  have hpos : (0:ℝ) < ((zN N : ℕ) : ℝ) := by
+    rw [hcast]; exact lt_of_lt_of_le (by norm_num) (le_max_left _ _)
+  exact le_trans (Real.log_le_log hpos hle) (le_of_eq (Real.log_rpow hN (10⁻¹)))
+
 /-- Chen's medium-window top `y = max (z+1) ⌈(N+h+1)^{1/3}⌉ + 1` (`Work/ChenPlan.md` §1).
 
 The `+1` over the cube root is what supplies the strict inequality `N + h < y³` required by
