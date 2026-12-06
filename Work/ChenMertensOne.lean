@@ -527,4 +527,97 @@ theorem abel_head :
   rw [head_residue] at hsum
   linarith [s15_le]
 
+/-! ### The Abel identity
+
+Node 0 needs `S(N) = ∑_{p ≤ N} 1/p`.  Abel summation with the coefficient
+`vInv n = 1/log n` applied to the prime-weighted sum `sumLogDiv` gives
+
+`S(N) = vInv N · sumLogDiv N + ∑_{2 ≤ n < N} sumLogDiv n · wght n`
+
+and the head/tail bounds then bound each piece.  Here `uP` is the prime
+indicator `log i / i` whose cumulative sum is `sumLogDiv`.
+-/
+
+/-- Prime indicator summand `log i / i`, zero off the primes. -/
+noncomputable def uP (i : ℕ) : ℝ := if i.Prime then Real.log i / i else 0
+
+/-- `S(N) = ∑_{p ≤ N} 1/p`. -/
+noncomputable def sumInvPrimes (N : ℕ) : ℝ :=
+  ∑ p ∈ (Finset.range (N + 1)).filter (fun p => p.Prime), (1 : ℝ) / (p : ℝ)
+
+/-- The prime indicator accumulates to `sumLogDiv`. -/
+theorem uP_range (n : ℕ) : ∑ i ∈ Finset.range (n + 1), uP i = sumLogDiv n := by
+  show (Finset.range (n + 1)).sum (fun i => if i.Prime then Real.log i / i else 0) = _
+  rw [← Finset.sum_filter]
+  rfl
+
+/-- For `i ≥ 2`, `vInv i * uP i = 1/i` at primes and `0` elsewhere. -/
+theorem vInv_uP (i : ℕ) (hi : 2 ≤ i) :
+    vInv i * uP i = if i.Prime then (1 : ℝ) / (i : ℝ) else 0 := by
+  by_cases hp : i.Prime
+  · rw [if_pos hp]
+    unfold vInv uP
+    rw [if_pos hp]
+    have h1 : (1 : ℝ) < (i : ℝ) :=
+      lt_of_lt_of_le (by norm_num : (1 : ℕ) < 2) hi |> fun h => by exact_mod_cast h
+    have hne : Real.log (i : ℝ) ≠ 0 := (Real.log_pos h1).ne'
+    rw [div_mul_div_cancel₀ hne]
+  · rw [if_neg hp]
+    unfold uP
+    rw [if_neg hp]
+    unfold vInv
+    ring
+
+/-- Reindex `sumInvPrimes` onto `Ico 2 (N+1)`: primes are `≥ 2`, so the terms
+at `0` and `1` vanish. -/
+theorem sumInvPrimes_Ico (N : ℕ) :
+    sumInvPrimes N
+      = ∑ i ∈ Finset.Ico 2 (N + 1), if i.Prime then (1 : ℝ) / (i : ℝ) else 0 := by
+  unfold sumInvPrimes
+  rw [Finset.sum_filter, Finset.range_eq_Ico]
+  symm
+  refine Finset.sum_subset ?_ ?_
+  · intro x hx
+    simp only [Finset.mem_Ico] at hx ⊢
+    omega
+  · intro x hx hxn
+    simp only [Finset.mem_Ico] at hx hxn
+    by_cases h2 : 2 ≤ x
+    · exact absurd h2 (fun h => hxn ⟨h, hx.2⟩)
+    · rw [if_neg (fun hp => h2 (Nat.Prime.two_le hp))]
+
+/-- The Abel identity: `∑_{p ≤ N} 1/p = A(N)/log N + ∑_{n} A(n) · w n`. -/
+theorem abel (N : ℕ) (hN : 2 ≤ N) :
+    sumInvPrimes N
+      = vInv N * sumLogDiv N
+        + ∑ i ∈ Finset.Ico 2 N, sumLogDiv i * wght i := by
+  have hp : ∑ i ∈ Finset.Ico 2 (N + 1), vInv i • uP i
+      = vInv (N + 1 - 1) • ∑ i ∈ Finset.range (N + 1), uP i
+        - vInv 2 • ∑ i ∈ Finset.range 2, uP i
+        - ∑ i ∈ Finset.Ico 2 N, (vInv (i + 1) - vInv i)
+            • ∑ j ∈ Finset.range (i + 1), uP j :=
+    Finset.sum_Ico_by_parts (f := vInv) (g := uP) (by omega)
+  simp only [smul_eq_mul, Nat.add_sub_cancel, uP_range] at hp
+  have h20 : sumLogDiv 1 = 0 := by
+    show ∑ p ∈ (Finset.range 2).filter (fun p => p.Prime), Real.log p / p = 0
+    have h : (Finset.range 2).filter (fun p => p.Prime) = ∅ := by decide
+    rw [h, Finset.sum_empty]
+  rw [h20, mul_zero, sub_zero] at hp
+  -- Pointwise on the left: `vInv i * uP i = if i.Prime then 1/i else 0` for `i ≥ 2`.
+  have hpoint : ∀ i ∈ Finset.Ico 2 (N + 1),
+      vInv i * uP i = if i.Prime then (1 : ℝ) / (i : ℝ) else 0 := by
+    intro i hi
+    exact vInv_uP i (by rw [Finset.mem_Ico] at hi; omega)
+  rw [Finset.sum_congr rfl hpoint] at hp
+  rw [← sumInvPrimes_Ico] at hp
+  -- RHS: `-(vInv (i+1) - vInv i) * sumLogDiv i = sumLogDiv i * wght i`.
+  have hneg : ∀ i ∈ Finset.Ico 2 N,
+      (vInv (i + 1) - vInv i) * sumLogDiv i = -(sumLogDiv i * wght i) := by
+    intro i hi
+    unfold wght
+    ring
+  rw [Finset.sum_congr rfl hneg] at hp
+  rw [Finset.sum_neg_distrib] at hp
+  linarith
+
 end ChenMertensOne
