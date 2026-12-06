@@ -6,6 +6,7 @@ Authors: Prove2.me Edenic mission
 import Mathlib
 import ChenWeight
 import ChenSelberg
+import ChenChebyshev
 
 /-!
 # Stage B: the exact sieve identity for Chen's sifted set
@@ -686,5 +687,31 @@ theorem totalMass_ge_chebyshev (N h : ℕ) (h0 : h ≠ 0) (h1 : 1 < N) :
       ≤ ((candidates N h).card + h.primeFactors.card : ℝ) * Real.log N :=
     mul_le_mul_of_nonneg_right hp hlog
   linarith [hθ, hπ, hmul]
+
+/-- **Node 3 mirrored onto the sieve's ground set.**
+
+For every `ε > 0` and all large `N`,
+
+`(A − ε)·N ≤ (|A| + ω(h))·log N`,
+
+with `A = chebA = 0.92129…`.  This is `ChenChebyshev.pi_ge_chebA'` chained through
+`totalMass_ge_pi_sub`, so the sieve input `|A| = totalMass N h` inherits Chebyshev's
+elementary constant `0.92129` (plan §4, node 3) rather than the weaker `log 2` of
+`totalMass_ge_chebyshev`. -/
+theorem totalMass_ge_chebA (h : ℕ) (h0 : h ≠ 0) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ N : ℕ in Filter.atTop,
+      (ChenChebyshev.chebA - ε) * (N : ℝ)
+        ≤ ((totalMass N h + h.primeFactors.card : ℕ) : ℝ) * Real.log N := by
+  filter_upwards [Filter.eventually_ge_atTop (60:ℕ), ChenChebyshev.pi_ge_chebA' hε]
+    with N h60 hπ
+  have hl : 0 < Real.log N := Real.log_pos (by exact_mod_cast (by omega : (1:ℕ) < N))
+  have hπ' : (ChenChebyshev.chebA - ε) * (N : ℝ) ≤ N.primeCounting * Real.log N :=
+    (div_le_iff₀ hl).mp hπ
+  have hp : (N.primeCounting : ℝ) ≤ ((totalMass N h + h.primeFactors.card : ℕ) : ℝ) :=
+    totalMass_ge_pi_sub N h h0
+  have hm : N.primeCounting * Real.log N
+      ≤ ((totalMass N h + h.primeFactors.card : ℕ) : ℝ) * Real.log N :=
+    mul_le_mul_of_nonneg_right hp (le_of_lt hl)
+  linarith [hπ', hm]
 
 end ChenSieve
