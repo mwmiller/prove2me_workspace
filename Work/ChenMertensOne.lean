@@ -88,4 +88,60 @@ theorem sumLogDiv_head (n : ℕ) (h2 : 2 ≤ n) (hn : n ≤ 16) :
     obtain ⟨h2l, h2u, h3l, h3u, h5l, h5u, h7l, h7u, h11l, h11u, h13l, h13u⟩ := log_bounds
     linarith
 
+/-! ### The split-point constants -/
+
+/-- `log(log 16) > 1.019`, the slack the Abel assembly needs at the split point `T = 16`.
+
+Route: write `log 16 = e · (log 16 / e)`, so `log(log 16) = 1 + log(log 16 / e)`,
+then apply `log x ≥ 1 - 1/x` to `x = log 16 / e`, which is `> 1/0.981`. -/
+theorem log_log16_gt : (1.019 : ℝ) < Real.log (Real.log 16) := by
+  have h16pos : (0 : ℝ) < Real.log 16 :=
+    Real.log_pos (by norm_num : (1 : ℝ) < 16)
+  have h16lb : (2.7725887212 : ℝ) < Real.log 16 := by
+    rw [ChenLog.log16_eq]
+    linarith [ChenLog.log2_lb]
+  have hE : Real.exp 1 < (2.7182818286 : ℝ) := Real.exp_one_lt_d9
+  have hprod : (0.981 : ℝ) * 2.7725887212 > 2.7182818286 := by norm_num
+  have hsplit : Real.log (Real.log 16)
+      = Real.log (Real.exp 1) + Real.log (Real.log 16 / Real.exp 1) := by
+    have hne : Real.exp 1 ≠ 0 := Real.exp_ne_zero 1
+    have hdiv : Real.exp 1 * (Real.log 16 / Real.exp 1) = Real.log 16 := by
+      rw [mul_comm, div_mul_cancel₀ _ hne]
+    rw [← Real.log_mul hne (div_ne_zero_iff.mpr ⟨h16pos.ne', hne⟩), hdiv]
+  have hEinvert : (Real.log 16 / Real.exp 1)⁻¹ = Real.exp 1 / Real.log 16 := inv_div ..
+  have hInv : Real.exp 1 / Real.log 16 < (0.981 : ℝ) := by
+    rw [div_lt_iff₀ h16pos]
+    linarith [hE, h16lb, hprod]
+  have hstep : (0.019 : ℝ) < 1 - Real.exp 1 / Real.log 16 := by linarith
+  have hlog : (0.019 : ℝ) < Real.log (Real.log 16 / Real.exp 1) := by
+    have h := Real.one_sub_inv_le_log_of_pos
+      (x := Real.log 16 / Real.exp 1) (div_pos h16pos (Real.exp_pos 1))
+    rw [hEinvert] at h
+    linarith
+  have hlogE : Real.log (Real.exp 1) = 1 := Real.log_exp 1
+  linarith [hsplit, hlogE, hlog]
+
+/-- For `n ≥ 2`, `1 - log n / log (n+1) ≤ log (log (n+1)) - log (log n)`.
+
+This is `log x ≥ 1 - 1/x` applied to `x = log(n+1) / log n`.  Summed over a
+range it telescopes to `log log N - log log T`, which is how the tail of the
+Abel sum is bounded. -/
+theorem step_log_le (n : ℕ) (hn : 2 ≤ n) :
+    1 - Real.log (n : ℝ) / Real.log ((n + 1 : ℕ) : ℝ)
+      ≤ Real.log (Real.log ((n + 1 : ℕ) : ℝ)) - Real.log (Real.log (n : ℝ)) := by
+  have hn1 : (1 : ℝ) < (n : ℝ) := by
+    exact_mod_cast (lt_of_lt_of_le (by norm_num : (1 : ℕ) < 2) hn)
+  have hnpos : (0 : ℝ) < Real.log (n : ℝ) := Real.log_pos hn1
+  have hn1' : (1 : ℕ) < n + 1 := by omega
+  have hsp : (0 : ℝ) < Real.log ((n + 1 : ℕ) : ℝ) :=
+    Real.log_pos (show (1 : ℝ) < ((n + 1 : ℕ) : ℝ) from by exact_mod_cast hn1')
+  have hx : 0 < Real.log ((n + 1 : ℕ) : ℝ) / Real.log (n : ℝ) := div_pos hsp hnpos
+  have h := Real.one_sub_inv_le_log_of_pos
+    (x := Real.log ((n + 1 : ℕ) : ℝ) / Real.log (n : ℝ)) hx
+  rw [inv_div] at h
+  have hdiv : Real.log (Real.log ((n + 1 : ℕ) : ℝ) / Real.log (n : ℝ))
+      = Real.log (Real.log ((n + 1 : ℕ) : ℝ)) - Real.log (Real.log (n : ℝ)) :=
+    Real.log_div hsp.ne' hnpos.ne'
+  linarith
+
 end ChenMertensOne
