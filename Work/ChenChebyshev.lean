@@ -22,7 +22,7 @@ The proof is Chebyshev's 1852 argument:
 -/
 
 open scoped Nat.Prime
-open Finset ArithmeticFunction Chebyshev
+open Finset ArithmeticFunction Chebyshev Filter Topology
 
 namespace ChenChebyshev
 
@@ -566,5 +566,123 @@ theorem pi_ge_chebA (n : ℕ) (hn : 60 ≤ n) :
     (div_le_iff₀ hl).mp (pi_ge_theta n h60)
   rw [div_le_iff₀ hl]
   linarith [psi_ge_chebA n hn, theta_ge_psi_sub n, hθ]
+
+/-! ## Piece 4g: asymptotic form `π n ≥ (A − ε)·n / log n` -/
+
+/-- The error term in the numerator of `pi_ge_chebA`. -/
+noncomputable def chebErr (n : ℕ) : ℝ :=
+  4 * Real.log ((n : ℝ) + 1) + 4 + 2 * Real.sqrt n * Real.log n
+
+/-- `chebA·n − chebErr n` is exactly the numerator of `pi_ge_chebA`. -/
+theorem chebA_sub_chebErr (n : ℕ) :
+    chebA * (n : ℝ) - chebErr n =
+      chebA * (n : ℝ) - 4 * Real.log ((n : ℝ) + 1) - 4 - 2 * Real.sqrt n * Real.log n := by
+  unfold chebErr
+  ring
+
+/-- `c / n → 0` for a fixed constant `c`. -/
+theorem const_div_tendsto (c : ℝ) : Tendsto (fun n : ℕ => c / n) atTop (𝓝 (0:ℝ)) :=
+  Tendsto.div_atTop (l := (atTop : Filter ℕ)) (f := fun _ : ℕ => c)
+    (g := fun n : ℕ => (n:ℝ)) tendsto_const_nhds tendsto_natCast_atTop_atTop
+
+/-- `log(n+1) / n → 0`. -/
+theorem log_succ_div_tendsto :
+    Tendsto (fun n : ℕ => Real.log ((n:ℝ) + 1) / n) atTop (𝓝 (0:ℝ)) := by
+  have hc : Tendsto (fun n : ℕ => ((n:ℝ) + 1 : ℝ)) atTop atTop := by
+    have h : (fun n : ℕ => ((n:ℝ) + 1 : ℝ)) = (fun n : ℕ => (1:ℝ) + (n:ℝ)) := by
+      funext n; simp [add_comm]
+    rw [h]
+    exact Tendsto.add_atTop (f := fun _ : ℕ => (1:ℝ)) (g := fun n : ℕ => (n:ℝ))
+      tendsto_const_nhds tendsto_natCast_atTop_atTop
+  have h1 : Tendsto (fun n : ℕ => Real.log ((n:ℝ) + 1) / ((n:ℝ) + 1)) atTop (𝓝 (0:ℝ)) :=
+    (Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero).comp hc
+  have h2a : Tendsto (fun n : ℕ => (1:ℝ) + (1:ℝ) / n) atTop (𝓝 (1:ℝ)) := by
+    simpa using
+      (Tendsto.add (f := fun _ : ℕ => (1:ℝ)) (g := fun n : ℕ => (1:ℝ)/n) tendsto_const_nhds
+        (Tendsto.div_atTop (l := (atTop:Filter ℕ)) (f := fun _ : ℕ => (1:ℝ))
+          (g := fun n : ℕ => (n:ℝ)) tendsto_const_nhds tendsto_natCast_atTop_atTop)
+        : Tendsto _ atTop (𝓝 ((1:ℝ) + 0)))
+  have h2 : Tendsto (fun n : ℕ => ((n:ℝ) + 1) / n) atTop (𝓝 (1:ℝ)) := by
+    refine Tendsto.congr' ?_ h2a
+    filter_upwards [eventually_ne_atTop (0:ℕ)] with n hn
+    have hn' : (n:ℝ) ≠ 0 := by exact_mod_cast hn
+    field_simp [hn']
+  have h4 : Tendsto (fun n : ℕ => Real.log ((n:ℝ)+1) / ((n:ℝ)+1) * (((n:ℝ)+1)/n))
+      atTop (𝓝 (0:ℝ)) := by simpa using (h1.mul h2 : Tendsto _ atTop (𝓝 ((0:ℝ)*1)))
+  refine h4.congr' ?_
+  filter_upwards [eventually_ne_atTop (0:ℕ)] with n hn
+  have hn' : (n:ℝ) ≠ 0 := by exact_mod_cast hn
+  field_simp [hn']
+
+/-- `√n · log n / n = log n / √n`. -/
+theorem sqrt_log_div_eq (n : ℕ) :
+    Real.sqrt n * Real.log n / n = Real.log n / Real.sqrt n := by
+  by_cases h0 : (n:ℝ) = 0
+  · simp [h0]
+  · have hpos : (0:ℝ) < n := lt_of_le_of_ne (by positivity) (Ne.symm h0)
+    have h0' : (n:ℝ) ≠ 0 := fun h => h0 h
+    have h1 : Real.sqrt n * Real.sqrt n = (n:ℝ) := Real.mul_self_sqrt (le_of_lt hpos)
+    have hs : Real.sqrt n ≠ 0 := fun hs => absurd h1 (by nlinarith [hs, h0'])
+    field_simp [hs, h0']
+    rw [pow_two]
+    calc √↑n * √↑n * Real.log ↑n = (√↑n * √↑n) * Real.log ↑n := by ring
+      _ = ↑n * Real.log ↑n := by rw [h1]
+      _ = Real.log ↑n * ↑n := by ring
+
+/-- `√n · log n / n → 0`. -/
+theorem sqrt_log_div_tendsto :
+    Tendsto (fun n : ℕ => Real.sqrt n * Real.log n / n) atTop (𝓝 (0:ℝ)) := by
+  have h : Tendsto (fun x : ℝ => Real.log x / x ^ ((1:ℝ)/2)) atTop (𝓝 (0:ℝ)) :=
+    (isLittleO_log_rpow_atTop (r := (1:ℝ)/2) (by norm_num)).tendsto_div_nhds_zero
+  have hd : Tendsto (fun n : ℕ => Real.log n / Real.sqrt n) atTop (𝓝 (0:ℝ)) :=
+    Tendsto.congr (fun n => by simp [Real.sqrt_eq_rpow]) (h.comp tendsto_natCast_atTop_atTop)
+  exact Tendsto.congr (fun n => (sqrt_log_div_eq n).symm) hd
+
+/-- `chebErr n / n → 0`: the error of `pi_ge_chebA` is `o(n)`. -/
+theorem chebErr_div_tendsto :
+    Tendsto (fun n : ℕ => chebErr n / n) atTop (𝓝 (0:ℝ)) := by
+  have h1 : Tendsto (fun n : ℕ => 4 * (Real.log ((n:ℝ)+1) / n)) atTop (𝓝 (0:ℝ)) := by
+    simpa using Tendsto.const_mul (4:ℝ) log_succ_div_tendsto
+  have h2 : Tendsto (fun n : ℕ => (4:ℝ) / n) atTop (𝓝 (0:ℝ)) := const_div_tendsto 4
+  have h3 : Tendsto (fun n : ℕ => 2 * (Real.sqrt n * Real.log n / n)) atTop (𝓝 (0:ℝ)) := by
+    simpa using Tendsto.const_mul (2:ℝ) sqrt_log_div_tendsto
+  have hs : Tendsto (fun n : ℕ => 4 * (Real.log ((n:ℝ)+1) / n) + (4:ℝ)/n
+      + 2 * (Real.sqrt n * Real.log n / n)) atTop (𝓝 (0:ℝ)) := by
+    simpa [add_assoc] using h1.add (h2.add h3)
+  refine hs.congr' ?_
+  filter_upwards [eventually_ge_atTop (1:ℕ)] with n hn
+  unfold chebErr
+  field_simp
+
+/-- For every `ε > 0` the error of `pi_ge_chebA` is eventually at most `ε·n`. -/
+theorem chebErr_le_mul {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, chebErr n ≤ ε * (n : ℝ) := by
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp chebErr_div_tendsto ε hε
+  filter_upwards [eventually_ge_atTop (max N 1)] with n hn
+  have hN' : N ≤ n := le_trans (le_max_left _ _) hn
+  have hd : dist (chebErr n / (n : ℝ)) 0 < ε := hN n hN'
+  have hlt : chebErr n / (n : ℝ) < ε := by
+    rw [Real.dist_eq, sub_zero, abs_lt] at hd
+    exact hd.2
+  have h1 : (1:ℕ) ≤ n := le_trans (le_max_right _ _) hn
+  have hpos : (0:ℝ) < n := by exact_mod_cast (lt_of_lt_of_le (by norm_num : (0:ℕ) < 1) h1)
+  exact le_of_lt ((div_lt_iff₀ hpos).mp hlt)
+
+/-- **Piece 4g**: asymptotic form of Chebyshev's elementary bound.
+
+For every `ε > 0` and all sufficiently large `n`,
+
+`(A − ε)·n / log n ≤ π n`
+
+with `A = chebA = 0.92129…`.  This is `pi_ge_chebA` with its `O(√n·log n)` error
+absorbed into `ε·n` via `chebErr_div_tendsto`. -/
+theorem pi_ge_chebA' {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, (chebA - ε) * (n : ℝ) / Real.log n ≤ (n : ℕ).primeCounting := by
+  filter_upwards [eventually_ge_atTop (60:ℕ), chebErr_le_mul hε] with n hn60 hE
+  have hπ := pi_ge_chebA n hn60
+  have hl : 0 < Real.log n := Real.log_pos (by exact_mod_cast (by omega : (1:ℕ) < n))
+  rw [div_le_iff₀ hl] at hπ ⊢
+  linarith [hπ, hE, chebA_sub_chebErr n,
+    show (chebA - ε) * (n : ℝ) = chebA * (n : ℝ) - ε * (n : ℝ) from by ring]
 
 end ChenChebyshev
