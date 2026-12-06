@@ -393,6 +393,32 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   > prime-counting constant than the `{1,2,3,5,30}` factorial combination) would cut the
   > range to 25 primes and is the cheapest remaining lever.
 
+  > **Split-placement optimisation (DP over prime splits, script-verified this session).**
+  > The majorant need not split at *every* prime: on `[p_i,p_j)` we may take the single
+  > constant `max_{i≤k<j} D(p_k)`, paying one exact `Real.log` per *split point* plus the
+  > `A(p) = Σ_{q≤p} log q/q` sums they imply.  A dynamic program over split placements
+  > (`K′ = 1 − log log 2 − Σ c_i(u_{i−1}−u_i)`, `u = 1/log t`, `c_i = −sup D` on piece `i`)
+  > gives:
+  >
+  > | all primes `<` used as splits | 100 | 1000 | **2000** | 3000 | 5000 | 10000 |
+  > |---|---|---|---|---|---|---|
+  > | exact logs needed | 25 | 168 | **303** | 430 | 669 | 1229 |
+  > | `K′ ≤` | 0.4916 | 0.4764 | **0.4749** ✓ | 0.4745 ✓ | 0.4738 ✓ | 0.4737 ✓ |
+  >
+  > and with the piece count capped at `k` (best placement, `p_max = 4987`):
+  >
+  > | `k` splits | 10 | 20 | 25 | **28** | 30 | 40 | 50 |
+  > |---|---|---|---|---|---|---|---|
+  > | `K′ ≤` | 0.4823 | 0.4760 | 0.4754 | **0.47513** ✓ | 0.47501 ✓ | 0.47451 ✓ | 0.47426 ✓ |
+  >
+  > Both routes clear `0.47516`, but the `k`-capped variants still need `A(p)` for **every**
+  > prime below `p_max` (the sup inside each piece attains at some intermediate prime), so
+  > the cheapest certified package is **all 303 primes below 2000 → `K′ ≤ 0.47487`
+  > (margin 0.00029)**, or 430 primes below 3000 for margin `0.00067`.  This replaces the
+  > "1229 primes or bust" conclusion above: **~300 exact `Real.log` values suffice**, still
+  > a multi-session certification job (each needs a rational sandwich on `Real.log p`), and
+  > still dominated by the cheaper lever `ρ ≥ 0.9504` + 25 primes.
+
   > Decoupling warning: `M = 2·C·P` with `C ≥ 0.64` alone needs `log z·P(z) ≥ 0.4531`,
   > but `inf_{z≥3} log z·P(z) = 0.4448` at `z = 7` — so either take `zN N ≥ 13`
   > (then the inf is `0.49194` at `z ∈ [13,16]`) or bound the *product* `2·C(z)·P(z)·log z`
