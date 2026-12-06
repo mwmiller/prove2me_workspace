@@ -1,4 +1,5 @@
 import ChenLogBounds
+import ChenChebyshev
 
 /-!
 # Mertens I, part 1: the head bound `A(n) ≤ log n - log 2 / 2` for `n ≤ 16`
@@ -375,5 +376,52 @@ theorem count_le (n : ℕ) :
       Finset.sum_add_distrib
     _ ≤ Real.log (Nat.factorial n) + Chebyshev.theta n :=
       add_le_add (count_part1 n) (count_part2 n)
+
+/-! ### The tail bound `A(n) ≤ log n + 0.63` for `n ≥ 16`
+
+The head half `A(n) ≤ log n - (log 2)/2` only reaches `n ≤ 16`; past the split
+point we drop the constant and pay `0.63` instead.  The budget comes from
+`count_le` (Stirling + Chebyshev) together with a tangent bound on `log`
+at `16`, which keeps `log(n+1)` from outrunning `log n`.
+-/
+
+/-- Numeric core of the tail bound: the Stirling/Chebyshev upper envelope for
+`n · A(n)` sits below `n · (log n + 0.63)` once `n ≥ 16`. -/
+private theorem tail_num (n : ℕ) (hn : 16 ≤ n) :
+    n * Real.log n - n + Real.log (n + 1) + 1 + Real.log 4 * n
+      ≤ n * Real.log n + n * 0.63 := by
+  have hnpos : (0:ℝ) < n := by exact_mod_cast (lt_of_lt_of_le (by norm_num : (0:ℕ) < 16) hn)
+  have h16 : (16:ℝ) ≤ n := by exact_mod_cast hn
+  have hl4 : Real.log 4 ≤ 1.3863 := by
+    rw [show (4:ℝ) = 2 ^ 2 from by norm_num, Real.log_pow]
+    linarith [ChenLog.log2_ub]
+  have hl16 : Real.log 16 ≤ 2.7726 := by
+    rw [show (16:ℝ) = 2 ^ 4 from by norm_num, Real.log_pow]
+    linarith [ChenLog.log2_ub]
+  have h4 : Real.log 4 * n ≤ 1.3863 * n :=
+    mul_le_mul_of_nonneg_right hl4 (by linarith)
+  have htan : Real.log ((n:ℝ) + 1) ≤ Real.log 16 + ((n:ℝ) + 1 - 16) / 16 := by
+    have hpos : 0 < ((n:ℝ) + 1) / 16 := div_pos (by linarith) (by norm_num)
+    have h := Real.log_le_sub_one_of_pos hpos
+    have hd : Real.log (((n:ℝ) + 1) / 16) = Real.log ((n:ℝ) + 1) - Real.log 16 :=
+      Real.log_div (by linarith) (by norm_num)
+    rw [hd] at h
+    have heq : ((n:ℝ) + 1) / 16 - 1 = ((n:ℝ) + 1 - 16) / 16 := by field_simp
+    linarith
+  linarith [htan, hl16, h4]
+
+/-- **Tail bound.** For every `n ≥ 16`, `A(n) ≤ log n + 0.63`. -/
+theorem sumLogDiv_tail (n : ℕ) (hn : 16 ≤ n) :
+    sumLogDiv n ≤ Real.log n + 0.63 := by
+  have hnpos : (0:ℝ) < n := by exact_mod_cast (lt_of_lt_of_le (by norm_num : (0:ℕ) < 16) hn)
+  have hstep : Real.log (Nat.factorial n) + Chebyshev.theta n
+      ≤ n * Real.log n - n + Real.log (n + 1) + 1 + Real.log 4 * n :=
+    add_le_add (ChenChebyshev.log_factorial_upper (by omega))
+      (Chebyshev.theta_le_log4_mul_x (by positivity))
+  have hle : (n:ℝ) * sumLogDiv n ≤ n * (Real.log n + 0.63) := by
+    refine le_trans (count_le n) (le_trans hstep ?_)
+    rw [mul_add]
+    exact tail_num n hn
+  exact le_of_mul_le_mul_left hle hnpos
 
 end ChenMertensOne
