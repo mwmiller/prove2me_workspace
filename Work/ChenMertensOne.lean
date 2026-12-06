@@ -453,6 +453,19 @@ theorem wght_nonneg (n : ℕ) (hn : 2 ≤ n) : 0 ≤ wght n := by
   field_simp
   linarith
 
+/-- `log n · w n = 1 - log n/log(n+1)`: the field identity at the core of both
+the head and the tail step. -/
+theorem log_mul_wght (n : ℕ) (hn : 2 ≤ n) :
+    Real.log (n : ℝ) * wght n
+      = 1 - Real.log (n : ℝ) / Real.log ((n + 1 : ℕ) : ℝ) := by
+  unfold wght vInv
+  have hn1 : (1 : ℝ) < (n : ℝ) :=
+    lt_of_lt_of_le (by norm_num : (1 : ℕ) < 2) hn |> fun hh => by exact_mod_cast hh
+  have hp : Real.log (n : ℝ) ≠ 0 := (Real.log_pos hn1).ne'
+  rw [mul_sub, mul_div_cancel₀ _ hp]
+  simp only [div_eq_mul_inv]
+  ring
+
 /-- Pointwise head step: multiplying `A(n) ≤ log n - d` by `w n ≥ 0` turns the
 left factor into `1 - log n/log(n+1)` and leaves `d · w n` as residue. -/
 theorem head_step (n : ℕ) (hn : 2 ≤ n) (d : ℝ)
@@ -463,16 +476,7 @@ theorem head_step (n : ℕ) (hn : 2 ≤ n) (d : ℝ)
   have h := mul_le_mul_of_nonneg_right hA hn0
   rw [show (Real.log n - d) * wght n
       = (Real.log (n : ℝ) * wght n) - d * wght n by ring] at h
-  have h1 : Real.log (n : ℝ) * wght n
-      = 1 - Real.log (n : ℝ) / Real.log ((n + 1 : ℕ) : ℝ) := by
-    unfold wght vInv
-    have hn1 : (1 : ℝ) < (n : ℝ) :=
-      lt_of_lt_of_le (by norm_num : (1 : ℕ) < 2) hn |> fun hh => by exact_mod_cast hh
-    have hp : Real.log (n : ℝ) ≠ 0 := (Real.log_pos hn1).ne'
-    rw [mul_sub, mul_div_cancel₀ _ hp]
-    simp only [div_eq_mul_inv]
-    ring
-  rw [h1] at h
+  rw [log_mul_wght n hn] at h
   linarith
 
 /-- `∑_{m ≤ n < k} w n = 1/log m - 1/log k`: the Abel weights telescope. -/
@@ -618,6 +622,52 @@ theorem abel (N : ℕ) (hN : 2 ≤ N) :
     ring
   rw [Finset.sum_congr rfl hneg] at hp
   rw [Finset.sum_neg_distrib] at hp
+  linarith
+
+/-! ### The Abel tail
+
+Past the split point the head inequality `A(n) ≤ log n - (log 2)/2` no longer
+holds, so we pay `A(n) ≤ log n + 0.63` instead.  The `log n · w n` part still
+becomes `1 - log n/log(n+1)`, which `step_log_le` bounds by the telescoping
+difference `log log(n+1) - log log n`; the residue `0.63 · w n` telescopes to
+`0.63 (1/log 16 - 1/log N)`.
+-/
+
+/-- Pointwise tail step for `i ≥ 16`. -/
+theorem tail_step (i : ℕ) (hi : 16 ≤ i) :
+    sumLogDiv i * wght i
+      ≤ (Real.log (Real.log ((i + 1 : ℕ) : ℝ)) - Real.log (Real.log (i : ℝ)))
+        + 0.63 * wght i := by
+  have hi2 : 2 ≤ i := le_trans (by norm_num) hi
+  have hw : (0 : ℝ) ≤ wght i := wght_nonneg i hi2
+  have hA := sumLogDiv_tail i hi
+  have h := mul_le_mul_of_nonneg_right hA hw
+  rw [show (Real.log i + 0.63) * wght i
+      = (Real.log (i : ℝ) * wght i) + 0.63 * wght i by ring] at h
+  rw [log_mul_wght i hi2] at h
+  have hs := step_log_le i hi2
+  linarith
+
+/-- **Tail bound.** For `N ≥ 16`,
+`∑_{16 ≤ n < N} A(n)·w n ≤ log log N - log log 16 + 0.63(1/log 16 - 1/log N)`. -/
+theorem abel_tail (N : ℕ) (hN : 16 ≤ N) :
+    ∑ i ∈ Finset.Ico 16 N, sumLogDiv i * wght i
+      ≤ Real.log (Real.log N) - Real.log (Real.log 16)
+        + 0.63 * (vInv 16 - vInv N) := by
+  have hstep : ∀ i ∈ Finset.Ico 16 N,
+      sumLogDiv i * wght i
+        ≤ (Real.log (Real.log ((i + 1 : ℕ) : ℝ)) - Real.log (Real.log (i : ℝ)))
+          + 0.63 * wght i := by
+    intro i hi
+    exact tail_step i (by rw [Finset.mem_Ico] at hi; omega)
+  have hsum := Finset.sum_le_sum hstep
+  rw [Finset.sum_add_distrib] at hsum
+  have hteles : ∑ i ∈ Finset.Ico 16 N,
+      (Real.log (Real.log ((i + 1 : ℕ) : ℝ)) - Real.log (Real.log (i : ℝ)))
+      = Real.log (Real.log N) - Real.log (Real.log 16) :=
+    Finset.sum_Ico_sub (fun k => Real.log (Real.log (k : ℝ))) (by omega)
+  rw [hteles] at hsum
+  rw [← Finset.mul_sum, sum_wght 16 N (by omega)] at hsum
   linarith
 
 end ChenMertensOne
