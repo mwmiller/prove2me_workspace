@@ -22,7 +22,7 @@ The proof is Chebyshev's 1852 argument:
 -/
 
 open scoped Nat.Prime
-open Finset ArithmeticFunction
+open Finset ArithmeticFunction Chebyshev
 
 namespace ChenChebyshev
 
@@ -177,5 +177,86 @@ theorem log_factorial_upper {n : ℕ} (hn : 1 ≤ n) :
     rw [heq]
     linarith
   exact hmain
+
+/-! ## Piece 4: `T n ≤ ψ n`, `θ n ≥ ψ n − 2√n·log n`, `π n ≥ θ n / log n` -/
+
+/-- The Legendre sum for `m` may be extended from `range (m+1)` up to `range (n+1)` when
+`m ≤ n`: the extra terms vanish because `m / d = 0` for `d > m`. -/
+theorem log_factorial_eq_of_le {m n : ℕ} (h : m ≤ n) :
+    Real.log (Nat.factorial m)
+      = ∑ d ∈ Finset.range (n + 1), Λ d * (((m / d : ℕ) : ℝ)) := by
+  rw [log_factorial_eq]
+  refine Finset.sum_subset ?_ ?_
+  · intro d hd
+    rw [Finset.mem_range] at hd ⊢
+    omega
+  · intro d _ hd
+    rw [Finset.mem_range] at hd
+    rw [Nat.div_eq_of_lt (Nat.lt_of_lt_of_le (Nat.lt_succ_self m) (Nat.not_lt.mp hd)),
+      Nat.cast_zero, mul_zero]
+
+/-- `range (n+1)` is the same finset as `Icc 0 n`. -/
+theorem range_Icc (n : ℕ) : Finset.range (n + 1) = Finset.Icc 0 n := by
+  ext d; simp
+
+/-- `ψ n = ∑_{d ≤ n} Λ d`. -/
+theorem psi_eq_sum_range (n : ℕ) : psi (n : ℝ) = ∑ d ∈ Finset.range (n + 1), Λ d := by
+  rw [psi_eq_sum_Icc]
+  simp [range_Icc]
+
+/-- Reassociating the four floors: `(n / k) / d = (n / d) / k`. -/
+theorem div_div_flip (n k d : ℕ) : (n / k) / d = (n / d) / k := by
+  rw [Nat.div_div_eq_div_mul, Nat.div_div_eq_div_mul, Nat.mul_comm k d]
+
+/-- The Chebyshev combination
+
+`T n = log n! − log ⌊n/2⌋! − log ⌊n/3⌋! − log ⌊n/5⌋! + log ⌊n/30⌋!`. -/
+noncomputable def chebT (n : ℕ) : ℝ :=
+  Real.log (Nat.factorial n) - Real.log (Nat.factorial (n / 2))
+    - Real.log (Nat.factorial (n / 3)) - Real.log (Nat.factorial (n / 5))
+    + Real.log (Nat.factorial (n / 30))
+
+/-- The combination collapses to a single weighted sum of `Λ`:
+`T n = ∑_{d ≤ n} Λ d · chebF ⌊n/d⌋`. -/
+theorem chebT_eq (n : ℕ) :
+    chebT n = ∑ d ∈ Finset.range (n + 1), Λ d * ((chebF (n / d) : ℤ) : ℝ) := by
+  simp only [chebT, chebF]
+  rw [log_factorial_eq_of_le (Nat.le_refl n), log_factorial_eq_of_le (Nat.div_le_self n 2),
+    log_factorial_eq_of_le (Nat.div_le_self n 3), log_factorial_eq_of_le (Nat.div_le_self n 5),
+    log_factorial_eq_of_le (Nat.div_le_self n 30)]
+  rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun d hd => ?_
+  simp only [Finset.mem_range] at hd
+  rw [div_div_flip n 2 d, div_div_flip n 3 d, div_div_flip n 5 d, div_div_flip n 30 d]
+  simp only [Int.cast_add, Int.cast_sub, Int.cast_natCast]
+  ring
+
+/-- **Piece 4a**: `T n ≤ ψ n`, since `chebF ⌊n/d⌋ ∈ {0,1}` and `Λ d ≥ 0`. -/
+theorem chebT_le_psi (n : ℕ) : chebT n ≤ psi (n : ℝ) := by
+  rw [chebT_eq, psi_eq_sum_range]
+  refine Finset.sum_le_sum fun d hd => ?_
+  rcases chebF_mem (n / d) with h | h
+  · rw [h, Int.cast_zero, mul_zero]; exact vonMangoldt_nonneg
+  · rw [h, Int.cast_one, mul_one]
+
+/-- **Piece 4b**: `θ n ≥ ψ n − 2√n·log n`. -/
+theorem theta_ge_psi_sub (n : ℕ) :
+    psi (n : ℝ) - 2 * Real.sqrt n * Real.log n ≤ theta (n : ℝ) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  · have h1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+    have h := abs_psi_sub_theta_le_sqrt_mul_log h1
+    have hle : psi (n : ℝ) - theta (n : ℝ) ≤ |psi (n : ℝ) - theta (n : ℝ)| := le_abs_self _
+    linarith
+
+/-- **Piece 4c**: `π n ≥ θ n / log n`. -/
+theorem pi_ge_theta (n : ℕ) (hn : 2 ≤ n) :
+    theta (n : ℝ) / Real.log n ≤ (n : ℕ).primeCounting := by
+  have h1 : (1:ℕ) < n := lt_of_lt_of_le (by norm_num) hn
+  have hl : 0 < Real.log n := Real.log_pos (by exact_mod_cast h1)
+  have h := theta_le_pi_mul_log n
+  rw [div_le_iff₀ hl]
+  linarith
 
 end ChenChebyshev
