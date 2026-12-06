@@ -540,4 +540,31 @@ theorem chebT_ge (n : ℕ) (hn : 60 ≤ n) :
   simp only [chebT]
   linarith
 
+/-! ## Piece 4f: assembly — `π n ≥ (A·n − error)/log n` -/
+
+/-- `ψ n ≥ A·n − 4·log(n+1) − 4` for `n ≥ 60`. -/
+theorem psi_ge_chebA (n : ℕ) (hn : 60 ≤ n) :
+    chebA * (n : ℝ) - 4 * Real.log ((n : ℝ) + 1) - 4 ≤ psi (n : ℝ) := by
+  linarith [chebT_ge n hn, chebT_le_psi n]
+
+/-- **Piece 4f**: Chebyshev's elementary prime-counting lower bound.
+
+For `n ≥ 60`,
+
+`π n ≥ (A·n − 4·log(n+1) − 4 − 2√n·log n) / log n`
+
+with `A = chebA = 0.92129…`.  The chain is `chebT_ge` → `chebT_le_psi` →
+`theta_ge_psi_sub` → `pi_ge_theta`. -/
+theorem pi_ge_chebA (n : ℕ) (hn : 60 ≤ n) :
+    (chebA * (n : ℝ) - 4 * Real.log ((n : ℝ) + 1) - 4 - 2 * Real.sqrt n * Real.log n)
+      / Real.log n ≤ (n : ℕ).primeCounting := by
+  have h60 : 2 ≤ n := by omega
+  have hl : 0 < Real.log n := by
+    have h1 : (1:ℕ) < n := by omega
+    exact Real.log_pos (by exact_mod_cast h1)
+  have hθ : theta (n : ℝ) ≤ (n : ℕ).primeCounting * Real.log n :=
+    (div_le_iff₀ hl).mp (pi_ge_theta n h60)
+  rw [div_le_iff₀ hl]
+  linarith [psi_ge_chebA n hn, theta_ge_psi_sub n, hθ]
+
 end ChenChebyshev
