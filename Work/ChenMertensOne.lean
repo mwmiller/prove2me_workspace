@@ -88,6 +88,127 @@ theorem sumLogDiv_head (n : ℕ) (h2 : 2 ≤ n) (hn : n ≤ 16) :
     obtain ⟨h2l, h2u, h3l, h3u, h5l, h5u, h7l, h7u, h11l, h11u, h13l, h13u⟩ := log_bounds
     linarith
 
+/-! ### The head sum `S15 = ∑_{n=2}^{15} (1 - log n / log (n+1))` -/
+
+/-- Interval-transfer helper: `1 - a/b ≤ C` follows from decimal brackets
+`A ≤ a`, `b ≤ B` with `0 < A`, `0 < b`, `A < B` and `B - A ≤ C * B`. -/
+theorem one_sub_div_le {a b A B C : ℝ} (hA : A ≤ a) (hB : b ≤ B)
+    (hpos : 0 < A) (hb : 0 < b) (hAB : A < B) (hC : B - A ≤ C * B) :
+    1 - a / b ≤ C := by
+  have hBpos : 0 < B := lt_trans hpos hAB
+  have ha : 0 ≤ a := le_trans hpos.le hA
+  have h1 : A / B ≤ a / b := by
+    rw [div_eq_mul_inv, div_eq_mul_inv]
+    exact le_trans (mul_le_mul_of_nonneg_right hA (inv_nonneg.mpr hBpos.le))
+      (mul_le_mul_of_nonneg_left ((inv_le_inv₀ hBpos hb).mpr hB) ha)
+  have h2 : 1 - a / b ≤ 1 - A / B := by linarith
+  have h3 : 1 - A / B = (B - A) / B := by
+    rw [sub_div, div_self hBpos.ne']
+  have h4 : (B - A) / B ≤ C := (div_le_iff₀ hBpos).mpr hC
+  linarith
+
+/-- The fourteen per-term bounds `1 - log n / log (n+1) ≤ Cₙ` for `2 ≤ n ≤ 15`,
+each from certified two-sided `log` brackets.  The constants `Cₙ` are the
+ceiling of `(B-A)/B` at six decimals, so `∑ Cₙ = 1.268737`. -/
+private theorem term2 : 1 - Real.log 2 / Real.log 3 ≤ (0.369071 : ℝ) :=
+  one_sub_div_le ChenLog.log2_lb.le ChenLog.log3_ub.le (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+private theorem term3 : 1 - Real.log 3 / Real.log 4 ≤ (0.207519 : ℝ) := by
+  have hB : Real.log 4 ≤ (1.3862943616 : ℝ) := by
+    rw [log4_eq]; linarith [ChenLog.log2_ub]
+  exact one_sub_div_le ChenLog.log3_lb.le hB (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+private theorem term4 : 1 - Real.log 4 / Real.log 5 ≤ (0.138647 : ℝ) := by
+  have hA : (1.3862943606 : ℝ) ≤ Real.log 4 := by
+    rw [log4_eq]; linarith [ChenLog.log2_lb]
+  exact one_sub_div_le hA ChenLog.log5_ub.le (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+private theorem term5 : 1 - Real.log 5 / Real.log 6 ≤ (0.101756 : ℝ) := by
+  have hB : Real.log 6 ≤ (1.7917594696 : ℝ) := by
+    rw [log6_eq]; linarith [ChenLog.log2_ub, ChenLog.log3_ub]
+  exact one_sub_div_le ChenLog.log5_lb.le hB (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+private theorem term6 : 1 - Real.log 6 / Real.log 7 ≤ (0.085103 : ℝ) := by
+  have hA : (1.7917594688 : ℝ) ≤ Real.log 6 := by
+    rw [log6_eq]; linarith [ChenLog.log2_lb, ChenLog.log3_lb]
+  exact one_sub_div_le hA ChenLog.log7_ub.le (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+private theorem term7 : 1 - Real.log 7 / Real.log 8 ≤ (0.069647 : ℝ) := by
+  have hB : Real.log 8 ≤ (2.0794415424 : ℝ) := by
+    rw [log8_eq]; linarith [ChenLog.log2_ub]
+  exact one_sub_div_le ChenLog.log7_lb.le hB (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+private theorem term8 : 1 - Real.log 8 / Real.log 9 ≤ (0.053606 : ℝ) := by
+  have hA : (2.0794415409 : ℝ) ≤ Real.log 8 := by
+    rw [log8_eq]; linarith [ChenLog.log2_lb]
+  have hB : Real.log 9 ≤ (2.1972245776 : ℝ) := by
+    rw [log9_eq]; linarith [ChenLog.log3_ub]
+  exact one_sub_div_le hA hB (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+private theorem term9 : 1 - Real.log 9 / Real.log 10 ≤ (0.045758 : ℝ) := by
+  have hA : (2.1972245770 : ℝ) ≤ Real.log 9 := by
+    rw [log9_eq]; linarith [ChenLog.log3_lb]
+  have hB : Real.log 10 ≤ (2.3025850934 : ℝ) := by
+    rw [log10_eq]; linarith [ChenLog.log2_ub, ChenLog.log5_ub]
+  exact one_sub_div_le hA hB (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+private theorem term10 : 1 - Real.log 10 / Real.log 11 ≤ (0.041622 : ℝ) := by
+  have hA : (2.3025850926 : ℝ) ≤ Real.log 10 := by
+    rw [log10_eq]; linarith [ChenLog.log2_lb, ChenLog.log5_lb]
+  exact one_sub_div_le hA ChenLog.log11_ub.le (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+private theorem term11 : 1 - Real.log 11 / Real.log 12 ≤ (0.036788 : ℝ) := by
+  have hB : Real.log 12 ≤ (2.4849066504 : ℝ) := by
+    rw [log12_eq]; linarith [ChenLog.log2_ub, ChenLog.log3_ub]
+  exact one_sub_div_le ChenLog.log11_lb.le hB (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+private theorem term12 : 1 - Real.log 12 / Real.log 13 ≤ (0.032448 : ℝ) := by
+  have hA : (2.4849066491 : ℝ) ≤ Real.log 12 := by
+    rw [log12_eq]; linarith [ChenLog.log2_lb, ChenLog.log3_lb]
+  exact one_sub_div_le hA ChenLog.log13_ub.le (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+private theorem term13 : 1 - Real.log 13 / Real.log 14 ≤ (0.033846 : ℝ) := by
+  have hB : Real.log 14 ≤ (2.6515733171 : ℝ) := by
+    rw [log14_eq]; linarith [ChenLog.log2_ub, ChenLog.log7_ub]
+  exact one_sub_div_le ChenLog.log13_lb.le hB (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+private theorem term14 : 1 - Real.log 14 / Real.log 15 ≤ (0.029648 : ℝ) := by
+  have hA : (2.6277637919 : ℝ) ≤ Real.log 14 := by
+    rw [log14_eq]; linarith [ChenLog.log2_lb, ChenLog.log7_lb]
+  have hB : Real.log 15 ≤ (2.7080502014 : ℝ) := by
+    rw [log15_eq]; linarith [ChenLog.log3_ub, ChenLog.log5_ub]
+  exact one_sub_div_le hA hB (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+private theorem term15 : 1 - Real.log 15 / Real.log 16 ≤ (0.023278 : ℝ) := by
+  have hA : (2.7080502008 : ℝ) ≤ Real.log 15 := by
+    rw [log15_eq]; linarith [ChenLog.log3_lb, ChenLog.log5_lb]
+  have hB : Real.log 16 ≤ (2.7725887232 : ℝ) := by
+    rw [log16_eq]; linarith [ChenLog.log2_ub]
+  exact one_sub_div_le hA hB (by norm_num)
+    (Real.log_pos (by norm_num)) (by norm_num) (by norm_num)
+
+/-- **Head sum bound.** `S15 = ∑_{n=2}^{15} (1 - log n / log (n+1)) ≤ 1.26874`. -/
+theorem s15_le : ∑ i ∈ Finset.range 14,
+    (1 - Real.log ((i + 2 : ℕ) : ℝ) / Real.log ((i + 3 : ℕ) : ℝ))
+    ≤ (1.26874 : ℝ) := by
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+  norm_num
+  linarith [term2, term3, term4, term5, term6, term7, term8,
+    term9, term10, term11, term12, term13, term14, term15]
+
 /-! ### The split-point constants -/
 
 /-- `log(log 16) > 1.019`, the slack the Abel assembly needs at the split point `T = 16`.
