@@ -283,6 +283,50 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   (`AnalyticNumberTheory/PrimeDistribution/PrimeNumberTheorem.lean` →
   `PrimeNumberTheoremAnd.MediumPNT`); its own doc comment notes the elementary route exists.
 
+  > **NODE 0 ROUTE NOW SUFFICIENT (2026-12-06, after the `f(5)` correction).**
+  > Everything above was derived against `f(5) = 0.4938` and a target `c₀ ≥ 0.4178`.
+  > With the corrected `f(5) = 0.99824` the target is only **`c₀ ≥ 0.22434`**
+  > (`ρ = 0.92129`), or `0.29818` on the free-Mathlib `ρ = 0.69315` row.
+  > The elementary chain closes it — with *no* sharp `Sbound`, *no* certified `log p`
+  > table, *no* Rosser–Schoenfeld, *no* Dusart:
+  >
+  > 1. **Mertens I (upper).**  `∀ t ≥ 2, A(t) := ∑_{p≤t} log p/p ≤ log t − log 2/2`.
+  >    Route already sketched above (Stirling + `v_p(n!)` + Mathlib
+  >    `pi_le_log4_mul_div` / `theta_le_log4_mul_x`).  The refinement `−log 2/2`
+  >    is exactly `sup_t (A(t) − log t)`, attained at `t = 2` (record's `D` table:
+  >    `D(2) = −0.3466`, all other `D(t) < D(2)`, `D → −1.33`).
+  > 2. **Abel with `f(t) = 1/log t`.**  The `1/log x` terms cancel *identically*:
+  >
+  >        ∑_{p≤x} 1/p = A(x)/log x + ∫₂^x A(t)/(t log²t) dt
+  >                    ≤ log log x + 1 − log log 2 − (log 2/2)/log 2
+  >                    = log log x + ½ − log log 2
+  >
+  >    so **`K′ = ½ − log log 2 = 0.866513`** — the record's uniform value, now
+  >    derived in one line instead of the withdrawn `x₀`-split / DP machinery.
+  > 3. **Exponentiate.**  `−log P(z) = ∑_{p<z}1/p + R_P` with
+  >    `R_P = ∑_{p<z}∑_{k≥2}1/(k p^k) ≤ ½·∑_p 1/(p(p−1)) ≤ 0.390` (crude; true `0.3157`),
+  >    hence
+  >
+  >        P(z) ≥ e^{−(K′ + R_P)}/log z ≥ e^{−1.2566}/log z = **0.2847/log z**.
+  >
+  > 4. **Assemble.**  `M(z) = 2·C(z)·P(z) ≥ 2·0.64·0.2847/log z = **0.3644/log z**`,
+  >    i.e. `Mconst = 0.3644`.
+  >
+  > | `ρ` | needs `Mconst ≥` | supplied | verdict |
+  > |---|---|---|---|
+  > | `0.69315` (free Mathlib) | `0.38167` | `0.3644` | ✗ (1.5 % short — needs `R_P ≤ 0.37`) |
+  > | **`0.92129` (Chebyshev `A`, node 3)** | **`0.28715`** | `0.3644` | **✓ 27 % margin** |
+  >
+  > So **node 0 closes on node 3's `ρ = 0.92129`** with the crude `R_P`; the free-`ρ`
+  > row would additionally need `R_P ≤ 0.370` (available: split the `p ≤ 7` terms
+  > exactly — `0.1931+0.0377+0.0157 = 0.2465` — and bound `∑_{p≥11}1/(2p(p−1))`
+  > by a tail sum, giving `R_P ≤ 0.2565` and `c₀ = 0.3246`, `Mconst = 0.4155`).
+  > That tightening is optional and costs ~6 lines.
+  >
+  > **Superseded by the above:** the `K′ = 0.475082` target, the 303/430-prime
+  > majorized packages, the `p_last = 997` / 168-certified-log `Sbound` partition,
+  > and the corr-floor soundness caveat.  They are retained below as reference only.
+
   **Node 0 constant budget (worked through, all elementary).**  Writing
   `−log∏_{q<z}(1−1/q) = ∑_{q<z}1/q + R(z)` with `0 ≤ R(z) ≤ R∞ = 0.3157`
   (`R∞ = ∑_p ∑_{k≥2} 1/(k p^k)`, computed as `0.1931 + 0.0721 + 0.0231 + …`), a bound
@@ -521,7 +565,8 @@ analytic stack and must come before the `Σ₂`/`S₀` error terms can be closed
   > `π(x) ≤ log4·x/log x` only yields `∑ 1/p ≤ log4·log log x + O(1)`, i.e.
   > `P(z) ≥ c/(log z)^{1.386}` — **the exponent is the problem, not the constant**.
   > Getting exponent `1` needs `π(x) ≤ (1+o(1))·x/log x`-strength input.
-  > *Status: open; decide Mertens-first-theorem route vs. a direct bound on `M(z)`.*
+  > *Status: **RESOLVED — elementary Mertens I, all ingredients in-pin.***  See the
+  > node-0 route block below.
   >
   > *Also superseded:* the `K′`-chase tables below (`0.475082` target, 303/430-prime
   > packages, 168-log `Sbound` partition) were all derived under `f(5)=0.4938`.
