@@ -550,6 +550,84 @@ theorem chenSieve_siftedSum_ge (N h z : ℕ) (hh : Even h) (muMinus : ℕ → �
   rw [← chenSieve_siftedSum N h z hh]
   exact siftedSum_ge_mainSum_errSum_of_lowerMoebius _ muMinus hl
 
+/-! ### The levelled lower sieve (finite level `D`) -/
+
+/-- A sequence `μ⁻` is **lower Moebius on the divisors of `P`**: for a sieve with the
+fixed finite product `P` the condition is only needed at `n ∣ P`, since the sieve
+identity instantiates it only at `gcd P n`. -/
+def IsLowerMoebiusOn (P : ℕ) (muMinus : ℕ → ℝ) : Prop :=
+  ∀ n : ℕ, n ∣ P → (∑ d ∈ n.divisors, muMinus d) ≤ (if n = 1 then 1 else 0)
+
+/-- Coefficients of **level `D`**: they vanish at divisors `d ∣ P` outside the level. -/
+def HasLowerLevelSupport (P D : ℕ) (muMinus : ℕ → ℝ) : Prop :=
+  ∀ d : ℕ, d ∣ P → ¬ d < D → muMinus d = 0
+
+/-- The error sum truncated to the level `d < D` — the finite error term of the
+lower fundamental lemma. -/
+noncomputable def lowerErrSum (S : BoundingSieve) (D : ℕ) (muMinus : ℕ → ℝ) : ℝ :=
+  ∑ d ∈ S.prodPrimes.divisors with d < D, |muMinus d| * |S.rem d|
+
+/-- The finite lower-Möbius expansion: levelled lower-Moebius coefficients bound the
+sifted sum from below by their main sum over `multSum`. -/
+theorem sum_of_lowerMoebiusOn_le_siftedSum {S : BoundingSieve}
+    (muMinus : ℕ → ℝ) (hmu : IsLowerMoebiusOn S.prodPrimes muMinus) :
+    ∑ d ∈ S.prodPrimes.divisors, muMinus d * S.multSum d ≤ S.siftedSum := by
+  calc
+    (∑ d ∈ S.prodPrimes.divisors, muMinus d * S.multSum d)
+        = ∑ n ∈ S.support, ∑ d ∈ S.prodPrimes.divisors,
+            if d ∣ n then S.weights n * muMinus d else 0 := by
+      symm
+      rw [Finset.sum_comm]
+      simp_rw [BoundingSieve.multSum, ← Finset.sum_filter, Finset.mul_sum, mul_comm]
+    _ = ∑ n ∈ S.support, S.weights n *
+        ∑ d ∈ (Nat.gcd S.prodPrimes n).divisors, muMinus d := by
+      symm
+      simp_rw [Finset.mul_sum, ← Finset.sum_filter]
+      congr with n
+      congr
+      · rw [← Nat.divisors_filter_dvd_of_dvd S.prodPrimes_ne_zero (Nat.gcd_dvd_left _ _)]
+        ext x; simp +contextual [Nat.dvd_gcd_iff]
+    _ ≤ S.siftedSum := by
+      rw [BoundingSieve.siftedSum_eq_sum_support_mul_ite]
+      gcongr with n
+      exact hmu (Nat.gcd S.prodPrimes n) (Nat.gcd_dvd_left _ _)
+
+/-- If the coefficients have level support, the full error sum equals the levelled one. -/
+theorem errSum_eq_lowerErrSum {S : BoundingSieve} {D : ℕ} {muMinus : ℕ → ℝ}
+    (hsupp : HasLowerLevelSupport S.prodPrimes D muMinus) :
+    S.errSum muMinus = lowerErrSum S D muMinus := by
+  rw [BoundingSieve.errSum, lowerErrSum, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun d hd => ?_
+  by_cases hD : d < D
+  · rw [if_pos hD]
+  · have hzero : muMinus d = 0 := hsupp d (Nat.mem_divisors.mp hd).1 hD
+    rw [if_neg hD, hzero, abs_zero, zero_mul]
+
+/-- The finite lower sieve inequality with its error sum restricted to the level:
+`|A| · Σ_{d ∣ P} μ⁻(d) ν(d) − Σ_{d < D} |μ⁻(d)| · |rem d| ≤ siftedSum`. -/
+theorem mainSum_sub_lowerErrSum_le_siftedSum {S : BoundingSieve}
+    (D : ℕ) (muMinus : ℕ → ℝ)
+    (hmu : IsLowerMoebiusOn S.prodPrimes muMinus)
+    (hsupp : HasLowerLevelSupport S.prodPrimes D muMinus) :
+    S.totalMass * S.mainSum muMinus - lowerErrSum S D muMinus ≤ S.siftedSum := by
+  rw [← errSum_eq_lowerErrSum hsupp]
+  have h1 : (∑ d ∈ S.prodPrimes.divisors, muMinus d * S.multSum d)
+      = S.totalMass * S.mainSum muMinus + ∑ d ∈ S.prodPrimes.divisors, muMinus d * S.rem d := by
+    rw [BoundingSieve.mainSum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    congr with d
+    rw [BoundingSieve.rem]
+    ring
+  have h2 : -(S.errSum muMinus) ≤ ∑ d ∈ S.prodPrimes.divisors, muMinus d * S.rem d := by
+    rw [BoundingSieve.errSum]
+    have h3 : (∑ d ∈ S.prodPrimes.divisors, -((muMinus d) * (S.rem d)))
+        ≤ ∑ d ∈ S.prodPrimes.divisors, |muMinus d| * |S.rem d| :=
+      Finset.sum_le_sum fun d _ => by
+        rw [← abs_mul]
+        exact neg_le_abs (muMinus d * S.rem d)
+    rw [Finset.sum_neg_distrib] at h3
+    linarith
+  linarith [sum_of_lowerMoebiusOn_le_siftedSum muMinus hmu]
+
 /-! ### Chen's density product `V(z)` -/
 
 /-- `(Pₛ z h).primeFactors` is exactly the sifted-prime set. -/
