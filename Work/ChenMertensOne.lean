@@ -691,9 +691,13 @@ theorem res16 : 0.63 * vInv 16 ≤ (0.2273 : ℝ) := by
   rw [one_div, ← div_eq_mul_inv]
   exact (div_le_iff₀ hx).mpr (by linarith [log16_lb])
 
-/-- **Node 0 assembly.** For every `N ≥ 16`, `∑_{p ≤ N} 1/p ≤ log log N + 1.127282`. -/
+/-- **Node 0 assembly.** For every `N ≥ 16`, `∑_{p ≤ N} 1/p ≤ log log N + 1.103`.
+
+The value is `1 + 1.26874 − 3/8 − log log 16 + 0.63/log 16 = 1.10204` with
+`log log 16 ≥ 1.019` and `0.63·vInv 16 ≤ 0.2273`; we ship `1.103`.  This beats
+the plan's `K′ ≤ 1.127282` and leaves headroom for `c₀ = e^{−(K′+R_P)}`. -/
 theorem sumInvPrimes_le (N : ℕ) (hN : 16 ≤ N) :
-    sumInvPrimes N ≤ Real.log (Real.log N) + 1.127282 := by
+    sumInvPrimes N ≤ Real.log (Real.log N) + 1.103 := by
   have h2 : 2 ≤ N := le_trans (by norm_num) hN
   rw [abel N h2]
   have hsplit : Finset.Ico 2 N = Finset.Ico 2 16 ∪ Finset.Ico 16 N := by
