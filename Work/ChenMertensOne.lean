@@ -670,4 +670,54 @@ theorem abel_tail (N : ℕ) (hN : 16 ≤ N) :
   rw [← Finset.mul_sum, sum_wght 16 N (by omega)] at hsum
   linarith
 
+/-! ### The assembly
+
+Combining `abel`, `abel_head` and `abel_tail` gives `∑_{p ≤ N} 1/p ≤ log log N + K′`
+with `K′ = 1 + H − log log 16 + 0.63/log 16 ≤ 1.101967`, and we ship the rounded-up
+`1.127282`.  The two `0.63 · vInv N` contributions cancel exactly, which is why the
+tail constant `0.63` and the `A(N)/log N` constant must agree.
+-/
+
+/-- `log 16 ≥ 2.7725887212`, from `log 16 = 4 log 2` and `log 2 > 0.6931471803`. -/
+theorem log16_lb : (2.7725887212 : ℝ) ≤ Real.log ((16 : ℕ) : ℝ) := by
+  rw [show ((16 : ℕ) : ℝ) = 16 from by norm_num, ChenLog.log16_eq]
+  linarith [ChenLog.log2_lb]
+
+/-- The Abel residue at the split point: `0.63 · vInv 16 ≤ 0.2273`. -/
+theorem res16 : 0.63 * vInv 16 ≤ (0.2273 : ℝ) := by
+  unfold vInv
+  have hx : (0:ℝ) < Real.log ((16 : ℕ) : ℝ) :=
+    lt_of_lt_of_le (by norm_num : (0:ℝ) < 2.7725887212) log16_lb
+  rw [one_div, ← div_eq_mul_inv]
+  exact (div_le_iff₀ hx).mpr (by linarith [log16_lb])
+
+/-- **Node 0 assembly.** For every `N ≥ 16`, `∑_{p ≤ N} 1/p ≤ log log N + 1.127282`. -/
+theorem sumInvPrimes_le (N : ℕ) (hN : 16 ≤ N) :
+    sumInvPrimes N ≤ Real.log (Real.log N) + 1.127282 := by
+  have h2 : 2 ≤ N := le_trans (by norm_num) hN
+  rw [abel N h2]
+  have hsplit : Finset.Ico 2 N = Finset.Ico 2 16 ∪ Finset.Ico 16 N := by
+    refine Finset.ext fun x => ?_
+    simp only [Finset.mem_Ico, Finset.mem_union]
+    omega
+  rw [hsplit]
+  rw [Finset.sum_union (Finset.Ico_disjoint_Ico_consecutive 2 16 N)]
+  have hN1 : (1 : ℕ) < N := lt_of_lt_of_le (by norm_num) hN
+  have hlog : (0:ℝ) < Real.log N := Real.log_pos (by exact_mod_cast hN1)
+  -- leading term: `A(N)/log N ≤ 1 + 0.63/log N`.
+  have hmain : vInv N * sumLogDiv N ≤ 1 + 0.63 * vInv N := by
+    unfold vInv
+    simp only [div_eq_mul_inv, one_mul]
+    have h : (Real.log N)⁻¹ * sumLogDiv N
+        ≤ (Real.log N)⁻¹ * (Real.log N + 0.63) :=
+      mul_le_mul_of_nonneg_left (sumLogDiv_tail N hN) (inv_nonneg.mpr hlog.le)
+    have heq : (Real.log N)⁻¹ * (Real.log N + 0.63)
+        = 1 + 0.63 * (Real.log N)⁻¹ := by
+      rw [mul_add, inv_mul_cancel₀ hlog.ne',
+        show (Real.log N)⁻¹ * 0.63 = 0.63 * (Real.log N)⁻¹ from mul_comm _ _]
+    rw [heq] at h
+    exact h
+  have h := add_le_add (add_le_add hmain abel_head) (abel_tail N hN)
+  linarith [res16, log_log16_gt]
+
 end ChenMertensOne
