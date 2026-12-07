@@ -628,6 +628,364 @@ theorem mainSum_sub_lowerErrSum_le_siftedSum {S : BoundingSieve}
     linarith
   linarith [sum_of_lowerMoebiusOn_le_siftedSum muMinus hmu]
 
+section RosserWeights
+
+open scoped Classical
+
+
+/-! ### The Rosser lower weights at level `D` -/
+
+/-- **Rosser's admissibility test** on a finite set of primes. -/
+def LowerRosserAdmissibleSet (D : ℕ) (s : Finset ℕ) : Prop :=
+  ∀ p ∈ s, Even ((s.filter (fun r => p ≤ r)).card) →
+    (s.filter (fun r => p ≤ r)).prod id * p ^ 2 < D
+
+/-- The same test applied to the prime factors of a natural number. -/
+def LowerRosserAdmissible (D d : ℕ) : Prop :=
+  LowerRosserAdmissibleSet D d.primeFactors
+
+/-- The Rosser lower weight attached to a *set of primes* `s`. -/
+noncomputable def lowerRosserSetWeight (D : ℕ) (s : Finset ℕ) : ℝ :=
+  if s.prod id < D ∧ LowerRosserAdmissibleSet D s then
+    (if Even s.card then 1 else -1)
+  else 0
+
+/-- **The Rosser lower weight at level `D`.** -/
+noncomputable def lowerRosserWeight (P D d : ℕ) : ℝ :=
+  if d ∈ P.divisors ∧ d < D ∧ LowerRosserAdmissible D d then
+    (if Even d.primeFactors.card then 1 else -1)
+  else 0
+
+/-- The Rosser weight never exceeds `1`. -/
+theorem lowerRosserWeight_le_one (P D d : ℕ) : lowerRosserWeight P D d ≤ 1 := by
+  unfold lowerRosserWeight
+  split_ifs <;> norm_num
+
+/-- The tail filter of `insert q s` starting at `p ∈ s` agrees with that of `s`
+(the new minimum `q` lies strictly below `p`, so it drops out of the tail). -/
+theorem filter_ge_insert_eq {q : ℕ} {s : Finset ℕ}
+    (hqs : q ∉ s) (hqmin : ∀ p ∈ s, q ≤ p) {p : ℕ} (hp : p ∈ s) :
+    (insert q s).filter (fun r => p ≤ r) = s.filter (fun r => p ≤ r) := by
+  apply Finset.ext
+  intro r
+  simp only [Finset.mem_filter, Finset.mem_insert]
+  constructor
+  · rintro ⟨hr | hrs, hpr⟩
+    · subst r
+      have heq : p = q := le_antisymm hpr (hqmin p hp)
+      exfalso
+      apply hqs
+      rwa [heq] at hp
+    · exact ⟨hrs, hpr⟩
+  · exact fun ⟨hrs, hpr⟩ => ⟨Or.inr hrs, hpr⟩
+
+/-- The tail filter of `insert q s` starting at `q` is all of `insert q s`. -/
+theorem filter_ge_insert_self {q : ℕ} {s : Finset ℕ}
+    (hqmin : ∀ p ∈ s, q ≤ p) :
+    (insert q s).filter (fun r => q ≤ r) = insert q s := by
+  rw [Finset.filter_eq_self]
+  intro r hr
+  rcases Finset.mem_insert.mp hr with heq | hrs
+  · subst r
+    exact le_rfl
+  · exact hqmin r hrs
+
+/-! #### Admissibility is stable under inserting a new minimum -/
+
+/-- Inserting a new minimum `q` (of odd resulting cardinality) preserves admissibility:
+the test at `q` becomes vacuous and every other test is unchanged. -/
+theorem lowerRosserAdmissibleSet_insert {D q : ℕ} {s : Finset ℕ}
+    (hqs : q ∉ s) (hqmin : ∀ p ∈ s, q ≤ p)
+    (hs : LowerRosserAdmissibleSet D s) (hodd : ¬ Even (insert q s).card) :
+    LowerRosserAdmissibleSet D (insert q s) := by
+  intro p hp hcard
+  rcases Finset.mem_insert.mp hp with hpq | hps
+  · subst p
+    rw [filter_ge_insert_self hqmin] at hcard
+    exact absurd hcard hodd
+  · rw [filter_ge_insert_eq hqs hqmin hps] at hcard ⊢
+    exact hs p hps hcard
+
+/-- Admissibility passes back down: removing a new minimum `q` preserves admissibility. -/
+theorem lowerRosserAdmissibleSet_of_insert {D q : ℕ} {s : Finset ℕ}
+    (hqs : q ∉ s) (hqmin : ∀ p ∈ s, q ≤ p)
+    (ht : LowerRosserAdmissibleSet D (insert q s)) :
+    LowerRosserAdmissibleSet D s := by
+  intro p hp hcard
+  have hne : p ≠ q := fun h => hqs (by rw [← h]; exact hp)
+  have hlt : ¬ p ≤ q := by
+    rw [not_le]
+    exact lt_of_le_of_ne (hqmin p hp) (Ne.symm hne)
+  rw [← filter_ge_insert_eq hqs hqmin hp] at hcard ⊢
+  exact ht p (Finset.mem_insert_of_mem hp) hcard
+
+/-- For an admissible set of **even** cardinality the test at its minimum forces
+`∏ s · (min s)² < D`; inserting the minimum `q` then keeps the product below `D`. -/
+theorem lowerRosserProd_insert_lt {D q : ℕ} {s : Finset ℕ}
+    (hqs : q ∉ s) (hqD : q < D)
+    (hqmin : ∀ p ∈ s, q ≤ p)
+    (hs : LowerRosserAdmissibleSet D s) (heven : Even s.card) :
+    (insert q s).prod id < D := by
+  rcases s.eq_empty_or_nonempty with hs0 | hsne
+  · subst s
+    simpa using hqD
+  · have hp : s.min' hsne ∈ s := Finset.min'_mem s hsne
+    have hple : ∀ r ∈ s, s.min' hsne ≤ r := fun r hr => Finset.min'_le s r hr
+    have htail : s.filter (fun r => s.min' hsne ≤ r) = s :=
+      Finset.filter_eq_self.mpr hple
+    have htest : s.prod id * s.min' hsne ^ 2 < D := by
+      have h := hs (s.min' hsne) hp (by rw [htail]; exact heven)
+      rwa [htail] at h
+    have hsq : s.min' hsne ≤ s.min' hsne ^ 2 := by
+      have h : s.min' hsne ≤ s.min' hsne * s.min' hsne := Nat.le_mul_self _
+      rwa [← pow_two] at h
+    have hle : q * s.prod id ≤ s.prod id * s.min' hsne ^ 2 := by
+      have hcomm : s.min' hsne ^ 2 * s.prod id = s.prod id * s.min' hsne ^ 2 :=
+        mul_comm _ _
+      linarith [Nat.mul_le_mul (le_trans (hqmin (s.min' hsne) hp) hsq)
+          (le_refl (s.prod id)), htest, hcomm]
+    rw [Finset.prod_insert hqs, id_eq]
+    exact lt_of_le_of_lt hle htest
+
+/-! #### The pairing lemma -/
+
+/-- **The pairing lemma.**  Writing `w` for `lowerRosserSetWeight D`, if `q` is a prime
+below the level `D` lying at or below every element of `s` and `q ∉ s`, then the two
+weights `w s` and `w (insert q s)` sum to at most `0`.
+
+* if `s` is admissible of even cardinality, the test at `min s` forces
+  `∏ s · (min s)² < D`, so inserting `q` keeps the product below `D` and the new set is
+  admissible of odd cardinality — the two live weights are `+1` and `-1` and cancel;
+* if `s` is not admissible then neither is `insert q s` (admissibility passes down), so
+  both weights vanish;
+* if `s` has odd cardinality, `w s ∈ {-1, 0}` and `w (insert q s) ∈ {0, 1}`, and the
+  weight at `insert q s` can only be live when the weight at `s` is live as well. -/
+theorem lowerRosserSetWeight_pair {D q : ℕ} {s : Finset ℕ}
+    (hqs : q ∉ s) (hqprime : q.Prime) (hqD : q < D)
+    (hqmin : ∀ p ∈ s, q ≤ p) :
+    lowerRosserSetWeight D s + lowerRosserSetWeight D (insert q s) ≤ 0 := by
+  unfold lowerRosserSetWeight
+  by_cases hC1 : s.prod id < D ∧ LowerRosserAdmissibleSet D s
+  · rw [if_pos hC1]
+    by_cases hC2 : (insert q s).prod id < D ∧
+        LowerRosserAdmissibleSet D (insert q s)
+    · rw [if_pos hC2]
+      by_cases he : Even s.card
+      · have hne2 : ¬ Even (insert q s).card := by
+          rw [Finset.card_insert_of_notMem hqs, Nat.even_add_one]
+          exact fun hh => hh he
+        rw [if_pos he, if_neg hne2]
+        norm_num
+      · have hhe2 : Even (insert q s).card := by
+          rw [Finset.card_insert_of_notMem hqs, Nat.even_add_one]
+          exact he
+        rw [if_neg he, if_pos hhe2]
+        norm_num
+    · rw [if_neg hC2]
+      by_cases he : Even s.card
+      · exfalso
+        exact hC2 ⟨lowerRosserProd_insert_lt hqs hqD hqmin hC1.2 he,
+            lowerRosserAdmissibleSet_insert hqs hqmin hC1.2 (by
+              rw [Finset.card_insert_of_notMem hqs, Nat.even_add_one]
+              exact fun hh => hh he)⟩
+      · rw [if_neg he]
+        norm_num
+  · rw [if_neg hC1]
+    by_cases hC2 : (insert q s).prod id < D ∧
+        LowerRosserAdmissibleSet D (insert q s)
+    · exfalso
+      apply hC1
+      refine ⟨?_, lowerRosserAdmissibleSet_of_insert hqs hqmin hC2.2⟩
+      have hprod : (insert q s).prod id = q * s.prod id := by
+        rw [Finset.prod_insert hqs, id_eq]
+      have hq2 : (2:ℕ) ≤ q := Nat.Prime.two_le hqprime
+      have h1 : (1:ℕ) ≤ q := by omega
+      have hle : s.prod id ≤ q * s.prod id := by
+        have h : (1:ℕ) * s.prod id ≤ q * s.prod id :=
+          Nat.mul_le_mul h1 (le_refl (s.prod id))
+        rwa [Nat.one_mul] at h
+      rw [← hprod] at hle
+      exact lt_of_le_of_lt hle hC2.1
+    · rw [if_neg hC2]
+      norm_num
+
+/-! #### Divisors of a squarefree number are the products of its prime-factor subsets -/
+
+/-- The level weight of `d` depends only on `d.primeFactors`, so on the divisors of a
+squarefree `P` it agrees with the set weight. -/
+theorem lowerRosserWeight_eq_setWeight {P D d : ℕ} (hP : Squarefree P) (hd : d ∣ P) :
+    lowerRosserWeight P D d = lowerRosserSetWeight D d.primeFactors := by
+  have hdv : d ∈ P.divisors := Nat.mem_divisors.mpr ⟨hd, hP.ne_zero⟩
+  have hsq : Squarefree d := hP.squarefree_of_dvd hd
+  have hprod : d.primeFactors.prod id = d := Nat.prod_primeFactors_of_squarefree hsq
+  unfold lowerRosserWeight lowerRosserSetWeight
+  simp only [LowerRosserAdmissible, hprod, hdv, true_and]
+
+/-- **Divisors ↔ subsets.**  For squarefree `n`, the map `d ↦ d.primeFactors` is a
+bijection from `n.divisors` onto the powerset of `n.primeFactors`, with inverse
+`s ↦ ∏ s`. -/
+theorem sum_divisors_eq_sum_powerset {n : ℕ} (hn : Squarefree n) {α : Type*}
+    [AddCommMonoid α] (f : ℕ → α) :
+    ∑ d ∈ n.divisors, f d = ∑ s ∈ n.primeFactors.powerset, f (s.prod id) := by
+  refine Finset.sum_bij (fun d _ => d.primeFactors) ?_ ?_ ?_ ?_
+  · -- prime factors of a divisor lie among those of `n`
+    intro d hd
+    exact Finset.mem_powerset.mpr
+      (Nat.primeFactors_mono (Nat.dvd_of_mem_divisors hd) hn.ne_zero)
+  · -- the map is injective
+    intro d₁ hd₁ d₂ hd₂ heq
+    have s₁ : Squarefree d₁ := hn.squarefree_of_dvd (Nat.dvd_of_mem_divisors hd₁)
+    have s₂ : Squarefree d₂ := hn.squarefree_of_dvd (Nat.dvd_of_mem_divisors hd₂)
+    calc d₁ = d₁.primeFactors.prod id := (Nat.prod_primeFactors_of_squarefree s₁).symm
+      _ = d₂.primeFactors.prod id := by rw [heq]
+      _ = d₂ := Nat.prod_primeFactors_of_squarefree s₂
+  · -- every subset of the prime factors is the prime-factor set of a divisor
+    intro s hs
+    have hsub : s ⊆ n.primeFactors := Finset.mem_powerset.mp hs
+    have hprod : n.primeFactors.prod id = n := Nat.prod_primeFactors_of_squarefree hn
+    refine ⟨s.prod id, ?_, ?_⟩
+    · rw [Nat.mem_divisors]
+      exact ⟨(Finset.prod_dvd_prod_of_subset _ _ id hsub).trans (by rw [hprod]),
+        hn.ne_zero⟩
+    · exact Nat.primeFactors_prod fun p hp =>
+        Nat.prime_of_mem_primeFactors (hsub hp)
+  · -- the two descriptions of a divisor agree
+    intro d hd
+    exact congrArg f (Nat.prod_primeFactors_of_squarefree
+      (hn.squarefree_of_dvd (Nat.dvd_of_mem_divisors hd))).symm
+
+/-! #### The level weight and its pairing -/
+
+/-- **Reindexing across the pairing.**  The weights of the subsets containing `q` are
+the weights of their `q`-free parts with `q` reinserted. -/
+theorem sum_powerset_filter_insert {S : Finset ℕ} {q : ℕ}
+    (hq : q ∈ S)
+    (w : Finset ℕ → ℝ) :
+    ∑ s ∈ S.powerset.filter (fun s => q ∈ s), w s
+      = ∑ s ∈ S.powerset.filter (fun s => q ∉ s), w (insert q s) := by
+  symm
+  refine Finset.sum_bij (fun s _ => insert q s) ?_ ?_ ?_ ?_
+  · -- inserting `q` keeps the set inside `S` and puts it in the target filter
+    intro s hs
+    have hsub : s ⊆ S := Finset.mem_powerset.mp (Finset.mem_filter.mp hs).1
+    exact Finset.mem_filter.mpr
+      ⟨Finset.mem_powerset.mpr (Finset.insert_subset hq hsub),
+        Finset.mem_insert_self _ _⟩
+  · -- injective: `insert q a₁ = insert q a₂` with `q ∉ aᵢ` gives `a₁ = a₂`
+    intro a₁ h₁ a₂ h₂ heq
+    have ha₁ : q ∉ a₁ := (Finset.mem_filter.mp h₁).2
+    have ha₂ : q ∉ a₂ := (Finset.mem_filter.mp h₂).2
+    calc a₁ = (insert q a₁).erase q := (Finset.erase_insert ha₁).symm
+      _ = (insert q a₂).erase q := by rw [heq]
+      _ = a₂ := Finset.erase_insert ha₂
+  · -- surjective: `insert q (t.erase q) = t`
+    intro t ht
+    have hsub : t ⊆ S := Finset.mem_powerset.mp (Finset.mem_filter.mp ht).1
+    have hqt : q ∈ t := (Finset.mem_filter.mp ht).2
+    refine ⟨t.erase q, ?_, Finset.insert_erase hqt⟩
+    exact Finset.mem_filter.mpr
+      ⟨Finset.mem_powerset.mpr ((Finset.erase_subset _ _).trans hsub),
+        fun h => (Finset.mem_erase.mp h).1 rfl⟩
+  · -- the two descriptions agree
+    intro s hs
+    rfl
+
+/-- **The powerset pairing lemma.**  For a prime `q ∈ S` no larger than any element of
+`S`, with `q < D`, the total level weight over the powerset of `S` is `≤ 0`. -/
+theorem sum_powerset_lowerRosserSetWeight_nonpos {D : ℕ} {S : Finset ℕ} {q : ℕ}
+    (hq : q ∈ S) (hqmin : ∀ p ∈ S, q ≤ p)
+    (hqprime : q.Prime) (hqD : q < D) :
+    ∑ s ∈ S.powerset, lowerRosserSetWeight D s ≤ 0 := by
+  have hdisj : Disjoint (S.powerset.filter (fun s => q ∉ s))
+      (S.powerset.filter (fun s => q ∈ s)) :=
+    Finset.disjoint_left.mpr fun a ha hb =>
+      (Finset.mem_filter.mp ha).2 (Finset.mem_filter.mp hb).2
+  have hunion : S.powerset.filter (fun s => q ∉ s) ∪
+      S.powerset.filter (fun s => q ∈ s) = S.powerset := by
+    apply Finset.ext
+    intro s
+    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_powerset]
+    by_cases h : q ∈ s
+    · simp [h]
+    · simp [h]
+  rw [← hunion, Finset.sum_union hdisj,
+    sum_powerset_filter_insert hq (lowerRosserSetWeight D),
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_nonpos fun s hs => ?_
+  have hqs : q ∉ s := (Finset.mem_filter.mp hs).2
+  have hsub : s ⊆ S := Finset.mem_powerset.mp (Finset.mem_filter.mp hs).1
+  linarith [lowerRosserSetWeight_pair hqs hqprime hqD
+    (fun p hp => hqmin p (hsub hp))]
+
+/-! #### The finite certificate -/
+
+/-- **The finite certificate.**  The Rosser lower weights at level `D` define a lower
+Möbius function on the divisors of a squarefree `P` all of whose prime factors lie
+strictly below `D`: for every `n ∣ P` the weighted sum over `n.divisors` is `≤ 1`.
+
+The proof pairs each subset of `n.primeFactors` containing its minimum `q` with the
+same subset minus `q`; the pairing lemma bounds each pair by `0`, and the subset `∅`
+contributes `w ∅ = 1`. -/
+theorem lowerRosserWeight_certificate {P D : ℕ} (hP : Squarefree P) (hP0 : P ≠ 0)
+    (hD : ∀ p ∈ P.primeFactors, p < D) :
+    IsLowerMoebiusOn P (lowerRosserWeight P D) := by
+  intro n hn
+  by_cases h1 : n = 1
+  · subst n
+    simp only [Nat.divisors_one, Finset.sum_singleton]
+    exact lowerRosserWeight_le_one _ _ _
+  · simp only [if_neg h1]
+    have hn0 : n ≠ 0 := by
+      rintro rfl
+      obtain ⟨k, hk⟩ := hn
+      exact hP0 (by rw [hk]; exact Nat.zero_mul k)
+    have hsq : Squarefree n := hP.squarefree_of_dvd hn
+    have hne : n.primeFactors.Nonempty :=
+      Finset.nonempty_iff_ne_empty.mpr fun h => h1 (Or.resolve_left
+        (by rw [← Nat.primeFactors_eq_empty]; exact h) hn0)
+    have hprod : n.primeFactors.prod id = n := Nat.prod_primeFactors_of_squarefree hsq
+    have hmin : n.primeFactors.min' hne ∈ n.primeFactors := Finset.min'_mem _ hne
+    have hpt : ∀ s ∈ n.primeFactors.powerset,
+        lowerRosserWeight P D (s.prod id) = lowerRosserSetWeight D s := by
+      intro s hs
+      have hsub : s ⊆ n.primeFactors := Finset.mem_powerset.mp hs
+      have hpf : (s.prod id).primeFactors = s :=
+        Nat.primeFactors_prod fun p hp => Nat.prime_of_mem_primeFactors (hsub hp)
+      exact Eq.trans
+        (lowerRosserWeight_eq_setWeight hP
+          ((Finset.prod_dvd_prod_of_subset _ _ id hsub).trans (by
+            rw [hprod]; exact hn)))
+        (congrArg (lowerRosserSetWeight D) hpf)
+    rw [sum_divisors_eq_sum_powerset hsq, Finset.sum_congr rfl hpt]
+    exact le_trans
+      (sum_powerset_lowerRosserSetWeight_nonpos hmin
+        (fun p hp => Finset.min'_le _ p hp)
+        (Nat.prime_of_mem_primeFactors hmin)
+        (hD _ (Nat.primeFactors_mono hn hP.ne_zero hmin)))
+      (by norm_num)
+
+/-- The Rosser weights vanish at divisors `d ∣ P` outside the level `D`. -/
+theorem lowerRosserWeight_hasLowerLevelSupport (P D : ℕ) :
+    HasLowerLevelSupport P D (lowerRosserWeight P D) := by
+  intro d hd hnd
+  unfold lowerRosserWeight
+  by_cases hc : d ∈ P.divisors ∧ d < D ∧ LowerRosserAdmissible D d
+  · rw [if_pos hc]
+    exfalso
+    exact hnd hc.2.1
+  · rw [if_neg hc]
+
+/-- The certificate instantiated at `n = P`: the total Rosser weight over the divisors
+of `P` is at most `1`. -/
+theorem lowerRosserWeight_divisor_sum {P D : ℕ} (hP : Squarefree P) (hP0 : P ≠ 0)
+    (hD : ∀ p ∈ P.primeFactors, p < D) :
+    ∑ d ∈ P.divisors, lowerRosserWeight P D d ≤ 1 := by
+  refine le_trans (lowerRosserWeight_certificate hP hP0 hD P dvd_rfl) ?_
+  split_ifs <;> norm_num
+
+end RosserWeights
+
+
 /-! ### Chen's density product `V(z)` -/
 
 /-- `(Pₛ z h).primeFactors` is exactly the sifted-prime set. -/
