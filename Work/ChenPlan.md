@@ -134,8 +134,11 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
 0.  Mertens / partial summation / von Mangoldt          [elementary]
         ├── ✔ factorisation DONE (Work/ChenMertens.lean, 0 sorry):
         │   `M(z) = 2·C(z)·P(z)`, `mertensM_pos`, and **`chenC_lower : C(z) ≥ 0.64`**
-        ├── ✘ analytic half `P(z) ≥ c₀/log z` with `c₀ ≥ 0.4178` (see §5 node-0 budget;
-        │   the `ψ(x) ≤ x log 4` route only reaches `c₀ = 0.3065`)
+        ├── ✔ analytic half DONE — **elementary Mertens I route (no PNT)**:
+        │   `Work/ChenMertensOne.lean` proves `sumInvPrimes_le : ∑_{p≤N} 1/p ≤ log log N + 1.103`
+        │   (split-Abel at 16, `S15 ≤ 1.26874`, `c0 = 0.63`), and `Work/ChenMertensP.lean`
+        │   proves **`mertensM_lower : M(z) ≥ 0.28715 / log z` for `z ≥ 16`** (0 sorry each;
+        │   `log P(z) ≥ −(log 4 + 0.09) − log log z`, `R1 ≤ 143/420`); pushed `5ae2321`
 1.  Zero-free region for ζ(s)  (de la Vallée Poussin)   [complex analysis]
         ├──► 2. PNT                                    [contour integration]
         ├──► 3. Siegel–Walfisz  (PNT in APs, q ≤ log^A x)
@@ -159,7 +162,7 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
 
 Nodes 6 and 7 are now the **entire** remaining gap: `Work/ChenStageA.lean` has exactly two
 `sorry`s, `chen_penalty_upper` (node 6 + node 7 upper + node 5) and `chen_sifted_lower`
-(node 7 lower + node 3).
+(node 7 lower + node 3 + node 0 — **node 0 closed `5ae2321`, node 3 closed `0a84ce5`**).
 
 **Node 6 status (Stage C, `Work/ChenSelberg.lean`, 0 `sorry`).**  The *main term* half of
 node 6 is proved: `G s = ∑_{l ∣ P} g(l)` is strictly positive (`G_pos`), the Möbius weights
