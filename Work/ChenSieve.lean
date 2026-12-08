@@ -1050,6 +1050,42 @@ theorem chenSieve_siftedSum_le_V (N h z : ℕ) (hh : Even h) :
   exact BoundingSieve.siftedSum_le_mainSum_errSum_of_upperMoebius _
     isUpperMoebius_moebius
 
+/-! ### Stage D input: the truncated density sum (Fundamental Lemma) -/
+
+/-- Chen's dimension-one lower Fundamental-Lemma factor at level `u = 5`:
+
+`f(5) = (2e^γ/5)·(log 4 + J) = 0.9982417`, where `J = 0.01488635` is the Buchstab inner
+integral `∫₃⁴ (∫₂^{u−1} log(t−1)/t dt)/u du`.  Provenance: `3cf3284`. -/
+noncomputable def f5 : ℝ := 0.9982417
+
+/-- **[Stage D — named input] The dimension-one Fundamental Lemma for the truncated
+Rosser density sum, at `u = log D / log z ≥ 5`.**
+
+For every `ε > 0` and all large sift limits `z`, every level `D ≥ z^5` satisfies
+
+`(f5 − ε) · V(z) ≤ ∑_{d ∣ Pₛ z h} λ_d · ν_d`,
+
+where `λ_d = lowerRosserWeight (Ps z h) D d` is the level-`D` Rosser weight of
+`lowerRosserWeight_certificate`.  In other words the main term of the levelled lower
+sieve (`mainSum` of `chenSieve`, by `chenSieve_mainSum`) is at least `f5 · V(z)` up to an
+arbitrarily small relative error.
+
+This is the `Σ_{d<D} λ_d ν(d)` half of the Fundamental Lemma (Jurkat–Richert), specialised
+to dimension one; it is exactly what `Work/ChenPlan.md` §4 node 7 marks as a Stage D
+input, and the reference development assumes it as an external hypothesis rather than
+proving it in place (`SuzukiLemma147JurkatRichertInterval.lean`, statement shape only —
+no proof code was consulted).  The `ε` slack is unavoidable: the Fundamental Lemma is
+two-sided with an error `O((log D)^{-Δ})`, which is why the statement is eventually in `z`
+rather than an unconditional inequality.
+
+Statement shape only; the proof is the outstanding node-7 pole. -/
+theorem lowerRosserDensity_ge (h : ℕ) :
+    ∀ ε : ℝ, 0 < ε → ∀ᶠ z : ℕ in Filter.atTop,
+      ∀ D : ℕ, z ^ 5 ≤ D →
+        (f5 - ε) * V z h ≤
+          ∑ d ∈ (Ps z h).divisors, lowerRosserWeight (Ps z h) D d * chenNu h d := by
+  sorry
+
 /-! ### How large the ground set is (Chebyshev) -/
 
 /-- A prime failing `Coprime p h` divides `h`, hence lies among the prime divisors of `h`. -/
