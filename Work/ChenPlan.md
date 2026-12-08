@@ -147,13 +147,31 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
 6.  Selberg sieve weights λ_d,  G(z),  Σ₁ = 1/G(z)     [combinatorial]   ✔ DONE (main term)
         └── weights `w = μ`, `G > 0`, `Σ₁ = 1/G` proved in `Work/ChenSelberg.lean`
 7.  Fundamental Lemma of the Sieve (Jurkat–Richert)     [combinatorial, given a level]
-        ├── needs 5 for the Σ₂ error
+        ├── needs 5 for the Σ₂ error — **confirmed unavoidable**: with `D = ⌊z²⌋`
+        │   (needed for `u = log D / log z ≥ 2`), `∑_{d<D}|λ_d·rem d|` needs primes in
+        │   APs at level `D`; Siegel–Walfisz only reaches `log^A N`.  Trivial bounds
+        │   give `∑|rem| ≍ N log D` — useless vs an `N/log²N` target.
         ├── ✔ combinatorial core DONE (Work/ChenSieve.lean, 0 sorry): the exact
         │   sieve identity, the A_d prime-in-AP reformulation, the BoundingSieve
         │   instance, the Λ² upper sieve, the lower sieve Mathlib lacks, and
         │   `|A|·V(z) − err ≤ sifted ≤ |A|·V(z) + err`
         ├── ✔ ground set DONE (Chebyshev): `|A| ≥ π N − ω(h) ≥ (log 2 − o(1))·N/log N`
-        └── ✘ level-D truncation + Φ/φ/f(5) numerics  ──►  Stage D input (named hypotheses)
+        ├── ✔ **Rosser certificate DONE (`1fc8cbf`)**: level-`D` weight
+        │   `λ(d) = (−1)^{ω(d)}` on `d < D ∧ Adm(D, primeFactors d)` with
+        │   `lowerRosserWeight_certificate` (`IsLowerMoebiusOn`), and
+        │   `lowerRosserWeight_hasLowerLevelSupport` — so
+        │   `mainSum_sub_lowerErrSum_le_siftedSum` **applies to it with no further work**.
+        │   `lowerRosserWeight_divisor_sum` is the `n = P` instance `∑_{d∣P} λ(d) ≤ 1`.
+        │   The `p < D` hypothesis is load-bearing (`n = q ≥ D` prime otherwise
+        │   violates the `n = 1` bound).
+        │   The untruncated-`μ` route to `V(z)` is `chenSieve_mainSum_V` +
+        │   `chenSieve_siftedSum_ge_V`, i.e. `mainSum_sub_lowerErrSum_le_siftedSum`
+        │   at `muMinus := μ`, `D := Ps z h + 1` (then `HasLowerLevelSupport` is
+        │   trivial: every `d ∣ P` satisfies `d ≤ P < P + 1`).
+        └── ✘ **density sum** `∑_{d<D} λ_d ν_d ≥ f(5)·V(z)` at `D = ⌊z²⌋`, `u ≥ 2`
+            ──► Stage D input (`lowerRosserDensity_ge`, named hypothesis + `sorry`);
+            reference assumes the same (`ChenJurkatRichertBaseLowerRosserStandardInput`).
+            Route: Buchstab/dimension-one lower factor at `s = 5` → our `f(5) = 0.9982417`.
 8.  Chen weight + decomposition (§1)                    [elementary]   ✔ DONE
 9.  Assemble §2  ──►  quantitative Chen bound            ✔ DONE (Work/ChenStageA.lean)
 10. Apply published chen_theorem_two_of_lower_bound  ──►  chen_theorem_two
@@ -162,7 +180,17 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
 
 Nodes 6 and 7 are now the **entire** remaining gap: `Work/ChenStageA.lean` has exactly two
 `sorry`s, `chen_penalty_upper` (node 6 + node 7 upper + node 5) and `chen_sifted_lower`
-(node 7 lower + node 3 + node 0 — **node 0 closed `5ae2321`, node 3 closed `0a84ce5`**).
+(node 7 lower + node 3 + node 0 + **node 5** — node 0 closed `5ae2321`, node 3 closed
+`0a84ce5`, node 7's certificate closed `1fc8cbf`).
+
+**Node 7 status (statement layer + certificate, `Work/ChenSieve.lean`, 0 `sorry`).**
+The levelled statement layer (`IsLowerMoebiusOn`, `HasLowerLevelSupport`, `lowerErrSum`,
+`mainSum_sub_lowerErrSum_le_siftedSum`, `errSum_eq_lowerErrSum`) and the Rosser-weight
+certificate are proved.  What remains is **not** statement work: (i) the truncated density
+sum `∑_{d<D} λ_d ν_d ≥ f(5)·V(z)` — a named Stage-D input, since the reference
+(`goldbach-lean`, `SuzukiLemma147JurkatRichertInterval.lean`) also assumes it as an
+external input rather than proving the Buchstab integral; and (ii) `rem`/`errSum`
+control, which **requires Bombieri–Vinogradov** (node 5) at level `D = ⌊z²⌋`.
 
 **Node 6 status (Stage C, `Work/ChenSelberg.lean`, 0 `sorry`).**  The *main term* half of
 node 6 is proved: `G s = ∑_{l ∣ P} g(l)` is strictly positive (`G_pos`), the Möbius weights
