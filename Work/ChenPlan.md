@@ -179,9 +179,28 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
 ```
 
 Nodes 6 and 7 are now the **entire** remaining gap: `Work/ChenStageA.lean` has exactly two
-`sorry`s, `chen_penalty_upper` (node 6 + node 7 upper + node 5) and `chen_sifted_lower`
-(node 7 lower + node 3 + node 0 + **node 5** — node 0 closed `5ae2321`, node 3 closed
-`0a84ce5`, node 7's certificate closed `1fc8cbf`).
+`sorry`s, `chen_penalty_upper` (node 6 + node 7 upper + node 5) and `lowerRosserError_le`
+(the `rem` half of node 7, i.e. **node 5**).  `chen_sifted_lower` itself is now **fully
+assembled with a proof of its own that contains no `sorry`** — its warnings moved onto the
+named inputs.  The chain, in order:
+
+1. **ω-absorption** — `eventually_le_N_div_log (ω(h)/5·10⁻⁸)` turns Chebyshev's
+   `totalMass_ge_chebA` into `totalMass ≥ (chebA − 1.5·10⁻⁷)·N/log N` with `ω(h)` gone;
+2. **certificate** — every sifted prime is `< z ≤ z⁵`, so `lowerRosserWeight_certificate`
+   and `lowerRosserWeight_hasLowerLevelSupport` apply at `D = zN N ^ 5`, giving
+   `mainSum_sub_lowerErrSum_le_siftedSum`;
+3. **density** — `lowerRosserDensity_ge` (named input) re-indexed from `∀ᶠ z` to `z = zN N`
+   through `zN_eventually_ge`, via `chenSieve_mainSum`;
+4. **`V(z)`** — `V_eq_singularSeries_mul` + node 0's `mertensM_lower` +
+   `zN_log_le` give `V(zN N) ≥ 𝔖(h)·2.8715/log N` (`mertensM_ge_two`);
+5. **margin** — `chen_margin` times `M = 𝔖(h)·N/log²N ≥ 0`, and the division-free identity
+   `(chebA − 1.5·10⁻⁷)·N ≤ totalMass·log N` ⋈ `𝔖(h)·2.8715 ≤ V·log N` closes the bracket;
+6. **remainder** — `lowerRosserError_le` (named input, node 5) supplies the `10⁻⁶·M` slack
+   that `chen_margin`'s `+0.000001` reserves for it.
+
+So node 7's *statement* work is finished; what it still owes is exactly the two named
+Stage-D inputs (`lowerRosserDensity_ge` in `Work/ChenSieve.lean`, `lowerRosserError_le`
+in `Work/ChenStageA.lean`), both of which need the analytic stack of nodes 1–5.
 
 **Node 7 status (statement layer + certificate, `Work/ChenSieve.lean`, 0 `sorry`).**
 The levelled statement layer (`IsLowerMoebiusOn`, `HasLowerLevelSupport`, `lowerErrSum`,
