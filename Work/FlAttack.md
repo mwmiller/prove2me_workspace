@@ -197,5 +197,45 @@ signed control** — budget the work accordingly.
       `esym_tail_le` (tail `e_{≥k} ≤ ∑_{k ≤ j < |Q|+1} t^j / j!`)) — green,
       no sorries; finite range captures all nonzero degrees, the infinite
       tail `∑_{j≥k} t^j/j!` follows in FL-5
-- [ ] FL-2 sign lemma
+- [ ] FL-2 sign lemma — **numerical status: literal claim unsupported, see §8**
 - [ ] FL-5 assembly
+
+## 8. Numerical verification of the E-form machinery (2026-12-10, `/tmp/fl2num2.py`)
+
+**The §3b recursion is exact — verified to machine precision** at `z = 30, 50,
+80, 120` (`h = 2`): unrolling `E_Q = (1−ν(q))E_{Q∖q} − ν(q)B(q)` over the primes
+in increasing order, with `B(q) = T_q(D/q³) − M′(q)` and the parity/threshold
+structure (`t` live, `t∪q` dead ⟺ `∏t ≥ D/q` ∨ (`|t|` odd ∧ `∏t ≥ D/q³`)),
+reproduces `E = V − S` exactly (diff ≤ 3e-15).  The peel must run over
+`t ⊆ {primes > q}` (only *larger* primes — the recursion peels in increasing
+order); using `Q∖q` breaks the identity.  So §3b's combinatorics is solid.
+
+**Exact two-part decomposition used by the assembly:**
+
+    E = E_T + E_M,   E_T = −∑_i ν(q_i)·T_{q_i}(D/q_i³)·∏_{j<i}(1−ν_j),
+                     E_M = +∑_i ν(q_i)·M′(q_i)·∏_{j<i}(1−ν_j) ≥ 0.
+
+Observed at `z = 120`: `E_T/V = 1.66e-4`, `E_M/V = 1.88e-4`, `E/V = 3.54e-4`
+(both parts positive, each ≈ half the deficit).
+
+**FL-2's literal sign claim is NOT yet numerically supported.**  Both candidate
+readings oscillate in sign at `z ≤ 120`:
+
+* raw `M_Q(Y) = ∑_{∏t ≥ Y}(−1)^{|t|}ν(t)` for `Y ∈ [z^{4.5}, z^5]`:
+  `M/V ≈ −3e-6 … −9e-5` (slightly negative at every tested `z, α`);
+* live tails `T_q(D/q³)` (peeled level `{primes > q}`): at `z = 120`,
+  `q = 3: −6.9e-6`, `q = 17: +4.0e-4`, `q = 43: −9.3e-4` — oscillating, no
+  sign pattern; the negatives occur at *small* `q` too (the regime the claim
+  needs, `Y = D/q³ = z^{5−o(1)}`).
+
+Either the statement needs correcting (different object/regime — e.g. only the
+*weighted* sum `∑ν(q)T_q∏(1−ν) ≤ 0`, which *does* hold at every tested `z`, since
+`E_T ≥ 0`), or the assembly must not rely on termwise positivity of `T_q`.
+
+**Weak route headroom (0.8319).**  The weak budget is `(1 − 0.8319)·V =
+0.1681·V` while `E/V → 1 − F(5) = 0.00176` — a factor ≈ 95 headroom
+(asymptotically `E` uses only 1.05 % of the weak budget).  A crude bound may
+therefore suffice: `E ≤ ∑_i ν(q_i)·U(q_i)·∏_{j<i}(1−ν_j)` where `U(q)` is the
+*unsigned admissible* band mass `{t ⊆ primes>q : D/q³ ≤ ∏t < D, Adm(t)}` (bounds
+both `|T_q|` and `M′(q)`); admissibility removes most subsets, unlike the
+diverging unrestricted tails of §2.  Status: being measured (`/tmp/fl2weak.py`).
