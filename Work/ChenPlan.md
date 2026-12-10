@@ -172,6 +172,52 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
             ──► Stage D input (`lowerRosserDensity_ge`, named hypothesis + `sorry`);
             reference assumes the same (`ChenJurkatRichertBaseLowerRosserStandardInput`).
             Route: Buchstab/dimension-one lower factor at `s = 5` → our `f(5) = 0.9982417`.
+
+  > **STATEMENT VERIFIED NUMERICALLY — TRUE, and the proof is the Fundamental Lemma
+  > exactly (2026-12-09).**  An exact DFS over subsets `S` of the sifted primes with
+  > `∏S < D` (closed-form completion `∏_{remaining}(1−ν_q)`, admissibility inherited
+  > down the tree) evaluates `S(D)/V` in double precision for `D = z⁵`, `h` even:
+  >
+  > | `z` | 30 | 50 | 100 | 200 | 300 | 400 | 600 |
+  > |---|---|---|---|---|---|---|---|
+  > | `S/V` | 0.99994129 | 0.99984068 | 0.99974443 | 0.99951313 | 0.99950085 | 0.99946906 | 0.99941139 |
+  > | `1−S/V` | 5.9e-5 | 1.6e-4 | 2.56e-4 | 4.87e-4 | 4.99e-4 | 5.31e-4 | 5.89e-4 |
+  >
+  > The budget is `1 − f(5) = 1.7583e-3`; at `z = 600` the gap is still **3.0× inside**
+  > it, and `S/V` decreases monotonically toward `f(5)` from above.  The gap fits
+  > `1.7583e-3 − 6.0e-3·exp(−0.647·√(log z))` to `≤ 2e-5` on all points (`z = 200` is a
+  > consistent ~1e-4 outlier, same direction at every `u`), i.e. a Fundamental-Lemma
+  > error term `e^{−c√log z}`.  **Cross-check at other levels** (`D = z^u`, exact same
+  > evaluator): `u = 3 → 0.9042 (z=400)`, `u = 3.5 → 0.9684`, `u = 4 → 0.98935 (z=2000)`,
+  > all approaching `F(u) = 0.8230 / 0.9326 / 0.9784` from above with the *same* fitted
+  > `c = 0.65`; fixing `c` from `u = 4` predicts `lim_{z} S(z⁵)/V = 1.757e-3` for the gap
+  > against the exact `1 − f(5) = 1.7583e-3` (0.07 % off).
+  >
+  > *Consequences.* (i) `lowerRosserDensity_ge` is **not false**: the tail does vanish
+  > relative to the slack, so no re-statement of node 7 is needed.  (ii) The limit is
+  > *exactly* `f(5)`, approached from above — so the `ε` in the statement is load-bearing
+  > and **any proof must reproduce the exact Buchstab constant**; a crude bound cannot
+  > close it.  Checked and rejected: bounding the excluded mass by absolute values
+  > (`∑_{excluded} ∏ν_q`) — the non-admissible part alone measures `≈ 2.4e-3·V` at
+  > `z = 100`, already **above** the `1.758e-3·V` budget, and growing; the alternating
+  > cancellation is essential, which is precisely the content of Jurkat–Richert.
+  >   *Quantification of that rejection* (`abs.c`: unsigned sum
+  >   `A(X) = ∑_{s ⊆ Q, ∏s ≥ X} ν_s` over odd primes `q < z`, evaluated against
+  >   `V = ∏_{q<z}(1−ν_q)`; the would-be absolute-value bound is `A(z^{u−2})/V`):
+  >
+  >   | `z` | 100 | 400 | 2000 |
+  >   |---|---|---|---|
+  >   | `A(z³)/V` (`u = 5`) | 0.068 | 0.193 | 0.411 |
+  >   | `A(z²)/V` (`u = 4`) | 0.881 | 2.007 | — |
+  >   | `∑_s ν_s / V` (`u`-independent) | 26.1 | 43.7 | 69.8 |
+  >
+  >   The absolute mass at the required level **grows without bound** in `z`
+  >   (0.411 at `z = 2000` already, vs. the `1.7583e-3` budget — a factor 234),
+  >   while the signed sum `S/V` stays within budget; the alternating cancellation
+  >   is not optional but constitutive.
+  > (iii) The density sum needs **no analytic input** (it is a statement about products
+  > over primes `< z` only) — the `rem`/`errSum` half is what needs BV; node 7's density
+  > pole is combinatorial but deep: the Fundamental Lemma at `u = 5`.
 8.  Chen weight + decomposition (§1)                    [elementary]   ✔ DONE
 9.  Assemble §2  ──►  quantitative Chen bound            ✔ DONE (Work/ChenStageA.lean)
 10. Apply published chen_theorem_two_of_lower_bound  ──►  chen_theorem_two

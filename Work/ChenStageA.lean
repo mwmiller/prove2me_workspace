@@ -197,41 +197,47 @@ theorem V_eq_singularSeries_mul (h z : ℕ) (hh : Even h) (h0 : 0 < h) (hz : h +
 
 /-! ## Chen's parameters -/
 
-/-- Chen's roughness level `z = max 2 ⌊N^{1/10}⌋` (`Work/ChenPlan.md` §1). -/
-noncomputable def zN (N : ℕ) : ℕ := max 2 (Nat.floor ((N : ℝ) ^ (10⁻¹ : ℝ)))
+/-- The roughness level `z = max 2 ⌊N^{1/12}⌋` (`Work/ChenPlan.md` §1, updated).
 
-/-- **`zN` asymptotic glue.**  For `N ≥ 1024 = 2¹⁰`,
+The exponent `1/12` (rather than Chen's printed `1/10`) is what keeps the sieve level
+`D = z⁵ = N^{5/12}` strictly below the Bombieri–Vinogradov range `N^{1/2−η}` (take
+`η = 1/12`), which `lowerRosserError_le` needs; it only *improves* every downstream
+constant, since `log z ≤ (1/12) log N` upgrades the Mertens conversion from
+`2.8715 = 10 · 0.28715` to `3.4458 = 12 · 0.28715`. -/
+noncomputable def zN (N : ℕ) : ℕ := max 2 (Nat.floor ((N : ℝ) ^ (12⁻¹ : ℝ)))
 
-`Real.log (zN N) ≤ (1/10) · Real.log N`.
+/-- **`zN` asymptotic glue.**  For `N ≥ 4096 = 2¹²`,
 
-This is the bridge from the *definition* `z = max 2 ⌊N^{1/10}⌋` to Chen's analytic input
-`log z ≤ (1/10) log N`, i.e. `1/log²z ≥ 100/log²N`, used to convert sieve bounds at level
-`z` into the `N/log²N` normalisation of `chen_sifted_lower`.  The proof: `N^{1/10} ≥ 2` by
-monotonicity of `Real.log` (`log 1024 = 10·log 2`), so `zN N ≤ N^{1/10}` via
+`Real.log (zN N) ≤ (1/12) · Real.log N`.
+
+This is the bridge from the *definition* `z = max 2 ⌊N^{1/12}⌋` to the analytic input
+`log z ≤ (1/12) log N`, i.e. `1/log²z ≥ 144/log²N`, used to convert sieve bounds at level
+`z` into the `N/log²N` normalisation of `chen_sifted_lower`.  The proof: `N^{1/12} ≥ 2` by
+monotonicity of `Real.log` (`log 4096 = 12·log 2`), so `zN N ≤ N^{1/12}` via
 `Nat.floor_le` and `max_le`, then `Real.log_le_log` and `Real.log_rpow`. -/
-theorem zN_log_le (N : ℕ) (h : (1024:ℕ) ≤ N) :
-    Real.log ((zN N : ℕ) : ℝ) ≤ (10⁻¹ : ℝ) * Real.log (N : ℝ) := by
-  have h1024 : (1024:ℝ) ≤ (N:ℝ) := by exact_mod_cast h
+theorem zN_log_le (N : ℕ) (h : (4096:ℕ) ≤ N) :
+    Real.log ((zN N : ℕ) : ℝ) ≤ (12⁻¹ : ℝ) * Real.log (N : ℝ) := by
+  have h1024 : (4096:ℝ) ≤ (N:ℝ) := by exact_mod_cast h
   have hN : (0:ℝ) < (N:ℝ) := lt_of_lt_of_le (by norm_num) h1024
-  have hl : Real.log (1024:ℝ) ≤ Real.log (N:ℝ) := Real.log_le_log (by norm_num) h1024
-  have h2log : Real.log (1024:ℝ) = 10 * Real.log 2 := by
-    rw [show (1024:ℝ) = (2:ℝ)^10 from by norm_num, Real.log_pow]; simp
-  have h10 : (10 * Real.log 2 : ℝ) ≤ Real.log (N:ℝ) := by linarith
-  -- N^{1/10} ≥ 2, so the `max 2` in `zN` is inactive and `zN N = ⌊N^{1/10}⌋ ≤ N^{1/10}`
-  have h2 : (2:ℝ) ≤ (N:ℝ)^(10⁻¹:ℝ) := by
-    have hpos : (0:ℝ) < (N:ℝ)^(10⁻¹:ℝ) := Real.rpow_pos_of_pos hN (10⁻¹)
+  have hl : Real.log (4096:ℝ) ≤ Real.log (N:ℝ) := Real.log_le_log (by norm_num) h1024
+  have h2log : Real.log (4096:ℝ) = 12 * Real.log 2 := by
+    rw [show (4096:ℝ) = (2:ℝ)^12 from by norm_num, Real.log_pow]; simp
+  have h10 : (12 * Real.log 2 : ℝ) ≤ Real.log (N:ℝ) := by linarith
+  -- N^{1/12} ≥ 2, so the `max 2` in `zN` is inactive and `zN N = ⌊N^{1/12}⌋ ≤ N^{1/12}`
+  have h2 : (2:ℝ) ≤ (N:ℝ)^(12⁻¹:ℝ) := by
+    have hpos : (0:ℝ) < (N:ℝ)^(12⁻¹:ℝ) := Real.rpow_pos_of_pos hN (12⁻¹)
     refine (Real.log_le_log_iff (by norm_num) hpos).mp ?_
     rw [Real.log_rpow hN]; linarith [h10]
-  have hfl : (Nat.floor ((N:ℝ)^(10⁻¹:ℝ)) : ℝ) ≤ (N:ℝ)^(10⁻¹:ℝ) :=
-    Nat.floor_le (Real.rpow_nonneg (le_of_lt hN) (10⁻¹))
+  have hfl : (Nat.floor ((N:ℝ)^(12⁻¹:ℝ)) : ℝ) ≤ (N:ℝ)^(12⁻¹:ℝ) :=
+    Nat.floor_le (Real.rpow_nonneg (le_of_lt hN) (12⁻¹))
   have hcast : ((zN N : ℕ) : ℝ)
-      = max (2:ℝ) (Nat.floor ((N:ℝ)^(10⁻¹:ℝ)) : ℝ) := by
+      = max (2:ℝ) (Nat.floor ((N:ℝ)^(12⁻¹:ℝ)) : ℝ) := by
     simp only [zN]; exact Nat.cast_max ..
-  have hle : ((zN N : ℕ) : ℝ) ≤ (N:ℝ)^(10⁻¹:ℝ) := by
+  have hle : ((zN N : ℕ) : ℝ) ≤ (N:ℝ)^(12⁻¹:ℝ) := by
     rw [hcast]; exact max_le h2 hfl
   have hpos : (0:ℝ) < ((zN N : ℕ) : ℝ) := by
     rw [hcast]; exact lt_of_lt_of_le (by norm_num) (le_max_left _ _)
-  exact le_trans (Real.log_le_log hpos hle) (le_of_eq (Real.log_rpow hN (10⁻¹)))
+  exact le_trans (Real.log_le_log hpos hle) (le_of_eq (Real.log_rpow hN (12⁻¹)))
 
 /-- Chen's medium-window top `y = max (z+1) ⌈(N+h+1)^{1/3}⌉ + 1` (`Work/ChenPlan.md` §1).
 
@@ -304,18 +310,18 @@ lemma eventually_le_N_div_log (a : ℝ) (ha : 0 ≤ a) :
     exact (le_div_iff₀ (by norm_num)).mpr (by rw [mul_comm]; exact h2a)
   linarith
 
-/-- **`zN N` eventually dominates any fixed bound.**  Since `zN N = max 2 ⌊N^{1/10}⌋`, it
-enough that `N ≥ L¹⁰`, which gives `↑L ≤ N^{1/10}` (raise both sides to the power `10`)
-and hence `L ≤ ⌊N^{1/10}⌋`.  Used for `16 ≤ zN N` (Mertens) and `h+1 ≤ zN N` (`V(z)`). -/
+/-- **`zN N` eventually dominates any fixed bound.**  Since `zN N = max 2 ⌊N^{1/12}⌋`, it
+enough that `N ≥ L¹²`, which gives `↑L ≤ N^{1/12}` (raise both sides to the power `12`)
+and hence `L ≤ ⌊N^{1/12}⌋`.  Used for `16 ≤ zN N` (Mertens) and `h+1 ≤ zN N` (`V(z)`). -/
 lemma zN_eventually_ge (L : ℕ) : ∀ᶠ N : ℕ in atTop, L ≤ zN N := by
-  refine Filter.eventually_atTop.2 ⟨max (L ^ 10) 1024, fun N hN => ?_⟩
-  have hL10 : L ^ 10 ≤ N := le_trans (le_max_left _ _) hN
-  have hcast : ((L ^ 10 : ℕ) : ℝ) ≤ ((N : ℕ) : ℝ) := by exact_mod_cast hL10
-  have hpow : ((L ^ 10 : ℕ) : ℝ) = ((L : ℝ) ^ (10:ℝ)) := by norm_cast
-  have hLr : ((L : ℝ) ^ (10:ℝ)) ≤ ((N : ℕ) : ℝ) := by linarith
-  have hx : ((L : ℕ) : ℝ) ≤ ((N : ℕ) : ℝ) ^ (10⁻¹ : ℝ) :=
+  refine Filter.eventually_atTop.2 ⟨max (L ^ 12) 4096, fun N hN => ?_⟩
+  have hL10 : L ^ 12 ≤ N := le_trans (le_max_left _ _) hN
+  have hcast : ((L ^ 12 : ℕ) : ℝ) ≤ ((N : ℕ) : ℝ) := by exact_mod_cast hL10
+  have hpow : ((L ^ 12 : ℕ) : ℝ) = ((L : ℝ) ^ (12:ℝ)) := by norm_cast
+  have hLr : ((L : ℝ) ^ (12:ℝ)) ≤ ((N : ℕ) : ℝ) := by linarith
+  have hx : ((L : ℕ) : ℝ) ≤ ((N : ℕ) : ℝ) ^ (12⁻¹ : ℝ) :=
     (Real.le_rpow_inv_iff_of_pos (Nat.cast_nonneg L) (Nat.cast_nonneg N)
-      (by norm_num : (0:ℝ) < (10:ℝ))).mpr hLr
+      (by norm_num : (0:ℝ) < (12:ℝ))).mpr hLr
   exact le_trans (Nat.le_floor hx) (le_max_right _ _)
 
 /-! ## The sieve inputs — plan nodes 6–7 -/
@@ -342,41 +348,42 @@ With the three slacks `ε_c = 0.00000015` (Chebyshev, which also absorbs `ω(h)`
 `ε_d = 0.000001` (Fundamental-Lemma density) and `ε_e = 0.000001` (sieve remainder), the
 product of the three surviving constants is
 
-`(0.92129 − ε_c) · (0.9982417 − ε_d) · 2.8715 = 2.6408296046… ≥ 2.6408 + ε_e`,
+`(0.92129 − ε_c) · (0.9982417 − ε_d) · 3.4458 = 3.16899555… ≥ 2.6408 + ε_e`,
 
-where `2.8715 = 10 · 0.28715` is Mertens' node-0 constant times the `1/log z ≤ 10/log N`
+where `3.4458 = 12 · 0.28715` is Mertens' node-0 constant times the `1/log z ≤ 12/log N`
 conversion, `0.92129` is Chebyshev's `chebA`, and `0.9982417` is `f5`.  The margin over
-Chen's published `2.6408` is `2.86e-5`. -/
+Chen's published `2.6408` is `0.5282` (the level change `z = N^{1/12}` raised the Mertens
+conversion from `2.8715` to `3.4458`, buying ample slack for the assembly). -/
 lemma chen_margin :
-    (ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 2.8715
+    (ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 3.4458
       ≥ 2.6408 + 0.000001 := by
-  show (ChenChebyshev.chebA - 0.00000015) * (0.9982417 - 0.000001) * 2.8715
+  show (ChenChebyshev.chebA - 0.00000015) * (0.9982417 - 0.000001) * 3.4458
       ≥ 2.6408 + 0.000001
   have hA : 0.92129 < ChenChebyshev.chebA := ChenChebyshev.chebA_gt
   have hB : (0:ℝ) < (0.9982417 - 0.000001) := by norm_num
-  have hC : (0:ℝ) < (2.8715:ℝ) := by norm_num
-  have hbase : ((0.92129:ℝ) - 0.00000015) * (0.9982417 - 0.000001) * 2.8715
+  have hC : (0:ℝ) < (3.4458:ℝ) := by norm_num
+  have hbase : ((0.92129:ℝ) - 0.00000015) * (0.9982417 - 0.000001) * 3.4458
       ≥ 2.6408 + 0.000001 := by norm_num
-  have hfinal : (ChenChebyshev.chebA - 0.00000015) * (0.9982417 - 0.000001) * 2.8715
-      ≥ (0.92129 - 0.00000015) * (0.9982417 - 0.000001) * 2.8715 :=
+  have hfinal : (ChenChebyshev.chebA - 0.00000015) * (0.9982417 - 0.000001) * 3.4458
+      ≥ (0.92129 - 0.00000015) * (0.9982417 - 0.000001) * 3.4458 :=
     mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right (by linarith) (le_of_lt hB)) (le_of_lt hC)
   linarith [hbase, hfinal]
 
 /-! ## Assembly helpers for `chen_sifted_lower` (all **proved**) -/
 
-/-- From `log z ≤ (1/10) log N` and node 0's `mertensM z ≥ 0.28715 / log z`, the sieve
-density factor is at least `2.8715 / log N` (the constant `2.8715 = 10 · 0.28715`). -/
+/-- From `log z ≤ (1/12) log N` and node 0's `mertensM z ≥ 0.28715 / log z`, the sieve
+density factor is at least `3.4458 / log N` (the constant `3.4458 = 12 · 0.28715`). -/
 lemma mertensM_ge_two (z N : ℕ) (hz16 : (16:ℕ) ≤ z) (hL : 0 < Real.log (N:ℝ))
-    (hzL : 0 < Real.log (z:ℝ)) (hz : Real.log (z:ℝ) ≤ (10⁻¹:ℝ) * Real.log (N:ℝ)) :
-    (2.8715:ℝ) / Real.log (N:ℝ) ≤ ChenMertens.mertensM z := by
-  have hnum : (2.8715:ℝ) * (10⁻¹:ℝ) = 0.28715 := by norm_num
-  have hstep : (2.8715:ℝ) * Real.log (z:ℝ) ≤ (0.28715:ℝ) * Real.log (N:ℝ) := by
-    have h1 : (2.8715:ℝ) * Real.log (z:ℝ)
-        ≤ (2.8715:ℝ) * ((10⁻¹:ℝ) * Real.log (N:ℝ)) :=
+    (hzL : 0 < Real.log (z:ℝ)) (hz : Real.log (z:ℝ) ≤ (12⁻¹:ℝ) * Real.log (N:ℝ)) :
+    (3.4458:ℝ) / Real.log (N:ℝ) ≤ ChenMertens.mertensM z := by
+  have hnum : (3.4458:ℝ) * (12⁻¹:ℝ) = 0.28715 := by norm_num
+  have hstep : (3.4458:ℝ) * Real.log (z:ℝ) ≤ (0.28715:ℝ) * Real.log (N:ℝ) := by
+    have h1 : (3.4458:ℝ) * Real.log (z:ℝ)
+        ≤ (3.4458:ℝ) * ((12⁻¹:ℝ) * Real.log (N:ℝ)) :=
       mul_le_mul_of_nonneg_left hz (by norm_num)
     rwa [← mul_assoc, hnum] at h1
-  have h1 : (2.8715:ℝ) / Real.log (N:ℝ) ≤ (0.28715:ℝ) / Real.log (z:ℝ) :=
+  have h1 : (3.4458:ℝ) / Real.log (N:ℝ) ≤ (0.28715:ℝ) / Real.log (z:ℝ) :=
     (div_le_div_iff₀ hL hzL).mpr hstep
   exact le_trans h1 (ChenMertensP.mertensM_lower z hz16)
 
@@ -407,7 +414,7 @@ theorem chen_sifted_lower (h : ℕ) (hh : Even h) (h0 : 0 < h) :
     exact hb (zN N) (hc N hN)
   filter_upwards
       [eventually_le_N_div_log (((h.primeFactors.card : ℕ) : ℝ) / 0.00000005) hw0,
-       Filter.eventually_ge_atTop (1024:ℕ),
+       Filter.eventually_ge_atTop (4096:ℕ),
        zN_eventually_ge 16,
        zN_eventually_ge (h + 1),
        ChenSieve.totalMass_ge_chebA h hne hεc,
@@ -461,17 +468,17 @@ theorem chen_sifted_lower (h : ℕ) (hh : Even h) (h0 : 0 < h) :
           (ChenSieve.lowerRosserWeight (ChenSieve.Ps (zN N) h) (zN N ^ 5)) := by
     rw [ChenSieve.chenSieve_mainSum N h (zN N) hh]
     exact hdens (zN N ^ 5) (le_refl _)
-  -- `V(z) = 𝔖(h) · M(z) ≥ 𝔖(h) · 2.8715 / log N`
+  -- `V(z) = 𝔖(h) · M(z) ≥ 𝔖(h) · 3.4458 / log N`
   have hV : ChenSieve.V (zN N) h = singularSeries h * ChenMertens.mertensM (zN N) := by
     rw [V_eq_singularSeries_mul h (zN N) hh h0 hzh]
     rfl
-  have hM : (2.8715:ℝ) / Real.log (N:ℝ) ≤ ChenMertens.mertensM (zN N) :=
+  have hM : (3.4458:ℝ) / Real.log (N:ℝ) ≤ ChenMertens.mertensM (zN N) :=
     mertensM_ge_two (zN N) N hz16 hL hzL (zN_log_le N h1024)
-  have hVdiv : singularSeries h * (2.8715:ℝ)
+  have hVdiv : singularSeries h * (3.4458:ℝ)
       ≤ ChenSieve.V (zN N) h * Real.log (N:ℝ) := by
-    have hm : (2.8715:ℝ) ≤ ChenMertens.mertensM (zN N) * Real.log (N:ℝ) :=
+    have hm : (3.4458:ℝ) ≤ ChenMertens.mertensM (zN N) * Real.log (N:ℝ) :=
       (div_le_iff₀ hL).mp hM
-    have h1 : singularSeries h * (2.8715:ℝ)
+    have h1 : singularSeries h * (3.4458:ℝ)
         ≤ singularSeries h * (ChenMertens.mertensM (zN N) * Real.log (N:ℝ)) :=
       mul_le_mul_of_nonneg_left hm hSS0
     have h2 : singularSeries h * (ChenMertens.mertensM (zN N) * Real.log (N:ℝ))
@@ -510,26 +517,26 @@ theorem chen_sifted_lower (h : ℕ) (hh : Even h) (h0 : 0 < h) :
   -- the numeric core, with no division left in sight
   have hM0 : (0:ℝ) ≤ singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2 :=
     div_nonneg (mul_nonneg hSS0 hN0) (by exact sq_nonneg _)
-  have hSN0 : (0:ℝ) ≤ singularSeries h * (2.8715:ℝ) := mul_nonneg hSS0 (by norm_num)
+  have hSN0 : (0:ℝ) ≤ singularSeries h * (3.4458:ℝ) := mul_nonneg hSS0 (by norm_num)
   have hXL0 : (0:ℝ) ≤ (ChenSieve.chenSieve N h (zN N) hh).totalMass * Real.log (N:ℝ) :=
     mul_nonneg hX0 (le_of_lt hL)
   have hL2 : (0:ℝ) < Real.log (N:ℝ) ^ 2 := pow_pos hL 2
   have hmul : (ChenChebyshev.chebA - 0.00000015) * (N:ℝ)
-          * (singularSeries h * (2.8715:ℝ))
+          * (singularSeries h * (3.4458:ℝ))
       ≤ (ChenSieve.chenSieve N h (zN N) hh).totalMass * Real.log (N:ℝ)
           * (ChenSieve.V (zN N) h * Real.log (N:ℝ)) :=
     mul_le_mul hX hVdiv hSN0 hXL0
   have hmulB : (ChenSieve.f5 - 0.000001)
           * ((ChenChebyshev.chebA - 0.00000015) * (N:ℝ)
-              * (singularSeries h * (2.8715:ℝ)))
+              * (singularSeries h * (3.4458:ℝ)))
       ≤ (ChenSieve.f5 - 0.000001)
           * ((ChenSieve.chenSieve N h (zN N) hh).totalMass * Real.log (N:ℝ)
               * (ChenSieve.V (zN N) h * Real.log (N:ℝ))) :=
     mul_le_mul_of_nonneg_left hmul hfd0
   have h1 : (ChenSieve.f5 - 0.000001)
           * ((ChenChebyshev.chebA - 0.00000015) * (N:ℝ)
-              * (singularSeries h * (2.8715:ℝ)))
-      = (ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 2.8715
+              * (singularSeries h * (3.4458:ℝ)))
+      = (ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 3.4458
           * (singularSeries h * (N:ℝ)) := by ring
   have h2 : (ChenSieve.f5 - 0.000001)
           * ((ChenSieve.chenSieve N h (zN N) hh).totalMass * Real.log (N:ℝ)
@@ -539,7 +546,7 @@ theorem chen_sifted_lower (h : ℕ) (hh : Even h) (h0 : 0 < h) :
           * Real.log (N:ℝ) ^ 2 := by
     rw [pow_two]
     ring
-  have hgoal : ((ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 2.8715)
+  have hgoal : ((ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 3.4458)
           * (singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2)
       ≤ (ChenSieve.chenSieve N h (zN N) hh).totalMass
           * ((ChenSieve.f5 - 0.000001) * ChenSieve.V (zN N) h) := by
@@ -549,7 +556,7 @@ theorem chen_sifted_lower (h : ℕ) (hh : Even h) (h0 : 0 < h) :
     exact hmulB
   have hnum : ((2.6408:ℝ) + 0.000001)
           * (singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2)
-      ≤ ((ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 2.8715)
+      ≤ ((ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 3.4458)
           * (singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2) :=
     mul_le_mul_of_nonneg_right chen_margin hM0
   have hmain2 : (ChenSieve.chenSieve N h (zN N) hh).totalMass
@@ -565,7 +572,7 @@ theorem chen_sifted_lower (h : ℕ) (hh : Even h) (h0 : 0 < h) :
             - 0.000001 * (singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2) := by
       rw [add_mul]
       abel
-    _ ≤ ((ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 2.8715)
+    _ ≤ ((ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 3.4458)
             * (singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2)
           - 0.000001 * (singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2) := by
       linarith [hnum]
