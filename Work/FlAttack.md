@@ -350,3 +350,209 @@ budget; `z = 500, 800` pending (`/tmp/fl2trend.py`).
 
 Then `max_q U(q)/V ≤ max(C₁, …)/(C₂ ln²z) < 0.1681` for `z ≥ z₀` (checked:
 `C₁/C₂ ≈ 1.25` needs `ln²z > 7.4`, i.e. `z > 20`).
+
+**Correction (2026-12-10, `/tmp/fl2sat.py`): the uniform-`U` route fails as `z → ∞`.**
+`maxU` in *absolute* terms saturates: `1.244e-3` (z=200), `1.212e-3` (z=300), peak at
+`α = log q / log z ≈ 0.8`, matching the analytic three-tuple count at `α = 5/6`:
+
+    u(α) = (1/6)·(ln(1/max(α, (5−3α)/3)))³,   max at α = 5/6:  (1/6)(ln 6/5)³ = 1.013e-3
+
+(for `q = z^{5/6}` every 3-tuple of primes in `(q, z)` is live — adm fires only at
+`i = 1`, bounded by `z⁴ < D` — and sits in the band `[D/q³, D) = [z^{5/2}, z⁵)`).
+So `maxU/V ≈ 1.6e-3·ln z → ∞`, crossing `0.1681` at `ln z ≈ 103`, `z ≈ 10^45`.
+Hence the **uniform**-`U` telescoping bound (§11, using only `max_q U/V`) cannot close
+`∀ᶠ z`: it works up to `z ≈ 10^45` but fails beyond.
+
+**But the direct sum does converge** (Mertens sum rule
+`Σ_{A<q<B} 1/q = ln(ln B/ln A)`, *not* `ln(B/A)` — the earlier `C·ln z` divergence
+claim for `bound` was wrong):
+
+    bound/V = Σ_q ν(q)·U(q)·(ln z/ln q)  →  ∫₀¹ U(α)/α² dα   (α = ln q/ln z)
+
+a **constant** in `z`, since each `U(z^α) → u(α)` is asymptotically constant
+(three-tuple mass at `α ≈ 5/6`, five-tuple mass at smaller `α`, etc.).
+Numerically the integral estimates `≈ 6e-4`, matching the measured `7.7e-4` at
+`z = 300` (which has flattened: only +4 % from `z = 200`, while `ln z` grew 7.5 %).
+So `bound/V → C_bound ≈ 1e-3 « 0.1681` — **the direct-sum weak route closes
+`∀ᶠ z` with ≈ 170× margin**; only the `maxU` shortcut must be abandoned.
+
+**Provable per-`q` estimate (the Lean target).**  Dropping `Adm` (measured within
+10 %), `U(q) ≤ Ū(q) = Σ_{k ≥ k₀} e_k`, where `k₀ = ⌊5 − 3α⌋ + 1` (max product `zᵏ`
+must reach the band floor `z^{5−3α}`) and the floor forces each `k`-tuple's primes
+above `z^{lo_k}`, `lo_k = max(α, (5−3α)/k)`.  Maclaurin + Mertens give
+
+    e_k ≤ (1/k!)·(ln(1/lo_k))ᵏ  for the primes in (z^{lo_k}, z),
+
+so `Ū(q) ≤ Σ_{k ≥ k₀} (ln(1/lo_k))ᵏ/k!`, explicit in `α`.  Summing against
+`ν(q)·ln z/ln q` over `α ∈ (0,1)` (prime density `dq/(q ln q)` → `dα/α`) with the
+existing Mertens bounds (`ChenLogBounds`: `Σ1/p ≤ ln ln + K`, `mertensM_lower`)
+yields `bound/V ≤ 0.1681` for `z ≥ z₀`.  This is the concrete FL-5 assembly.
+
+## §12 Corrected asymptotics + FL-5 formalization plan (2026-12-10)
+
+Two errors in the §11 draft, caught by `/tmp/fl2byk.py` (k-decomposition of `U`):
+
+**(a) The per-prime floor `lo_k = max(α,(5−3α)/k)` is INVALID.**  AM–GM bounds the
+*geometric mean* of a band tuple, not each prime: at `z=300, q=97` the triple
+`(97,300,300)` (product 8.7e6 ≥ band floor 2.66e6) has `p₁ = 97 < 138.6`.
+Measured: `U(97) = 1.212e-3` with **k=3 = 1.211e-3 (99.95 %)**, k=4 = 1.4e-6,
+k=5 = 5e-9 — while the `lo_k` formula predicts only `4.9e-4` for k=3.
+**Valid replacement** (drop the product constraint, keep only `k ≥ k₀` where
+`k₀ = ⌈5−3α⌉` since `max product zᵏ` must reach the band floor `z^{5−3α}`):
+
+    Ū(α) = Σ_{k ≥ ⌈5−3α⌉} (ln(1/α))ᵏ / k!        (α ≥ 1/3;  Mertens: Σ_{q<p<z}1/p = ln(1/α))
+
+For `α < 1/3` this diverges as `α → 0` while the *true* mass → 0 (fixed `q`, band
+floor `→ z⁵` forces all five primes into `(z^{1−3α/5}, z)`): use the `γ`-volume
+bound `βᵢ = 1−γᵢ`, `Σγᵢ ≤ 3α`, mass `= ∫∏dβᵢ/βᵢ ≤ (3α)⁵/(5!·α⁵)`-scale → `O(α⁵)`.
+(Exact constants: split `k₀ = 5` for `α ≤ 1/3`, `k₀ = 4` for `α ∈ (1/3, 2/3]`,
+`k₀ = 3` for `α > 2/3`.)
+
+**(b) `U(z^α)` is CONSTANT in `z`, not `~ln⁻³z`**: primes in `(z^β, z^{β+dβ})`
+number `z^βdβ/β` (no `ln z`), so `Σ1/p = dβ/β` and the tuple mass
+`= ∫_{Σβᵢ ≥ 5−3α} ∏dβᵢ/βᵢ` has **no `z` dependence** — consistent with the
+measured `maxU` saturation (1.244e-3 @ 200 → 1.212e-3 @ 300, `k=3` at
+`α ≈ 0.8`).  Combined with Mertens' sum rule `Σ_{q} 1/q = ln ln z` (NOT
+`Σ 1/(q ln q) ~ ln z`), the aggregate is a **constant**:
+
+    bound/V = Σ_q ν(q)·U(q)·P(q)/V  →  ∫₀¹ Ū(α)/α² dα =: K      (P(q)/V ≈ ln z/ln q = 1/α)
+
+Numerically `bound/V` = 9.2e-5 (z=30) → 7.7e-4 (z=300), **flattening** (+4 % from
+200→300 while `ln z` +7.5 %); `E/V` → `1−F(5) = 1.758e-3` (the exact-band limit),
+so `C_bound ≈ 2e-3` ⇒ **margin ≈ 94× vs the budget 0.1681** — the direct-sum weak
+route closes `∀ᶠ z`.  Trapezoid estimate of `K` with the valid `Ū`:
+`∫_{1/2}^{1} ≈ 0.012`, `∫_{1/3}^{1/2} ≈ 1e-4`, `∫₀^{1/3} O(α³) ≈ 0.006`
+→ `K ≈ 0.02–0.03` before the `ν`/`(1−ν)` corrections — comfortably `< 0.1681`.
+
+### FL-5 formalization plan (all ingredients exist or are standard)
+
+1. **Per-q band bound** (ChenSieve, on `bound`'s `E`-summand): for each `q`,
+   `bandMass(q) ≤ Ū(ln q/ln z)` — Maclaurin (`e_k ≤ (Σ1/p)ᵏ/k!`, i.e.
+   `Finset.sum_prod`/Newton) + Mertens `Σ_{q<p<z}1/p ≤ ln(ln z/ln q) + c`
+   (`ChenLogBounds` has `Σ1/p ≤ ln ln + K`) + the `k ≥ k₀` cutoff + the
+   `γ`-volume case for `α < 1/3`.
+2. **Tail ratio**: `P(q)/V = 1/∏_{q≤p<z}(1−ν_p)` — from `mertensProduct`
+   multiplicativity (`mertensM_eq : M = 2·C·P`) + `mertensM_lower`
+   (`0.28715/log z ≤ mertensM z`) ⇒ `P(q)/V ≤ c₂·ln z/ln q`.
+3. **Staircase sum**: split `α = ln q/ln z` into `O(log)` dyadic cells
+   `[α_i, α_{i+1})`; on each, `Ū` is monotone so freeze it at the endpoint;
+   `Σ_{q ∈ cell} ν(q) ≤ Σ1/p ≤ ln(α_{i+1}/α_i) + c` (Mertens) — an explicit
+   finite sum `< 0.1681` (verify numerically with the *actual* `ν` weights before
+   formalizing; target `K ≤ 0.10` to keep slack).
+4. **Assemble**: `bound/V ≤ Σ_cells Ū_i·(ln z/ln q_i-range)·(Mertens cell mass) < 0.1681`
+   for `z ≥ z₀` — closes `lowerRosserDensity_ge`.
+
+Open check before Lean: run the *discrete* staircase bound with true `ν(q)` weights
+at `z = 10³..10⁶` to confirm the frozen-`Ū` slack keeps the total `< 0.1681`
+(analytic `K ≈ 0.03` suggests yes with 5× margin, but the `α < 1/3` `γ`-bound and
+the `k₀`-switch cells need explicit values).
+
+## §13 The naive per-`q` bound fails; the windowed bound (2026-12-10)
+
+**Failure (`/tmp/fl2ub.py`, γ-form at `k₀` + plain Mertens for `k > k₀` + crude
+adm caps):** `bound/V` = 0.137 (z=200) → **0.186 (z=300) — FAILS budget 0.1681**,
+driven by `q=3` alone (0.106 → 0.144, *growing* with `z` like `ln ln z`) and
+`q=5` (0.023 → 0.030).  Root cause: dropping the band's **upper** edge
+(`prod < D ⇔ Σβ < 5`) leaves the one-sided γ-ball of radius `k−5+3α`, and the
+Mertens form `(ln(1/α))^k/k!` diverges as `α → 0` (fixed `q`, `z → ∞`) — the
+true mass → 0 like `α⁵` because the window `[5−3α, 5)` has width `3α → 0`.
+Adm alone (even-k `p₁ < q^{3/2}`) does not fix it: the `k ≥ 6` odd terms stay
+loose.  Exact `U(3) = 1.165e-5` vs bound `~0.3` — a 10⁴–10⁵× gap.
+
+**The fix — use BOTH band edges (the window):**
+
+    mass_k ≤ (1/k!)·∫_{Σβ ∈ [5−3α, 5), β∈(α,1)^k} ∏dβ/β    (order dropped ⇒ overcount OK)
+
+Integrate `β_k` last: the inner window for `Σ' = Σ_{i<k}β` is
+`(4−3α, 5−α) ∩ (·, k−1)`; on it `max(α, 5−3α−Σ') ≥ 1−3α` (since `Σ' ≤ k−1`),
+so the inner log is **bounded**: `ln(1/(1−3α))` — no `ln(1/α)` blowup.  The
+outer sum over the remaining `k−1` tuples lives in `{Σγ ≤ 3α}` (γ = 1−β), a
+**γ-ball**: Bonferroni `∏(1−γ) ≥ 1−Σγ ≥ 1−3α` gives
+
+    mass_k ≤ (3α)^{k−1} / ((k−1)!·(1−3α)^{k−1}) · ln(1/(1−3α)) / k!     [k = k₀ case]
+
+with slack `c = k−5+3α` for `k > k₀` (ball radius `c`, valid while `c < 1`), the
+plain Mertens form as fallback, and the even-`k` adm cap (`p₁ < q^{3/2}`:
+factor `ln(3/2)`, slack reduced by `α/2`… see `/tmp/fl2ub2.py`).  All factors are
+**explicit in `α`**; the form → 0 like `α⁵·ln(1/(1−3α))` as `α → 0`, so each
+fixed-`q` contribution `ν(q)·Ū·P(q)/V` decays like `(ln z)^{-4}` (the `P/V ~ ln z`
+factor cancels one `1/ln z` from `3α`).
+
+Hand-evaluated `q=3` contribution: 0.37 (z=300), 0.059 (10³), 7.5e-3 (10⁴),
+6.9e-4 (10⁶), 6e-5 (10⁹) ⇒ crosses 0.01 near `z ≈ 6000`, so `z₀ ≈ 10⁴–10⁵`
+suffices for `∀ᶠ z` (only *eventual* is needed).  Formalizability: elementary —
+window log bound (ratio of band edges), γ-ball volume `c^k/k!`, Bonferroni, and
+the Mertens fallback; no surface-measure machinery.
+
+## §14 Route decision: windowed-`Ū` is DEAD, the raw-tail route is LIVE (2026-12-11)
+
+**Windowed-`Ū` re-run (`/tmp/fl2ub2.py`, z=300):** `exact/V = 7.70e-4`,
+`bound/V = 0.2260` — **FAILS** the 0.1681 budget.  Top contributors
+`q=3:0.1435, q=7:0.0341, q=5:0.0330, q=11:0.0069, q=13:0.0037`.  The `q=3`
+term alone eats 85% of the budget.  Verdict: **abandon the per-`q` band route**
+(§11/§13).  Root cause is structural — bounding `Ū(q)` *per prime* throws away
+the fact that the bad sets are counted once globally, not once per `q`.
+
+**Raw-tail route (`/tmp/fl2raw4.py`, exhaustive walk over all `d ∣ Pₛ` with
+`d < D = z⁵`, empty set counted by hand):**
+
+| z | V | budget `0.1681·V` | `deficit/V` (signed) | `inadTail/V` (signed) | unsigned `inad`/V | `ub_even/V` |
+|---|---|---|---|---|---|---|
+| 100 | 1.5915e-1 | 2.675e-2 | +2.6e-4 | +2.60e-4 | 2.34e-3 | 0.0014 |
+| 150 | 1.4621e-1 | 2.458e-2 | +3.6e-4 | +3.57e-4 | 3.66e-3 | 0.0021 |
+| 200 | 1.3728e-1 | 2.308e-2 | +4.9e-4 | +4.90e-4 | 5.65e-3 | 0.0033 |
+| 250 | 1.3311e-1 | 2.238e-2 | +4.5e-4 | +4.50e-4 | 5.43e-3 | 0.0031 |
+| 300 | 1.2874e-1 | 2.164e-2 | +5.0e-4 | +4.95e-4 | 6.31e-3 | **0.0037** |
+
+`ub_even/V` = even-parity **unsigned** level tail + even-parity unsigned
+inadmissible tail.  At z=300 it is **0.0037 vs budget 0.1681 — 45× headroom**,
+and `lvl_s/V` (signed level tail) is `±4e-6`, i.e. numerically nil: essentially
+all of the deficit is the **inadmissible** term.  `/tmp/fl2raw5.py` splits
+`lvl_u / lvl_u_even / inad_u / inad_u_even` separately (run pending).
+
+**Why the walk is trustworthy:** it enumerates every subset `S ⊆ {q < z : q ∤ h}`
+with `∏S < z⁵`, accumulates `ν(S) = ∏1/(q−1)` with sign `(−1)^{|S|+1}`, and
+classifies `¬Adm` with the exact Lean test.  `deficit = lvl_s + inad_s` reproduces
+`V − Σλν` to 5 digits.
+
+### The asymptotic caveat (must be resolved before formalizing)
+
+`V ~ 0.736/ln z → 0`, so **any absolute (non-relative) bound on the tails is
+useless**: the budget `0.1681·V → 0`.  Hand analysis of the raw tails:
+
+* **Unsigned level tail** `Σ_{d ≥ z⁵} ν(d)`: `d ≥ z⁵` with all prime factors `< z`
+  forces `ω(d) ≥ 5`; dominant contribution is 5 primes near `z`, giving
+  `≈ 1/(120·(ln z)⁵)` — decays **much faster** than `V`.  Safe.
+* **Unsigned inadmissible tail**: `¬Adm` at `D = z⁵` needs an even suffix of
+  length `ℓ ≥ 4` (length 2 would require `p³q ≥ z⁵` with `q ≤ z`, i.e.
+  `p ≥ z^{4/3} > z` — impossible).  So the suffix starts at `p ≥ z^{5/(ℓ+2)}`,
+  and `∏(prefix) < p²`.  The `ℓ = 4` case dominates: 4 primes in `[z^{5/6}, z)`,
+  `Σ 1/q = ln(1/(5/6)) = 0.182`, giving `≈ (0.182)⁴/24 ≈ 4.5e-5` **times the
+  prefix sum** `Σ_{∏P < p²} ν(P)`.  The prefix sum is bounded (Markov with the
+  *correct* direction — for `d < X` use `X^σ·∏(1+ν(q)q^{−σ})`, which converges —
+  giving `≲ 4`), so the absolute unsigned inad tail is `≈ 2e-4 … 1e-3`, i.e.
+  **roughly constant, not decaying like `V`**.  Empirically it *grows*
+  (2.3e-3 → 6.3e-3 over z=100→300).
+
+⇒ The **unsigned** route will fail `∀ᶠ z` asymptotically even though it has 45×
+headroom at z ≤ 300.  What saves us is that the theorem asks for a **one-sided
+signed** bound: `levelTail + inadTail ≤ (0.1681+ε)·V`, not `|·| ≤ …`.  The
+signed `inadTail` is 12× smaller than its unsigned shadow (6.4e-5 vs 8.1e-4 at
+z=300) because `μ(d) = (−1)^{ω(d)}` alternates with the prefix parity.
+
+**Open question (the real pole):** prove the *signed* `inadTail ≤ 0.1681·V`
+eventually.  Two candidate lemmas, both elementary:
+
+1. **Parity pairing.**  Split inadmissible `d` by `ω(d)` parity and pair each
+   `d` with `d·q` for a fixed small sifted prime `q` — the classic Rosser
+   `λ`-pairing.  Needs: the pairing map is injective on the inadmissible part
+   and `ν(d·q) = ν(d)/(q−1)` contracts by `1/(q−1) < 1/2`, so the odd-parity
+   half dominates with a factor `(q−1)`.  This is exactly the E-form recursion
+   (§3b) restricted to `¬Adm`.
+2. **Signed-vs-unsigned gap.**  Show `Σ_{¬Adm} μν ≥ −c·Σ_{¬Adm} ν` with `c` small
+   (e.g. `c = 1/(q−1)` for the smallest sifted prime), i.e. most of the unsigned
+   mass sits in the *negative* `μ` terms.
+
+Next probe: `/tmp/fl2raw6.py` — split `inad_u` / `inad_u_even` / `inad_u_odd`
+and the same for the signed sums, so we can see whether the parity pairing
+actually contracts (route 1) before investing in the Lean proof.
