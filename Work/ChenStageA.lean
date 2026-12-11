@@ -348,24 +348,26 @@ With the three slacks `ε_c = 0.00000015` (Chebyshev, which also absorbs `ω(h)`
 `ε_d = 0.000001` (Fundamental-Lemma density) and `ε_e = 0.000001` (sieve remainder), the
 product of the three surviving constants is
 
-`(0.92129 − ε_c) · (0.9982417 − ε_d) · 3.4458 = 3.16899555… ≥ 2.6408 + ε_e`,
+`(0.92129 − ε_c) · (0.8319 − ε_d) · 3.4458 = 2.6409304… ≥ 2.6408 + ε_e`,
 
 where `3.4458 = 12 · 0.28715` is Mertens' node-0 constant times the `1/log z ≤ 12/log N`
-conversion, `0.92129` is Chebyshev's `chebA`, and `0.9982417` is `f5`.  The margin over
-Chen's published `2.6408` is `0.5282` (the level change `z = N^{1/12}` raised the Mertens
-conversion from `2.8715` to `3.4458`, buying ample slack for the assembly). -/
+conversion, `0.92129` is Chebyshev's `chebA`, and `0.8319` is `chenDensityFloor` (the
+weakened Fundamental-Lemma floor — see `ChenSieve.chenDensityFloor`).  The margin over
+Chen's published `2.6408` is `1.30e-4`: the assembly needs the floor only above
+`2.640801/(0.92129·3.4458) = 0.8318581`, so the weakened floor still closes Chen's
+constant exactly. -/
 lemma chen_margin :
-    (ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 3.4458
+    (ChenChebyshev.chebA - 0.00000015) * (ChenSieve.chenDensityFloor - 0.000001) * 3.4458
       ≥ 2.6408 + 0.000001 := by
-  show (ChenChebyshev.chebA - 0.00000015) * (0.9982417 - 0.000001) * 3.4458
+  show (ChenChebyshev.chebA - 0.00000015) * (0.8319 - 0.000001) * 3.4458
       ≥ 2.6408 + 0.000001
   have hA : 0.92129 < ChenChebyshev.chebA := ChenChebyshev.chebA_gt
-  have hB : (0:ℝ) < (0.9982417 - 0.000001) := by norm_num
+  have hB : (0:ℝ) < (0.8319 - 0.000001) := by norm_num
   have hC : (0:ℝ) < (3.4458:ℝ) := by norm_num
-  have hbase : ((0.92129:ℝ) - 0.00000015) * (0.9982417 - 0.000001) * 3.4458
+  have hbase : ((0.92129:ℝ) - 0.00000015) * (0.8319 - 0.000001) * 3.4458
       ≥ 2.6408 + 0.000001 := by norm_num
-  have hfinal : (ChenChebyshev.chebA - 0.00000015) * (0.9982417 - 0.000001) * 3.4458
-      ≥ (0.92129 - 0.00000015) * (0.9982417 - 0.000001) * 3.4458 :=
+  have hfinal : (ChenChebyshev.chebA - 0.00000015) * (0.8319 - 0.000001) * 3.4458
+      ≥ (0.92129 - 0.00000015) * (0.8319 - 0.000001) * 3.4458 :=
     mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right (by linarith) (le_of_lt hB)) (le_of_lt hC)
   linarith [hbase, hfinal]
@@ -406,7 +408,7 @@ theorem chen_sifted_lower (h : ℕ) (hh : Even h) (h0 : 0 < h) :
   obtain ⟨c, hc⟩ := Filter.eventually_atTop.mp (zN_eventually_ge b)
   have hden : ∀ᶠ N : ℕ in atTop,
       ∀ D : ℕ, zN N ^ 5 ≤ D →
-        (ChenSieve.f5 - 0.000001) * ChenSieve.V (zN N) h
+        (ChenSieve.chenDensityFloor - 0.000001) * ChenSieve.V (zN N) h
           ≤ ∑ d ∈ (ChenSieve.Ps (zN N) h).divisors,
               ChenSieve.lowerRosserWeight (ChenSieve.Ps (zN N) h) D d
                 * ChenSieve.chenNu h d := by
@@ -429,8 +431,8 @@ theorem chen_sifted_lower (h : ℕ) (hh : Even h) (h0 : 0 < h) :
     Real.log_pos (by exact_mod_cast (by omega : (1:ℕ) < zN N))
   have hN0 : (0:ℝ) ≤ (N:ℝ) := Nat.cast_nonneg _
   have hSS0 : (0:ℝ) ≤ singularSeries h := le_of_lt (singularSeries_pos h)
-  have hfd0 : (0:ℝ) ≤ ChenSieve.f5 - 0.000001 := by
-    show (0:ℝ) ≤ (0.9982417:ℝ) - 0.000001
+  have hfd0 : (0:ℝ) ≤ ChenSieve.chenDensityFloor - 0.000001 := by
+    show (0:ℝ) ≤ (0.8319:ℝ) - 0.000001
     norm_num
   have hX0 : (0:ℝ) ≤ (ChenSieve.chenSieve N h (zN N) hh).totalMass := by
     rw [ChenSieve.chenSieve_totalMass N h (zN N) hh]
@@ -463,7 +465,7 @@ theorem chen_sifted_lower (h : ℕ) (hh : Even h) (h0 : 0 < h) :
       (S := ChenSieve.chenSieve N h (zN N) hh) (zN N ^ 5)
       (ChenSieve.lowerRosserWeight (ChenSieve.Ps (zN N) h) (zN N ^ 5)) hcert hsupp
   -- the density half of node 7
-  have hmain : (ChenSieve.f5 - 0.000001) * ChenSieve.V (zN N) h
+  have hmain : (ChenSieve.chenDensityFloor - 0.000001) * ChenSieve.V (zN N) h
       ≤ (ChenSieve.chenSieve N h (zN N) hh).mainSum
           (ChenSieve.lowerRosserWeight (ChenSieve.Ps (zN N) h) (zN N ^ 5)) := by
     rw [ChenSieve.chenSieve_mainSum N h (zN N) hh]
@@ -526,41 +528,41 @@ theorem chen_sifted_lower (h : ℕ) (hh : Even h) (h0 : 0 < h) :
       ≤ (ChenSieve.chenSieve N h (zN N) hh).totalMass * Real.log (N:ℝ)
           * (ChenSieve.V (zN N) h * Real.log (N:ℝ)) :=
     mul_le_mul hX hVdiv hSN0 hXL0
-  have hmulB : (ChenSieve.f5 - 0.000001)
+  have hmulB : (ChenSieve.chenDensityFloor - 0.000001)
           * ((ChenChebyshev.chebA - 0.00000015) * (N:ℝ)
               * (singularSeries h * (3.4458:ℝ)))
-      ≤ (ChenSieve.f5 - 0.000001)
+      ≤ (ChenSieve.chenDensityFloor - 0.000001)
           * ((ChenSieve.chenSieve N h (zN N) hh).totalMass * Real.log (N:ℝ)
               * (ChenSieve.V (zN N) h * Real.log (N:ℝ))) :=
     mul_le_mul_of_nonneg_left hmul hfd0
-  have h1 : (ChenSieve.f5 - 0.000001)
+  have h1 : (ChenSieve.chenDensityFloor - 0.000001)
           * ((ChenChebyshev.chebA - 0.00000015) * (N:ℝ)
               * (singularSeries h * (3.4458:ℝ)))
-      = (ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 3.4458
+      = (ChenChebyshev.chebA - 0.00000015) * (ChenSieve.chenDensityFloor - 0.000001) * 3.4458
           * (singularSeries h * (N:ℝ)) := by ring
-  have h2 : (ChenSieve.f5 - 0.000001)
+  have h2 : (ChenSieve.chenDensityFloor - 0.000001)
           * ((ChenSieve.chenSieve N h (zN N) hh).totalMass * Real.log (N:ℝ)
               * (ChenSieve.V (zN N) h * Real.log (N:ℝ)))
       = ((ChenSieve.chenSieve N h (zN N) hh).totalMass
-              * ((ChenSieve.f5 - 0.000001) * ChenSieve.V (zN N) h))
+              * ((ChenSieve.chenDensityFloor - 0.000001) * ChenSieve.V (zN N) h))
           * Real.log (N:ℝ) ^ 2 := by
     rw [pow_two]
     ring
-  have hgoal : ((ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 3.4458)
+  have hgoal : ((ChenChebyshev.chebA - 0.00000015) * (ChenSieve.chenDensityFloor - 0.000001) * 3.4458)
           * (singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2)
       ≤ (ChenSieve.chenSieve N h (zN N) hh).totalMass
-          * ((ChenSieve.f5 - 0.000001) * ChenSieve.V (zN N) h) := by
+          * ((ChenSieve.chenDensityFloor - 0.000001) * ChenSieve.V (zN N) h) := by
     rw [← mul_div_assoc]
     refine (div_le_iff₀ hL2).mpr ?_
     rw [← h1, ← h2]
     exact hmulB
   have hnum : ((2.6408:ℝ) + 0.000001)
           * (singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2)
-      ≤ ((ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 3.4458)
+      ≤ ((ChenChebyshev.chebA - 0.00000015) * (ChenSieve.chenDensityFloor - 0.000001) * 3.4458)
           * (singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2) :=
     mul_le_mul_of_nonneg_right chen_margin hM0
   have hmain2 : (ChenSieve.chenSieve N h (zN N) hh).totalMass
-          * ((ChenSieve.f5 - 0.000001) * ChenSieve.V (zN N) h)
+          * ((ChenSieve.chenDensityFloor - 0.000001) * ChenSieve.V (zN N) h)
       ≤ (ChenSieve.chenSieve N h (zN N) hh).totalMass
           * (ChenSieve.chenSieve N h (zN N) hh).mainSum
               (ChenSieve.lowerRosserWeight (ChenSieve.Ps (zN N) h) (zN N ^ 5)) :=
@@ -572,12 +574,12 @@ theorem chen_sifted_lower (h : ℕ) (hh : Even h) (h0 : 0 < h) :
             - 0.000001 * (singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2) := by
       rw [add_mul]
       abel
-    _ ≤ ((ChenChebyshev.chebA - 0.00000015) * (ChenSieve.f5 - 0.000001) * 3.4458)
+    _ ≤ ((ChenChebyshev.chebA - 0.00000015) * (ChenSieve.chenDensityFloor - 0.000001) * 3.4458)
             * (singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2)
           - 0.000001 * (singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2) := by
       linarith [hnum]
     _ ≤ (ChenSieve.chenSieve N h (zN N) hh).totalMass
-            * ((ChenSieve.f5 - 0.000001) * ChenSieve.V (zN N) h)
+            * ((ChenSieve.chenDensityFloor - 0.000001) * ChenSieve.V (zN N) h)
           - 0.000001 * (singularSeries h * (N:ℝ) / Real.log (N:ℝ) ^ 2) := by
       linarith [hgoal]
     _ ≤ (ChenSieve.chenSieve N h (zN N) hh).totalMass

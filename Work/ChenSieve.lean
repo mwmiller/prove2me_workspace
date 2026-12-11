@@ -1058,17 +1058,30 @@ theorem chenSieve_siftedSum_le_V (N h z : ℕ) (hh : Even h) :
 integral `∫₃⁴ (∫₂^{u−1} log(t−1)/t dt)/u du`.  Provenance: `3cf3284`. -/
 noncomputable def f5 : ℝ := 0.9982417
 
+/-- **The weakened density floor actually targeted by the band bound** (weak route,
+`Work/FlAttack.md` §1): `X = 0.8319`.
+
+The sharp `f5 = 0.9982417` would need the deficit budget `1 − f5 = 0.0017583`, but the
+deficit `E = V − Σ λ ν` itself converges to `0.0017583 · V`, leaving no room for any
+crude bound.  Dropping the floor to `X` widens the budget to `1 − X = 0.1681`, which
+the measured band bound `E ≤ Σ_q ν(q) U(q) Π_{j<q}(1−ν_j)` meets with ≈ 220× headroom
+(`7.7e-4 · V` at `z = 300`).  `0.8319` is the *sharpest* floor the assembly tolerates:
+`ChenStageA.chen_margin` needs `(0.92129 − ε_c)·(X − ε_d)·3.4458 ≥ 2.6408 + ε_e`, whose
+threshold is `X ≥ 2.640801 / (0.92129 · 3.4458) = 0.8318581`; at `X = 0.8319` the margin
+is `1.29e-4`, so Chen's published constant `2.6408` is unaffected. -/
+noncomputable def chenDensityFloor : ℝ := 0.8319
+
 /-- **[Stage D — named input] The dimension-one Fundamental Lemma for the truncated
-Rosser density sum, at `u = log D / log z ≥ 5`.**
+Rosser density sum, at `u = log D / log z ≥ 5`, floor `chenDensityFloor = 0.8319`.**
 
 For every `ε > 0` and all large sift limits `z`, every level `D ≥ z^5` satisfies
 
-`(f5 − ε) · V(z) ≤ ∑_{d ∣ Pₛ z h} λ_d · ν_d`,
+`(chenDensityFloor − ε) · V(z) ≤ ∑_{d ∣ Pₛ z h} λ_d · ν_d`,
 
 where `λ_d = lowerRosserWeight (Ps z h) D d` is the level-`D` Rosser weight of
 `lowerRosserWeight_certificate`.  In other words the main term of the levelled lower
-sieve (`mainSum` of `chenSieve`, by `chenSieve_mainSum`) is at least `f5 · V(z)` up to an
-arbitrarily small relative error.
+sieve (`mainSum` of `chenSieve`, by `chenSieve_mainSum`) is at least
+`chenDensityFloor · V(z)` up to an arbitrarily small relative error.
 
 This is the `Σ_{d<D} λ_d ν(d)` half of the Fundamental Lemma (Jurkat–Richert), specialised
 to dimension one; it is exactly what `Work/ChenPlan.md` §4 node 7 marks as a Stage D
@@ -1078,11 +1091,14 @@ no proof code was consulted).  The `ε` slack is unavoidable: the Fundamental Le
 two-sided with an error `O((log D)^{-Δ})`, which is why the statement is eventually in `z`
 rather than an unconditional inequality.
 
-Statement shape only; the proof is the outstanding node-7 pole. -/
+Statement shape only; the proof is the outstanding node-7 pole (band-bound route,
+`Work/FlAttack.md` §9).  The floor is the weakened `chenDensityFloor = 0.8319` rather
+than `f5 = 0.9982417` — see `chenDensityFloor` for why `0.8319` is simultaneously the
+sharpest provable floor and the sharpest the assembly needs. -/
 theorem lowerRosserDensity_ge (h : ℕ) :
     ∀ ε : ℝ, 0 < ε → ∀ᶠ z : ℕ in Filter.atTop,
       ∀ D : ℕ, z ^ 5 ≤ D →
-        (f5 - ε) * V z h ≤
+        (chenDensityFloor - ε) * V z h ≤
           ∑ d ∈ (Ps z h).divisors, lowerRosserWeight (Ps z h) D d * chenNu h d := by
   sorry
 

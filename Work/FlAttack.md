@@ -285,3 +285,32 @@ asymptotically; a complete `∀ᶠ z` proof needs either (a) the true term decay
 of `ν(q)·O(q)·P(q)/V` in `q` (being measured, `/tmp/fl2terms.py`), or (b) a
 sharper bound capturing the convergence.  Numerically both budgets hold with
 huge margin for all tested `z ≤ 300`.
+
+## 10. Weak-floor restatement landed (2026-12-10)
+
+`lowerRosserDensity_ge` is now stated at the weakened floor **`chenDensityFloor =
+0.8319`** (`Work/ChenSieve.lean`), not `f5 = 0.9982417`; `Work/ChenStageA.lean` is
+updated throughout (`chen_margin`, `hden`, and the whole `2.6408` numeric chain —
+16 + 6 sites).  Verification (exact decimals):
+
+    threshold  X ≥ 2.640801 / (0.92129 · 3.4458) = 0.8318581
+    at X = 0.8319:  (0.92129 − 1.5e-7)(0.8319 − 1e-6)·3.4458 = 2.6409304
+                    ≥ 2.640801, margin 1.29e-4
+
+so `0.8319` is simultaneously the sharpest floor the assembly tolerates and (by §1)
+the sharpest the band bound plausibly proves; Chen's published constant `2.6408` is
+unaffected.  The proof budget widens from `1 − f5 = 0.0017583` to `1 − 0.8319 =
+0.1681` (≈ 95× the true deficit limit, ≈ 220× the measured bound at `z = 300`).
+
+**Asymptotic picture of the band bound (paper analysis, being checked at
+`z = 500, 800` by `/tmp/fl2trend.py`).**  For fixed `q`, adm position bounds
+(`t_i < q^{d_i}`, `d = 3,3,9,9,24,24,…`, from the test at `i+1` plus the band floor)
+force band subsets to have `m ≥ m_min(z) ≈ 2·log₃(4 ln z / ln q)` elements; the
+increasing-sequence count then carries a `1/m!` that beats the `(ln z)` growth of the
+per-position harmonic sums once `ln ln ln z` is large enough, so `U(q)` should
+*decay* for fixed `q` — but only past a turnover estimated near `z ~ 10⁹`
+(constant-dependent).  For `q ~ z/3` (where the max sits) the direct count gives
+`U(q) ~ 1/(6 ln³ z)`, so `bound/V ~ O(1/ln² z) → 0`.  Either way the peak is
+expected ≲ `1e-2` ≪ `0.1681`.  If confirmed, the `∀ᶠ z` statement closes with the
+measured bound alone; the Lean proof still needs the per-`q` analytic estimate
+(cap induction + Mertens + prime counting) as the final FL-2 step.
