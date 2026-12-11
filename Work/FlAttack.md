@@ -626,3 +626,56 @@ the `k=5..9` terms give `≈1.7e-3` vs true `1.4e-5` (120× loose but finite and
 
 Next: `/tmp/fl2bound.py` — evaluate the bound `Σ ν(q)Ū(q)P(q)/V` numerically
 against the budget before investing in the Lean proof of `A_k ∧ B_k`.
+
+## §16 α-weighted `B_k` lands; the window's upper edge is the real pole (2026-12-11)
+
+**α-weighted `B_k` (new, replaces the raw FL-4 tail).**  For any `α ≥ 0`,
+`1{t ≥ Y} ≤ (t/Y)^α`, hence
+
+    B_k(α) = Y^(−α) · τ_α(q)^k / k!,   τ_α(q) = Σ_{q<r<z} r^α/(r−1)
+
+bounds `Σ_{t ≥ Y, |t|=k} ν(t)` — the *same* Lean lemma `esym_fact_le`
+(`Work/FlScratch.lean:331`) applied to the weighted list `r ↦ r^α/(r−1)`
+(it is stated for arbitrary nonneg `ν : ℕ → ℝ`, so no new machinery).
+`A_k` sharpened: `ν(t) ≤ (3/2)^k/t` for odd `t` (since `r/(r−1) ≤ 3/2` for
+`r ≥ 3`), and the max-count has the hockey-stick closed form
+`Σ_{m ≥ x} C(c(m), k−1) = C(M+1,k) − C(u0,k)`.
+
+**Probe `/tmp/fl2bound2.py`** (`min(A_k, min_α B_k(α))` over odd `k ≥ k₀`,
+71-point α-grid):
+
+    z        100      1e3      1e4      1e5      3e5
+    bound/V 2.56e-3  7.56e-3  1.44e-2  2.28e-2  2.73e-2   (budget 0.1681 → OK)
+
+10× under budget at every measured `z`, but growing ×1.4/decade, dominated by
+`q=3` (`k=7` term → ≈1.0e-3, `k=9` → ≈8e-4, both still rising).  Hand
+asymptotics: the optimal `α*` drives `B_7 → (ln ln z)²/e⁹`, so the total
+grows like `(ln ln z)²·ln z` and crosses `0.1681` near `z ≈ 10^16` — **fails
+`∀ᶠ z`**.  Root cause: the power weight only exploits the window's *lower*
+edge `t ≥ Y`; the two-sided soft window `1{t<U} ≤ (U/t)^β` cannot help,
+because the esym relaxation then counts `t > U` with growing weight `t^{α−β}`.
+
+**The missing upper edge is free from Adm.**  For odd `k`, admissibility at
+even suffix `j = k−1` gives `∏_{i≥2} r_i · r₂² < D`, so with `r₁ < r₂`:
+
+    t = r₁·∏_{i≥2} r_i < D·r₁/r₂² < D/r₂ < D/q.
+
+So the `O(q)` family lies in the **hard window** `t ∈ [D/q³, D/q)` (ratio
+`q²`), no pivot needed.  In β-coordinates (`β = ln r/ln z`) this is
+`Σβ ∈ [5−3α_q, 5−α_q)`, a window of width `2α_q → 0` for fixed `q` — the
+§13 windowed integral.  Integrating one `β` last: the inner log is the ratio
+of band edges, uniformly bounded (`≈ ln 3`, actually `~2α_q`), and the outer
+`(k−1)`-sum is confined to `Σ' ∈ (4−3α_q, 5−2α_q)` where the "two coords → 0"
+region forces `r < q²` (finite!), so the outer integral is **bounded**, not
+`ln²(1/α)`-divergent.  Net: `mass_k(q) = O(α_q)` per fixed `q` →
+`summand_q/V ~ c/(q−1)` → total `~ c·ln ln z`, crossing the budget only near
+`z ≈ 10^(10^73)` (§9's estimate) — **fine for `∀ᶠ z`**, which needs only
+eventual.  (§14 abandoned the windowed route on a `z = 300` measurement
+(`0.2260 > 0.1681`); that verdict is premature — the form decays in `z`,
+and `z₀` may be astronomically large.)
+
+Next: `/tmp/fl2win.py` — implement the windowed bound for *all* odd `k ≥ k₀`
+(the §13 fallback to plain Mertens for `k > k₀` must be replaced by the direct
+β-integration above) and verify `bound/V < 0.1681` and *decreasing* for
+`z = 10³ … 10⁶`.  If confirmed, formalize: window log bound, outer-sum
+finiteness (`r < q²`), Mertens/Bonferroni, then assemble `E ≤ Σ ν(q)Ū(q)P(q)`.
