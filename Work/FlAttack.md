@@ -556,3 +556,73 @@ eventually.  Two candidate lemmas, both elementary:
 Next probe: `/tmp/fl2raw6.py` — split `inad_u` / `inad_u_even` / `inad_u_odd`
 and the same for the signed sums, so we can see whether the parity pairing
 actually contracts (route 1) before investing in the Lean proof.
+
+## §15 Route (a) is FALSE; the E-form `O(q)` measured; route (b) refined (2026-12-11)
+
+Probe `/tmp/fl2o.py` (one walk: signed levels + band + exact `O(q)` on all of
+`[q₁,q_k]` via interval updates; `E = levelTail + inadTail` and the §3b E-form
+`E = Σ_q ν(q)O(q)P(q)` computed independently).
+
+### The FL-0 trade `E ≤ Msum(D/z²)` is numerically FALSE
+
+`band := Σ_{D/z² ≤ d < D, Adm} μ(d)ν(d) = Msum(D/z²) − E` (identity holds to
+float precision).  At `D = z⁵`:
+
+| z | `E/V` | `band/V` | `Msum(z³)/V` |
+|---|---|---|---|
+| 100 | +2.56e-4 | **−1.03e-2** | −1.01e-2 |
+| 150 | +3.55e-4 | **−1.15e-2** | −1.12e-2 |
+| 200 | +4.87e-4 | **−1.25e-2** | −1.21e-2 |
+
+The signed `Msum` at the FL-0 threshold is *negative*, so it cannot upper-bound
+`E ≥ 0`.  Route (a) is dead (not merely unproven).  At `D = z⁶` the band is
+positive (`+4.5e-4`) — but `D = z⁵` is the binding level, and for `D > z⁵`
+`E(D) = E(z⁵) − Σ_{z⁵≤d<D, Adm} μν ≥ E(z⁵) − unsignedLevelTail` (§14: `~2e-6·V`),
+so it suffices to handle `D = z⁵` up to a negligible term.
+
+(Note: `/tmp/fl2lev.py` had an inverted parity sign — `A_reported = 2 − A_true`;
+all its verdicts were vacuous.  `/tmp/fl2o.py` fixes this and cross-checks via
+the E-form identity.)
+
+### §3b E-form identity verified; first direct measurement of `O(q)`
+
+`Eform/V` matches `E/V` to `6.5e-14 … 6.9e-12` at every `(z, D)` — the §3b/§9
+machinery (`B(q) = −O(q)`, thresholds) is numerically solid.
+
+`O(q)` is **bell-shaped in `q`**: →0 at both ends, peaking at `q* ≈ z^{5/6}`
+(41/53/67 measured vs 36.8/50.9/64.4 predicted), i.e. the **triple family**
+(`k₀ = ⌈5−3β⌉ = 3` at `β = 5/6`).  The `k = 5` family at `β = 5/8` is *not*
+live at `D = z⁵` (suffix-4 check `b³cde ≥ z⁵` fails), which is why the peak
+sits at `z^{5/6}`.  Peak values `max O(q) = 7.8e-4 → 1.24e-3` (z=100→200),
+converging to `≈ 1.3e-3` (the asymptotic `e₃ = (ln 6/5)³/6 = 1.0e-3` scale).
+
+**Uniform route (b) is asymptotically dead:** cap `= 0.1681·V/(1−V) ≈ 0.124/ln z`
+vs `max O → 1.3e-3` const ⇒ crossing at `z ≈ e^95 ≈ 10^41` (345× headroom at
+z=200, but `∀ᶠ z` fails).
+
+**Weighted route (b) is LIVE:** the summands `ν(q)O(q)P(q)/V` are spread over
+all `q` with the largest at *small* `q` (`q=11: 8.0e-5` at z=200) precisely
+because `ν(q)P(q)` crushes the `O`-peak at `q ≈ z^{5/6}`.  `E/V → 0.0018`
+(true limit, §-intro) vs budget `0.1681` — **95× margin**.  The proof needs a
+provable per-`q` bound, not the uniform `max`.
+
+### The provable per-`q` bound (candidate FL-2 lemma)
+
+For `Y = D/q³ = z^{5−3β}` (`q = z^β`), `k₀ = ⌈5−3β⌉`, `N = π(z) − π(q)`:
+
+    Ū(q) := Σ_{min t > q, ∏t ≥ Y} ν(t)  ≥ O(q)     (drop liveness)
+
+    A_k(q) = (2^k / Y) · Σ_{m ≥ Y^{1/k}} C(#{primes in (q,m)}, k−1)   (ν(t) ≤ 2^k/∏t, max ≥ Y^{1/k})
+    B_k(q) = σ(q)^k / k!,   σ(q) = Σ_{q<r<z} 1/(r−1)                 (FL-4 esym_fact_le)
+    Ū(q) ≤ Σ_{k ≥ k₀} min(A_k, B_k)
+
+`A_k` (product feasibility via the max, cascade-refinable) beats `B_k` at small
+`q`/small `k`; `B_k` (elementary symmetric, **already proven in Lean**) beats
+`A_k` at large `k` where the count relaxation explodes.  Sanity at z=200:
+`min(A₃,B₃)` at `q = z^{5/6}` = 2.4e-3 vs true 1.24e-3 (2× tight); at `q = 3`
+the `k=5..9` terms give `≈1.7e-3` vs true `1.4e-5` (120× loose but finite and
+→0).  Assemble: `E ≤ Σ_q ν(q)Ū(q)P(q)` with `P(q)/V ≤ 1/β`; the resulting
+`β`-integral converges (both ends of the bell vanish) with the ~95× margin.
+
+Next: `/tmp/fl2bound.py` — evaluate the bound `Σ ν(q)Ū(q)P(q)/V` numerically
+against the budget before investing in the Lean proof of `A_k ∧ B_k`.
