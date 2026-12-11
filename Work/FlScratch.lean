@@ -405,4 +405,40 @@ theorem esym_tail_le (ν : ℕ → ℝ) (Q : Finset ℕ) (k : ℕ)
         (∑ q ∈ Q, ν q) ^ j / j.factorial :=
   Finset.sum_le_sum fun j _ => esym_le_div ν Q j hν
 
+/-! ## 9. Even subsets cannot reach the band (odd-only structure of `B(q)`) -/
+
+/-- **Even subsets are impossible in the band.**  Suppose every prime of `s` exceeds
+`s`'s level parameter `q`, `s` is admissible, `|s|` is even, and the product of `s`
+reaches the band floor `D / q` (i.e. `D ≤ q * s.prod`).  Then admissibility tested
+at the minimum of `s` forces `min s ^ 2 < q < min s`, a contradiction.
+
+This is the structural reason the even part of the band `B(q)` vanishes: the test at
+position 0 reads `s.prod * min² < D`, while the band only gives `D ≤ q * s.prod`,
+so `min² < q`; but every element of `s` exceeds `q`, hence `min > q > min²`. -/
+theorem even_adm_band_empty {D q : ℕ} {s : Finset ℕ}
+    (hne : s.Nonempty) (hgt : ∀ r ∈ s, q < r)
+    (hadm : LowerRosserAdmissibleSet D s) (heven : Even s.card)
+    (hband : D ≤ q * s.prod id) : False := by
+  let m := s.min' hne
+  have hm : m ∈ s := s.min'_mem hne
+  have hmle : ∀ r ∈ s, m ≤ r := fun r hr => s.min'_le r hr
+  have hf : s.filter (fun r => m ≤ r) = s :=
+    Finset.filter_eq_self.mpr fun r hr => hmle r hr
+  have hlt : s.prod id * m ^ 2 < D := by
+    rw [← hf]
+    exact hadm m hm (by rw [hf]; exact heven)
+  have hchain : s.prod id * m ^ 2 < q * s.prod id :=
+    lt_of_lt_of_le hlt hband
+  have hm2 : m ^ 2 < q := by
+    rw [mul_comm] at hchain
+    exact Nat.lt_of_mul_lt_mul_right hchain
+  have hqm : q < m := hgt m hm
+  have h0q : 0 < q := lt_of_le_of_lt (Nat.zero_le (m ^ 2)) hm2
+  have hmle2 : m ≤ m ^ 2 := by
+    have h1 : 1 ≤ m := Nat.succ_le_of_lt (lt_trans h0q hqm)
+    calc m = m * 1 := (Nat.mul_one m).symm
+      _ ≤ m * m := Nat.mul_le_mul le_rfl h1
+      _ = m ^ 2 := (pow_two m).symm
+  exact absurd (lt_of_le_of_lt hmle2 (lt_trans hm2 hqm)) (lt_irrefl m)
+
 end FlScratch
