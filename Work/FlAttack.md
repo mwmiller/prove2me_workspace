@@ -239,3 +239,49 @@ therefore suffice: `E ≤ ∑_i ν(q_i)·U(q_i)·∏_{j<i}(1−ν_j)` where `U(q
 *unsigned admissible* band mass `{t ⊆ primes>q : D/q³ ≤ ∏t < D, Adm(t)}` (bounds
 both `|T_q|` and `M′(q)`); admissibility removes most subsets, unlike the
 diverging unrestricted tails of §2.  Status: being measured (`/tmp/fl2weak.py`).
+
+## 9. Odd-only structure of `B(q)` and the band bound (2026-12-10)
+
+**Bug fixed first.** `suffix_arrays` in `/tmp/fl2num2.py` assigned `so`/`se`
+only on their parity branch, breaking the suffix chain at every
+opposite-parity index (all earlier `so`/`se` readings were wrong; `ss` was
+correct).  Fixed; `E_rec = E` still holds to machine precision at all tested
+`z` (§8).
+
+**Lemma (even subsets are impossible — proven on paper).**  For even `|t|`,
+`adm(t)` fires at position 0: `t₀²·∏t < D`.  If moreover `t ∪ q` is dead by
+product, `∏t ≥ D/q`, then `t₀² < q`, i.e. `t₀ < √q < q` — contradicting
+`t ⊆ {primes > q}`.  Hence no even live `t` ever lies in the support of
+`B(q)`.
+
+**Corollary (sign structure).**  With the §3b threshold theorem (live `t`:
+`t∪q` dead ⟺ `∏t ≥ D/q` for even `|t|`, `≥ D/q³` for odd):
+
+    B(q) = −O(q),   O(q) := ∑_{t odd, live, min t > q, ∏t ≥ D/q³} ν(t) ≥ 0
+    E    = ∑_i ν(q_i)·O(q_i)·∏_{j<i}(1−ν(q_j)) ≥ 0     (all terms nonnegative)
+
+so FL-2's sign content reduces to *oddness* — no oscillating `T_q` terms
+remain (§8's worry is resolved: `T_q` itself oscillates, but `B(q)` never
+does).  Assembly bound: `E ≤ ∑_i ν(q_i)·U(q_i)·∏_{j<i}(1−ν_j)` with `U(q)`
+the band mass dropping oddness, and dropping `adm` too changes little (below).
+
+**Band bound measured** (`/tmp/fl2weak2.py` = adm+odd, `/tmp/fl2unrestr.py`
+= odd only, no adm):
+
+    z:      30      50      80      120     200     300
+    adm  9.2e-5  2.5e-4  4.4e-4  5.4e-4  7.4e-4  7.7e-4
+    unrestr 8.1e-5 2.2e-4  4.3e-4  5.7e-4    —       —      (per V)
+
+vs weak budget `0.1681` (≈220× headroom at `z=300`) and sharp budget
+`1.76e-3` (2.3× headroom).  Per-`q` profile: `U(q)/V` plateaus at
+`≈ 1.0e-3·ln q` for mid `q` (fits `U(q) ≈ C·3 ln q/(5 ln z)` window
+asymptotic with `C ≈ 1.2e-3`); `max U/V ≈ 9e-3` sits at `q ≈ z/3`.
+
+**Open (the remaining analytic question).**  The per-`q` asymptotic implies
+`bound/V ~ (3C/5)·∑_{q<z} 1/(q−1) ~ const·ln ln z` — *slowly diverging*,
+crossing `0.168` only near `z ≈ 10^(10^100)` (constant-dependent).  `E/V`
+itself converges (to `1−F(5)`), so the band bound would be loose
+asymptotically; a complete `∀ᶠ z` proof needs either (a) the true term decay
+of `ν(q)·O(q)·P(q)/V` in `q` (being measured, `/tmp/fl2terms.py`), or (b) a
+sharper bound capturing the convergence.  Numerically both budgets hold with
+huge margin for all tested `z ≤ 300`.
