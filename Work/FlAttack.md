@@ -679,3 +679,122 @@ Next: `/tmp/fl2win.py` — implement the windowed bound for *all* odd `k ≥ k�
 β-integration above) and verify `bound/V < 0.1681` and *decreasing* for
 `z = 10³ … 10⁶`.  If confirmed, formalize: window log bound, outer-sum
 finiteness (`r < q²`), Mertens/Bonferroni, then assemble `E ≤ Σ ν(q)Ū(q)P(q)`.
+
+---
+
+## §17. Cascade bound (`min(A_k, B_k, C_k)`) — validated, 2.7× better, still double-log growing
+
+**Status: LIVE and validated numerically; residual growth identified and localized.**
+
+### The cascade lemma (proven by hand, to formalize)
+
+Let `t = r₁ < … < r_k` (odd `k`, all primes in `(q, z)`), `Adm(t)`,
+`∏t ≥ D/q³` (window), `D = z⁵`.  Then for every `j` with `2j ≤ k−1`:
+
+```
+r_{2j} < q^{3^j}.
+```
+
+*Proof.*  Adm at 1-indexed even position `2j` (0-index `2j−1`; `k−(2j−1)` even
+since `k` odd) gives `(r_{2j}···r_k)·r_{2j}² < D ≤ q³·r₁···r_k`.  Cancelling
+`r_{2j}···r_k > 0`: `r_{2j}² < q³·r₁···r_{2j−1}`.
+Induct on `j`.  `j=1`: `r₂² < q³r₁ ≤ q³r₂ ⇒ r₂ < q³`, hence `r₁ < q³`.
+For `j ≥ 2`, every `l ≤ 2j−2` has `r_l < q^{3^{⌈l/2⌉}}` (even `l=2i` by the
+induction hypothesis, odd `l=2i+1 ≤ r_{2i+2}` by monotonicity), and
+`r_{2j−1} ≤ r_{2j}`.  Thus
+`Σ_{l=1}^{2j−2} 3^{⌈l/2⌉} = 2(3+…+3^{j−1}) = 3^j − 3`, so
+`r_{2j}² < q³·q^{3^j−3}·r_{2j} = q^{3^j}·r_{2j}`. ∎
+
+**Count consequence.**  the `2j` smallest elements are `< q^{3^j}`, so with
+`b_j = min(z, q^{3^j})` and ranges `R₁=(q,b₁)`, `R₂=(b₁,b₂)`, `R_f=(b_{j*},z)`:
+
+```
+#{elements ≥ b_j} ≤ k − 2j        for j = 1..min(j*, (k−1)/2)
+```
+
+`j*` = largest `j` with `q^{3^j} < z` (biting levels are contiguous).  Only
+`q < z^{1/3}` gets `j* ≥ 1`, `q < z^{1/9}` gets `j* ≥ 2` — so the cascade only
+touches the ~25 smallest primes, which are exactly the dominant summands.
+
+### The bound
+
+```
+Ū(q) = Σ_{odd k ≥ k₀} min(A_k, B_k, C_k),   k₀ = next odd ≥ log_z(Y), Y = z⁵/q³
+```
+
+* `A_k = 1.5^k/Y · [C(n−i−1,k) − C(u₀,k)]` — hockey-stick count of `k`-subsets
+  with `max ≥ Y^{1/k}`; `ν(t) ≤ 1.5^k/∏t` because `h=2` excludes the prime 2.
+* `B_k = min_{α≥0} Y^{−α} τ_α(q,z)^k / k!` — the §16 α-weighted bound.
+* **`C_k = min_{α≥0} Y^{−α} · Σ_{valid n} Π_l τ_α(R_l)^{n_l}/n_l!`** — cascade
+  count-vector bound; `valid n` = the constraints above plus `Σn = k`.
+  Validity: `1{∏t ≥ Y} ≤ (∏t/Y)^α` pointwise; partition subsets by count vector;
+  `e_n ≤ τ^n/n!` per range; `τ^k/k! = Σ_{all n} Π τ_l^{n_l}/n_l!` exactly, so
+  dropping invalid vectors only shrinks.  **`C_k ≤ B_k` always**, and `C_k = B_k`
+  when `j* = 0`.
+
+### Probe `/tmp/fl2cas.py` + validation
+
+`ALPHAS` = 71 grid points of §16 plus `[2,2.5,3,4,5,6,8,10,14,20,30]` (82).
+Cascade ranges are summed **directly from `W[α,r]`**, never as `SFX[a]−SFX[b]`
+(large-α suffix differences cancel catastrophically: a genuine range sum of
+`4.4e41` rounded to `0`, which silently destroyed the bound).
+
+**Validation passed**: `Ū(q) ≥ exact O(q)` for *every* `q` at `z = 100, 150, 200`
+(exact `O` from the `fl2o` difference-array walk), max ratio `U/O = 50.7 / 42.6 /
+43.3`, zero violations.  Three bugs were found and fixed by this check:
+(i) `log(C₁ − C₂)` had been coded as `log C₁ − log C₂` (ratio, not difference);
+(ii) `0 × (−inf) = NaN` in the cascade product (fixed with a `−1e8` sentinel,
+legitimate log-weights are `≥ ~−1500`); (iii) the range-sum cancellation above.
+
+### Numbers (budget `0.1681`)
+
+| `z` | `Ū/V` | §16 (no cascade) |
+|---|---|---|
+| 10³ | **5.213e-3** | 7.56e-3 |
+| 10⁴ | **7.737e-3** | 1.44e-2 |
+| 10⁵ | **1.066e-2** | 2.28e-2 |
+| 3·10⁵ | **1.219e-2** | 2.73e-2 |
+| 10⁶ | **1.394e-2** | (~3.8e-2 proj.) |
+
+12× under budget at `z=10⁶`, ~2.7× better than §16.  Top summand `q=3`
+(`5.35e-3` of `1.39e-2`, 38%); top-10 summands are 75% of the total.
+
+### Residual growth — localized
+
+Absolute bound fits `3.68e-4 + 2.75e-5·ln z` *exactly* over `z = 10³…10⁶`
+(predicted vs actual at all four points: `5.58/6.22/6.86/7.48 e-4` vs
+`5.57/6.22/6.86/7.48 e-4`).  Since `V ~ c/ln z`, this is `(ln z)²` growth of
+`Ū/V`, equivalently ≈ `(ln ln z)^{3.5}`.
+
+Split by summand (absolute):
+
+| `z` | `q<50` (head) | tail |
+|---|---|---|
+| 10³ | 5.14e-4 | 4.30e-5 |
+| 10⁴ | 5.26e-4 | 9.55e-5 |
+| 10⁵ | 5.38e-4 | 1.48e-4 |
+| 10⁶ | 5.82e-4 | 1.36e-4 |
+
+**Cause.**  For a fixed vector, the α-optimum is a *constant* only when the
+free range's weight `τ_α` is `z`-independent.  With the free range taken whole,
+`τ_0 = Σ_{q⁹≤r<z} 1/(r−1) = ln ln z − ln ln q⁹ → ∞`, and vectors with
+`n_f > 5` cannot be damped by `α>0` (their `z`-exponent `α(n_f−5)` is positive),
+so the `α→0` value `(ln ln z)^{n_f}/n_f!` survives.  The **truth is constant**:
+`∏t ≥ z⁵/q³` forces the free elements' geometric mean to `≥ z^{5/n_f}·const`,
+so they live in `[z^{5/n_f}c, z)` whose weight is `−ln(5/n_f)` — a constant.
+The count-vector bound loses exactly this intra-block product coupling.
+Extrapolation of `(ln ln z)^{3.5}` puts the budget crossing near `z ~ 10⁹¹`
+(vs §16's `10¹⁶…10³³`) — still not `∀ᶠ z`.
+
+### Next refinement (not yet coded)
+
+Split the free range at `z`-powers `[q⁹, z^{b₁}), [z^{b₁}, z^{b₂}), …` and add
+the linear count constraint `Σ_l n_l·u_l ≥ 5` (from `∏t ≥ Y` with the cascade
+bands bounded by constants), where `u_l` = upper `log z`-exponent of band `l`.
+Interior bands then have `τ_0 = ln(b_{l+1}/b_l)` = **constant**.  The remaining
+hard band is the first one (fixed lower endpoint `q⁹`), whose weight still
+diverges but only as `ln ln z`, and only for `n_1 ≤ (n_f−5)/(1−b₁)` vectors;
+keeping the product coupling *within* that band (order-statistic lower bounds
+`s_{(j)} ≥ (Y'/z^{j−1})^{1/(n_f−j+1)}`) is the remaining step.
+
+Probe: `/tmp/fl2cas.py` (`python3 fl2cas.py val` / `python3 fl2cas.py sweep …`).
