@@ -314,3 +314,39 @@ per-position harmonic sums once `ln ln ln z` is large enough, so `U(q)` should
 expected ≲ `1e-2` ≪ `0.1681`.  If confirmed, the `∀ᶠ z` statement closes with the
 measured bound alone; the Lean proof still needs the per-`q` analytic estimate
 (cap induction + Mertens + prime counting) as the final FL-2 step.
+
+## 11. The uniform-`U` assembly route (2026-12-10)
+
+**Key simplification.**  The final bound does *not* need a per-`q` sum analysis.
+Peeling `E = Σ_q ν(q)·O(q)·P(q)` with `P(q) = Π_{r<q}(1−ν_r)` and a **uniform**
+per-`q` estimate `O(q) ≤ U(q) ≤ u·V` gives
+
+    E ≤ u·V · Σ_q ν(q)·P(q)  =  u·V·(1 − Π_r(1−ν_r))  ≤  u·V        (telescoping)
+
+so it suffices to prove `max_{q} U(q)/V < 0.1681` eventually — only the **maximum**
+of `U/V`, not the sum.  Telescoping is now formalized: `sum_nu_prefix_eq` /
+`sum_nu_prefix_le_one` (FlScratch §11).
+
+**`maxU/V` measured** (`/tmp/fl2maxu.py`, `bound/V` for reference):
+
+    z       16      20      30      50      80      120     200     300
+    maxU/V  0       1.3e-3  9.1e-4  2.3e-3  5.1e-3  6.1e-3  9.1e-3  9.4e-3   (at q ≈ z/3)
+    bound/V 0       1.2e-4  9.2e-5  2.5e-4  4.4e-4  5.4e-4  7.4e-4  7.7e-4
+
+vs budget `0.1681` (18× under at the observed peak).  The peak follows the
+`q ≈ z/3` three-subset asymptote `U ~ 0.165/ln³z`, `V ~ C/ln z`, i.e.
+`U/V ~ 1/(3 ln²z)`: the formula matches within 30 % at `z = 300` (`0.0102` vs
+`0.0094`) and predicts the turnover — rise toward the asymptote (few qualifying
+triples at small `z`), then `1/ln²z` decay.  Expected peak `≈ 1e-2` ≈ 16× under
+budget; `z = 500, 800` pending (`/tmp/fl2trend.py`).
+
+**Analytic program for the Lean proof** (the remaining FL-2 pole), splitting by `q`:
+
+- `q ≥ z^{2/3}` (three-subsets qualify): `U(q) ≤ C₁/ln³z` by direct count;
+- `z^{1/3} ≤ q < z^{2/3}`: needs ≥ 4 factors, strictly smaller mass;
+- `q < z^{1/3}`: adm position caps (`t_i < q^{d_i}`) + `1/m!` of increasing
+  sequences — measured `U(3) = 1.2e-5`, far below the max;
+- denominator: `V ≥ C₂/ln z` (Mertens; bridge lemma from `ChenMertens` needed).
+
+Then `max_q U(q)/V ≤ max(C₁, …)/(C₂ ln²z) < 0.1681` for `z ≥ z₀` (checked:
+`C₁/C₂ ≈ 1.25` needs `ln²z > 7.4`, i.e. `z > 20`).

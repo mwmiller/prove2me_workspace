@@ -441,4 +441,73 @@ theorem even_adm_band_empty {D q : ℕ} {s : Finset ℕ}
       _ = m ^ 2 := (pow_two m).symm
   exact absurd (lt_of_le_of_lt hmle2 (lt_trans hm2 hqm)) (lt_irrefl m)
 
+/-! ## 11. Telescoping the prefix products (assembly of the band bound) -/
+
+/-- **Telescoping identity.**  For any weights `ν` on a finite set `Q` of naturals,
+
+`∑_{q ∈ Q} ν q · ∏_{r ∈ Q, r < q} (1 − ν r)  =  1 − ∏_{r ∈ Q} (1 − ν r)`.
+
+This is what lets a *uniform* per-`q` band bound `U(q) ≤ u · V` be summed into the
+global bound `∑_q ν(q)·U(q)·P(q) ≤ u · V` (only the maximum of `U/V` is needed, not
+a per-`q` sum analysis).  Proved by induction on `Q.card`, peeling the maximum so the
+inserted element never lies in anyone's prefix. -/
+theorem sum_nu_prefix_eq (ν : ℕ → ℝ) :
+    ∀ (n : ℕ) (Q : Finset ℕ), Q.card = n →
+      ∑ q ∈ Q, ν q * ∏ r ∈ Q with r < q, (1 - ν r) = 1 - ∏ r ∈ Q, (1 - ν r) := by
+  intro n
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    intro Q hQ
+    by_cases hne : Q.Nonempty
+    · have hpos : 0 < Q.card := Finset.card_pos.mpr hne
+      have hn : 0 < n := by omega
+      let m := Q.max' hne
+      have hm : m ∈ Q := Q.max'_mem hne
+      have hlt : ∀ r ∈ Q.erase m, r < m := fun r hr =>
+        lt_of_le_of_ne (Finset.le_max' Q r (Finset.mem_erase.mp hr).2)
+          (Finset.mem_erase.mp hr).1
+      have ha : m ∉ Q.erase m := fun h => (Finset.mem_erase.mp h).1 rfl
+      have hQ' : (Q.erase m).card = n - 1 := by
+        rw [Finset.card_erase_of_mem hm]; omega
+      have hsplit : Q = insert m (Q.erase m) := Finset.ext fun x =>
+        ⟨fun hx => by
+          by_cases hxm : x = m
+          · exact Finset.mem_insert.mpr (Or.inl hxm)
+          · exact Finset.mem_insert.mpr (Or.inr (Finset.mem_erase.mpr ⟨hxm, hx⟩)),
+        fun hx => by
+          rcases Finset.mem_insert.mp hx with h | h
+          · rw [h]; exact hm
+          · exact (Finset.mem_erase.mp h).2⟩
+      -- the maximum contributes its full prefix product over `Q.erase m`
+      have hm1 : ∏ r ∈ (insert m (Q.erase m)).filter (fun r => r < m), (1 - ν r)
+          = ∏ r ∈ Q.erase m, (1 - ν r) := by
+        rw [Finset.filter_insert]
+        simp only [lt_irrefl, if_false]
+        rw [Finset.filter_eq_self.mpr fun r hr => hlt r hr]
+      -- every old prefix is unchanged: the new element fails `m < q`
+      have hqs : ∑ q ∈ Q.erase m,
+            ν q * ∏ r ∈ (insert m (Q.erase m)).filter (fun r => r < q), (1 - ν r)
+          = ∑ q ∈ Q.erase m, ν q * ∏ r ∈ Q.erase m with r < q, (1 - ν r) :=
+        Finset.sum_congr rfl fun q hq => by
+          rw [Finset.filter_insert]
+          simp only [if_neg (Nat.lt_asymm (hlt q hq))]
+      rw [hsplit]
+      rw [Finset.sum_insert ha, hm1, hqs, ih (n - 1) (by omega) (Q.erase m) hQ',
+        Finset.prod_insert ha]
+      ring
+    · have heq : Q = ∅ := Finset.ext fun a =>
+        ⟨fun ha => (hne ⟨a, ha⟩).elim, fun ha => absurd ha (by simp)⟩
+      subst heq
+      simp
+
+/-- The telescoping corollary actually used by the assembly: the `ν`-weighted prefix
+products sum to **at most one** (the leftover is `∏(1 − ν) ≥ 0` when `ν ≤ 1`). -/
+theorem sum_nu_prefix_le_one (ν : ℕ → ℝ) (Q : Finset ℕ)
+    (hν : ∀ q ∈ Q, ν q ≤ 1) :
+    ∑ q ∈ Q, ν q * ∏ r ∈ Q with r < q, (1 - ν r) ≤ 1 := by
+  rw [sum_nu_prefix_eq ν Q.card Q rfl]
+  have hprod : (0:ℝ) ≤ ∏ r ∈ Q, (1 - ν r) :=
+    Finset.prod_nonneg fun r hr => sub_nonneg.mpr (hν r hr)
+  linarith
+
 end FlScratch
