@@ -1121,7 +1121,74 @@ recursion's own `u < 1` guard).
   `Real.log 0` — rewrite `Nat.cast_zero` first;
 * `pow_add` already points the way you want (`p^(m+n) = p^m * p^n`).
 
-**Status:** count-vector constraints (a)–(e) all closed.  Remaining §20
-obligations: Mertens-difference (Chebyshev), peel recursion (density factor),
-box-sum boundedness, `rest/V` convergence, `e_n ≤ τ^n/n!`, `A_k`, E-form
-assembly.
+**Status:** count-vector constraints (a)–(e) all closed; peel recursion
+(density factor) closed as `winMu_le` (§7b, commit `ebcad1f`).  Remaining §20
+obligations: Mertens-difference (Chebyshev), box-sum boundedness,
+`rest/V` convergence, `e_n ≤ τ^n/n!`, `A_k`, E-form assembly.
+
+## §23. Peel recursion formalized: `winMu_le` GREEN (2026-12-12, `ebcad1f`)
+
+**Statement** (`Work/FlScratch.lean` §7b, namespace-free):
+
+```lean
+noncomputable def winMu (atoms : ℕ → Finset ℝ) (wt : ℕ → ℝ → ℝ) :
+    List ℕ → ℝ → ℝ → ℝ
+  | [], L, W => if L ≤ 0 ∧ 0 ≤ L + W then 1 else 0
+  | j :: v, L, W => ∑ a ∈ atoms j, wt j a * winMu atoms wt v (L - a) W
+
+theorem winMu_le (atoms wt S B W)
+    (hwt : ∀ j a, 0 ≤ wt j a)
+    (hS : ∀ j, ∑ a ∈ atoms j, wt j a = S j)
+    (hB : ∀ j c, ∑ a ∈ atoms j with (c ≤ a ∧ a ≤ c + W), wt j a ≤ B j) :
+    ∀ v₁ i v₂ L, winMu atoms wt (v₁ ++ i :: v₂) L W
+      ≤ B i * ((v₁ ++ v₂).map S).prod
+```
+
+Three lemmas, proved in order:
+
+1. **`winMu_nil_ind`** — the empty product sits in `[L−a, L+W−a]` iff
+   `L ≤ a ∧ a ≤ L + W`; proved by `simp only [winMu]` then
+   `by_cases` + `if_pos`/`if_neg` with `linarith` bridges.
+
+2. **`winMu_cons_le`** — peel the designated head: `winMu (i :: v) L W ≤
+   B i * (v.map S).prod`.  Induction on `v`.
+   * *Nil case*: unfold `winMu`, rewrite the inner `winMu []` via
+     `winMu_nil_ind`, convert `if … then wt else 0` to a filtered sum with
+     `Finset.sum_filter`, close with `hB i L`.
+   * *Cons case*: `hstep` swaps the two sums (`Finset.sum_congr rfl hm`
+     with an explicit `have hm` for the `mul_sum` swap, then
+     `Finset.sum_comm`, then a second `sum_congr` to regroup and align
+     `L − a − b = L − b − a` via `ring`); `hsum` bounds the inner sum by
+     `ih i (L − b)` using `mul_le_mul_of_nonneg_left`; `le_trans hsum ?_`
+     then `← Finset.sum_mul, hS k` factors out `S k`, and `le_of_eq
+     (by ring)` closes.
+
+3. **`winMu_le`** — peel any designated occurrence: induction on `v₁`.
+   * *Nil case*: `List.nil_append` + `winMu_cons_le`.
+   * *Cons case*: three-step `simp only [List.cons_append]` /
+     `simp only [winMu]` / `simp only [List.map_cons, List.prod_cons]`
+     (a single combined `simp only` fails: the `winMu` equation and the
+     list lemmas interfere, leaving `map_cons`/`prod_cons` unused);
+     `hsum` via `Finset.sum_le_sum` + `mul_le_mul_of_nonneg_left (ih …)`;
+     `le_trans hsum ?_` + `← Finset.sum_mul, hS j` + `le_of_eq (by ring)`.
+
+**Why this is the §20 `factor_v`:** instantiating `B ℓ = ln(1 + w/bot_ℓ)`
+(Mertens-difference, deferred) and `S ℓ` = level mass, `winMu_le` gives
+`P_v(window) ≤ B i · Π_{j≠i} S j` for *every* split of a designated
+occurrence `i`; minimizing over `i` (with the trivial total-mass bound as
+fallback) yields `factor_v · Π_ℓ S_ℓ` exactly as §20 prescribes.
+
+**Lean gotchas recorded:**
+
+* `winMu` must be `noncomputable` (depends on `Real.decidableLE`);
+* inline `Finset.sum_congr rfl fun a => Finset.mul_sum ..` or `by ring`
+  inside a `rw` fails — `sum_congr`'s `f`/`g` metavariables are unresolved
+  when the lambda body elaborates; lift to `have hm : ∀ a ∈ s, … := fun a
+  ha => …` first, then `rw [Finset.sum_congr rfl hm]`;
+* `Finset.sum_le_sum` concludes `∑ ≤ ∑` not `∑ ≤ const` — bridge with
+  `le_trans hsum ?_`;
+* a single `simp only [List.cons_append, List.map_cons, List.prod_cons,
+  winMu]` leaves `map_cons`/`prod_cons` unused (the `winMu` equation fires
+  first and the list lemmas never see their pattern); split into three
+  sequential `simp only` calls;
+* `ring` closes `a = b` goals; use `le_of_eq (by ring)` for `≤`.
