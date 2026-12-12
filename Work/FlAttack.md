@@ -1055,3 +1055,73 @@ theorem cascade_lt {D q : ℕ} {s : Finset ℕ} (hq : 1 ≤ q) (hk : Odd s.card)
 (Chebyshev), peel recursion (density factor), box-sum boundedness, `rest/V`
 convergence, count-vector constraints (b)–(e), `e_n ≤ τ^n/n!`, `A_k`, E-form
 assembly.
+
+## §22. Count-vector constraints (b)–(e) formalized (2026-12-12, `eb3ae7a`, `3d39f3c`)
+
+All five `count_vectors` constraints of `/tmp/fl2cas2.py` are now Lean
+theorems in `Work/FlScratch.lean` (§7 `namespace CountVec`), closing the
+"count-vector constraints (a)–(e)" item of §20/§21's obligation list.
+Constraint (a) is `cascade_lt` (§21); here are (b)–(e):
+
+```lean
+-- (c) top attribution:  Σ n·top > c   (band tops strictly bound log r)
+theorem countVec_top_attr (hz : 1 < z) (hq : 1 < q) (hD : 0 < D)
+    {s : Finset ℕ} (hs : 0 < s.card) (hmem : ∀ r ∈ s, q < r)
+    (hwin : D ≤ s.prod id * q ^ 3) (top : ℕ → ℝ)
+    (htop : ∀ r ∈ s, Real.log r < top r * Real.log z) :
+    (Real.log D - 3 * Real.log q) / Real.log z < ∑ r ∈ s, top r
+
+-- (d) bottom attribution:  Σ n·bot < 5 − lnq/lnz   (window above, no #s ≥ 0)
+theorem countVec_bot_attr (hz : 1 < z) (hq : 1 < q)
+    {s : Finset ℕ} (hmem : ∀ r ∈ s, q < r)
+    (hwin : s.prod id * q < D) (bot : ℕ → ℝ)
+    (hbot : ∀ r ∈ s, bot r * Real.log z ≤ Real.log r) :
+    ∑ r ∈ s, bot r < (Real.log D - Real.log q) / Real.log z
+
+-- (b) order statistic:  #{r : log r < u·log z} < (k − c)/(1 − u)   for u < 1
+theorem countVec_order_stat (hz : 1 < z) (hq : 1 < q) (hD : 0 < D)
+    {s : Finset ℕ} (hs : 0 < s.card) (hmem : ∀ r ∈ s, q < r ∧ r < z)
+    (hwin : D ≤ s.prod id * q ^ 3) (u : ℝ) (hu : u < 1) :
+    ((s.filter (fun (r : ℕ) => Real.log r < u * Real.log z)).card : ℝ)
+      < ((s.card : ℝ) - (Real.log D - 3 * Real.log q) / Real.log z) / (1 - u)
+
+-- (e) ADM top-side:  u·(s+2) < 5   (n = even upper-tail size at height ≥ z^u)
+theorem countVec_adm_top (hz : 1 < z) (hD : D = z ^ 5)
+    {s : Finset ℕ} (hadm : LowerRosserAdmissibleSet D s)
+    (u : ℝ) {p : ℕ} (hp : p ∈ s)
+    (hPu : u * Real.log z ≤ Real.log p)
+    (ht : Even ((s.filter (fun r => p ≤ r)).card)) :
+    u * (((s.filter (fun r => p ≤ r)).card + 2 : ℕ) : ℝ) < 5
+```
+
+**(e) needs strictly less than the Python prune assumes**: only `ADM` +
+`D = z⁵` + height — no window `hwin`, no `q`, no `r < z`.  Derivation:
+`LowerRosserAdmissibleSet` fires at `p` (even tail `n`, and `n ≥ 1` since
+`p` itself is in the tail), giving `tail.prod · p² < D = z⁵`; the filter makes
+every tail member `≥ p`, so `Finset.prod_le_prod` + `Finset.prod_const` give
+`tail.prod ≥ p^n`, and the log chain `5·log z ≤ u·(n+2)·log z ≤ (n+2)·log p`
+(`Real.log_pow` both sides, `Real.log_le_log_iff`) gives `z⁵ ≤ p^(n+2)` —
+so `z⁵ ≤ p^(n+2) ≤ tail.prod·p² < D = z⁵`.  The parity bookkeeping the Python
+does (`s = m` for `m` even, `m−1` for `m` odd) is exactly what makes the tail
+count even; `u < 1` is not needed here because an odd `m` never reaches a
+fireable `p` with `u·(s+2) ≥ 5` at small `m` (that case is handled by the
+recursion's own `u < 1` guard).
+
+**Lean gotchas recorded while proving (b)–(e):**
+
+* the bigop `∑ x ∈ s with p x, f x` notation elaborates its predicate lambda
+  *before* `s`, so `Real.log r` pins `r : ℝ` — use dot notation
+  `s.filter (fun (r : ℕ) => …)` instead, and binder-annotate every filter
+  lambda (`fun r => …` alone elaborates `r : ℝ` through the coercion);
+* `Finset.card_filter_add_card_filter_not` keeps `{s}` implicit — pass
+  `(s := s)`;
+* `rw [nsmul_eq_mul']` rewrites only the first matched instance — repeat it
+  in the `rw` list for a second `nsmul`;
+* after `rw [hp0]` with `hp0 : p = 0`, the term is `Real.log ↑0`, not
+  `Real.log 0` — rewrite `Nat.cast_zero` first;
+* `pow_add` already points the way you want (`p^(m+n) = p^m * p^n`).
+
+**Status:** count-vector constraints (a)–(e) all closed.  Remaining §20
+obligations: Mertens-difference (Chebyshev), peel recursion (density factor),
+box-sum boundedness, `rest/V` convergence, `e_n ≤ τ^n/n!`, `A_k`, E-form
+assembly.
