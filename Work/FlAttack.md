@@ -798,3 +798,75 @@ keeping the product coupling *within* that band (order-statistic lower bounds
 `s_{(j)} ≥ (Y'/z^{j−1})^{1/(n_f−j+1)}`) is the remaining step.
 
 Probe: `/tmp/fl2cas.py` (`python3 fl2cas.py val` / `python3 fl2cas.py sweep …`).
+
+---
+
+## §18. Two-sided signed-γ count vectors — validated, 31× headroom, but a structural plateau (2026-12-11)
+
+**Probe `/tmp/fl2cas2.py`** (`python3 fl2cas2.py val|sweep [z…]`).  Changes vs
+§17's `/tmp/fl2cas.py`:
+
+* **Signed γ** (369-point grid, ±400): γ ≥ 0 relaxes the *lower* edge
+  `1{t ≥ Y} ≤ (t/Y)^γ` (prefactor `Y^(−γ)`); γ < 0 relaxes the *upper* edge
+  `1{t ≤ D/q} ≤ (D/(qt))^{−γ}` (prefactor `(D/q)^{−γ}` — odd-`k` Adm gives the
+  hard window `t < D/q`, §16).  Each count vector picks its own γ.
+* **Fine z-power band split** (`z^{0.1} … z^{0.9}` plus cascade boundaries
+  `q³, q⁹`), so order-statistic / attribution constraints bite inside bands.
+* **Extra count-vector constraints**: (a) cascade prefix `cum ≥ 2j` (valid for
+  `k ≥ 4j`), (b) order-statistic `cum ≤ ⌈(k−c)/(1−u)⌉−1`, (c) top attribution
+  `Σ n·top > c`, (d) bottom attribution `Σ n·bot < 5 − lnq/lnz`, (e) Adm
+  top-side `u·(s+2) < 5` (cascade q ⇒ `q ≤ z^{1/3} ≤ z^{2/3}` ⇒ window tuples
+  are Adm ⇒ sound).
+* validation gate vs `exact_O`: **0 violations at z = 100/150/200**, max U/O
+  17.5/11.4/12.8.
+
+### Numbers (budget 0.1681)
+
+| z | `Ū/V` | casc | rest | §17 |
+|---|---|---|---|---|
+| 10³ | 2.73e-3 | 8.7e-4 | 1.86e-3 | 5.21e-3 |
+| 10⁴ | 3.50e-3 | 1.39e-3 | 2.11e-3 | 7.74e-3 |
+| 10⁵ | 4.28e-3 | 1.90e-3 | 2.38e-3 | 1.07e-2 |
+| 10⁶ | 5.12e-3 | 2.59e-3 | 2.53e-3 | 1.39e-2 |
+| 3·10⁶ | 5.45e-3 | 2.90e-3 | 2.56e-3 | — |
+
+≈2.7× better than §17, 31× under budget at z = 3·10⁶, growth ≈ **linear in
+`ln z`** (+0.78e-3 per decade, no bend): absolute `Ū` plateaus at ≈2.7e-4
+while `V ~ 0.74/ln z → 0`.
+
+### The plateau diagnosis (why `∀ᶠ` fails as coded)
+
+Per-q `Ū(q) → const ≠ 0` for fixed `q` — the **γ = 0 count-vector term does not
+vanish**.  Root cause: the measure `Σ_{z^{u₁}<p<z^{u₂}} 1/p → ln(u₂/u₁)` is
+**scale-invariant** in fixed log-bands, so `Σ_{tuples} Π 1/(r−1) → const`
+exactly cancels the `z`-growth of the tuple count; the only term that breaks the
+cancellation is the *window slice* `Σβ ∈ [c, c+2α_q]`, width `2α_q → 0`, which
+no fixed-γ relaxation captures:
+
+* γ > 0: tuples with `Σβ > 5` amplified by `z^{γ(Σνβ−5)}` (binding vectors have
+  `Σ n·top ≈ 5.2 > 5`) — grows.
+* γ < 0: below-window tuples amplified by `(U/t)^{|γ|}`.
+* γ = 0: window dropped entirely — plateau.
+
+Measured binding vectors at q=3, k=9: `γ = 0`, `ptop ≈ 5.2–5.3`, `pbot ≈ 3.2`
+(straddling `c = 4.99`).  No fully-inside vector exists (0.1-wide bands cannot
+fit `Σbot ≥ c` while `Σtop ≤ ulim`), so *every* binding vector needs the slice.
+
+### What fixes it (next, §19)
+
+§13's γ-ball window bound gives the slice for **k = k₀ only** (ball radius
+`3α < 1`, Bonferroni valid): `mass ≤ (3α)^{k−1}/((k−1)!(1−3α)^{k−1})·ln(1/(1−3α))/k!`
+→ decays `(ln z)^{−4}` per fixed q.  For `k ≥ 7` the ball radius `k−5+3α ≥ 2`
+and Bonferroni fails — these are the pole (q=3's `C₉ = 8.4e-5` is 90% of U(3)).
+§16's confinement argument is the fix: integrating `β_k` last, the inner log is
+`ln((ulim−Σ′)/(c−Σ′))`, singular only as `Σ′ → c`; the *second* integration's
+slice forces `β_{k−1} = Σ′−Σ″ → 0`, i.e. `p_{k−1} < z^{O(α_q)} = q^{O(1)}` —
+**finitely many choices** — so the double-singular corner is finite and the
+single-singular log is integrable against the `Σ′` density (spacing `1/ln z` ⇒
+`O(ln ln z)` at worst, beaten by the `2α_q` width).  Net target:
+`mass_k(q) = O(α_q)` per q with the `k ≥ 7` terms carrying an extra
+`(ln z)^{−m}`; then `Ū/V → const < 0.1681`.
+
+Alternative if the confinement proof gets ugly: measured `Ū` is already 31×
+under budget and the *true* `E/V → 0.0017583` (converges), so any bound with
+`Ū = O(V)` suffices — the plateau is the only obstruction.
