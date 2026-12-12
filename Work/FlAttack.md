@@ -870,3 +870,61 @@ single-singular log is integrable against the `Σ′` density (spacing `1/ln z` 
 Alternative if the confinement proof gets ugly: measured `Ū` is already 31×
 under budget and the *true* `E/V → 0.0017583` (converges), so any bound with
 `Ū = O(V)` suffices — the plateau is the only obstruction.
+
+## §19. Slice diagnostic + pivot mechanism (cascade `C_k`)
+
+**Gate relaxation (landed).** Cascade lemma re-derived cleanly: for odd `k`,
+`a_{2j} < q^{3^j}` (2j-th *smallest* prime below `q^{3^j}`), from Adm at even
+rank `2m`: `a_{2m}^2 < q^3 * Π_{i<2m} a_i` (window lower edge `Π ≥ D/q^3`),
+induction `c_m = 3 + 2Σ_{i<m} c_i = 3^m`. Needs only `2j ≤ k`, so the code
+gate `k ≥ 4(g+1)` relaxed to `k ≥ 2(g+1)` in `count_vectors`. Validated
+(0 violations; max U/O 17.50/9.95/11.38); effect on bound/V negligible
+(5.085e-3 vs 5.12e-3 at z=1e6) — only k=5,7 at `q < z^{1/9}` gained.
+
+**Slice diagnostic (`/tmp/slice.py`).** For q=3, k=9, z=1e5: same count
+vectors, same weights, but each vector multiplied by the *exact* window
+probability `P_n(c < Σx < ulim)` (FFT convolution of per-level atomic ν-mass
+on primes):
+
+| quantity | value |
+|---|---|
+| box sum (γ=0) | 2.194e-4 |
+| bound `C_9` (min over γ) | 8.4e-5 |
+| **slice sum (truth in-framework)** | **7.56e-9** |
+| slice/box | 3.4e-5 |
+
+So the true cascade term is ~11000× below our `C_9`; the entire `casc`
+divergence (casc·ln z → ∞) is box-vs-slice slack, not vector-set coverage.
+
+**Exponential tilts are optimal already.** Two-sided same-γ relaxation =
+`z^{γ₂w}·F(δ) ≥ F(δ)` (one-sided) — the second tilt can only *add* the
+factor `q^{2γ₂} ≥ 1`. γ-grid includes ±400 at 0.01 resolution near 0; γ=0
+wins for the binding vectors. `min_γ F(δ)` is therefore the best exponential
+tilt on the box; residual slack is irreducible in §18's framework.
+
+**Pivot mechanism (design, not yet coded).** Decompose by designating one
+coordinate as pivot (the one realizing the window): given the rest with
+product `R`, the pivot lies in `[D/(q³R), D/(qR))` — a *fixed-ratio `q²`*
+interval. Two facts make this bound decay:
+
+1. pivot ν-sum over `[L, q²L)` ≈ `ln(1 + 2 ln q / ln L)` (Mertens
+   difference; provable from Chebyshev `π(x) ≤ Cx/ln x` by partial
+   summation: `Σ_{L<p≤q²L} 1/p ≤ C·2lnq/ln L + C/ln(q²L)`), and
+2. nonempty window forces `R < (D/q)^{(k−1)/k}` (pivot > rest-max) and
+   `R ≥ z⁴/q³` (pivot < z), hence
+   `ln L > (5/k)ln z − ((3k−4)/k) ln q` — positive for `z > q^{(3k−4)/5}`,
+   giving pivot factor `O(ln q / ln z)` — **the missing `1/ln z`**.
+
+The rest-sum keeps the count-vector product-window constraints (rest product
+pinned to a `z^{1−1/k+...}`-scale window, width `~0.44 ln z` for k=9), so it
+stays of the current box's magnitude. Net: `C_k = O(box / ln z)` ⇒
+`casc·ln z → const` ⇒ `casc/V` converges (`≈ const/0.74`). Headroom is
+huge (5.4e-3 vs budget 0.1681), so convergence — not tightness — is enough.
+
+Open questions before coding: (i) pivot-sum needs the Mertens *difference*
+bound (FL-1's M-form gives only `M(x) ≤ ln ln x + B` — no cancellation;
+need the interval form, Chebyshev in Lean: check mathlib availability);
+(ii) choosing the pivot (fixed label vs largest element) — fixed label is
+valid since `1{Σx ∈ W} ≤ 1{x_i ∈ (c−X₋ᵢ, u−X₋ᵢ)}` for *every* i, then take
+min over i per vector; (iii) rest-parity/Adm bookkeeping (rest has even
+cardinality; Adm at the pivot rank is exactly the window's lower edge).
