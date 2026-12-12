@@ -1049,6 +1049,72 @@ theorem countVec_order_stat (hz : 1 < z) (hq : 1 < q) (hD : 0 < D)
   ring_nf at hchain2 ⊢
   linarith
 
+/-- **(e) ADM top-side** — `count_vectors` constraint (e): `u·(s+2) < 5`.
+
+At the binding level `D = z⁵` an admissible set cannot harbour a member `p`
+whose upper tail `{r ∈ s : p ≤ r}` has even cardinality `n` while `p` sits at
+height `≥ z^u`: Rosser's test gives `tail.prod · p² < D = z⁵`, but the filter
+forces every tail member `≥ p`, hence `tail.prod ≥ p^n`, hence
+`p^(n+2) ≥ z^(u(n+2)) ≥ z⁵` — contradiction.  Evenness of the tail is exactly
+the side condition `LowerRosserAdmissibleSet` needs to fire at `p`, and the
+recursion always picks an even tail (`s = m` for `m` top elements even,
+`s = m−1` for `m` odd), which is why the prune reads `u·(s+2) < 5`. -/
+theorem countVec_adm_top (hz : 1 < z) (hD : D = z ^ 5)
+    {s : Finset ℕ} (hadm : LowerRosserAdmissibleSet D s)
+    (u : ℝ) {p : ℕ} (hp : p ∈ s)
+    (hPu : u * Real.log z ≤ Real.log p)
+    (ht : Even ((s.filter (fun r => p ≤ r)).card)) :
+    u * (((s.filter (fun r => p ≤ r)).card + 2 : ℕ) : ℝ) < 5 := by
+  set n : ℕ := (s.filter (fun r => p ≤ r)).card with hn
+  by_cases hp0 : p = 0
+  · -- at height `≥ z^u` with `p = 0` the multiplier is nonpositive
+    rw [hp0] at hPu
+    simp only [Nat.cast_zero, Real.log_zero] at hPu
+    have hzpos : 0 < Real.log z := Real.log_pos (by exact_mod_cast hz)
+    have hnn : 0 ≤ ((n + 2 : ℕ) : ℝ) := by exact_mod_cast (Nat.zero_le _)
+    rcases le_or_gt u 0 with hu | hu
+    · have hA : u * ((n + 2 : ℕ) : ℝ) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hu hnn
+      linarith
+    · linarith [mul_pos hu hzpos]
+  · have hp0' : 0 < p := Nat.pos_of_ne_zero hp0
+    by_contra h5
+    push Not at h5
+    have hz0 : 0 < (z : ℝ) := by exact_mod_cast (lt_trans (by norm_num : (0:ℕ) < 1) hz)
+    have hp0r : 0 < (p : ℝ) := by exact_mod_cast hp0'
+    have hzpos : 0 < Real.log z := Real.log_pos (by exact_mod_cast hz)
+    have hnn : 0 ≤ ((n + 2 : ℕ) : ℝ) := by exact_mod_cast (Nat.zero_le _)
+    -- 5·log z ≤ u·(n+2)·log z ≤ (n+2)·log p = log(p^(n+2)) = log(z^5)'s lower end
+    have h6 : 5 * Real.log z ≤ u * ((n + 2 : ℕ) : ℝ) * Real.log z :=
+      mul_le_mul_of_nonneg_right h5 (le_of_lt hzpos)
+    have h7 : u * ((n + 2 : ℕ) : ℝ) * Real.log z = ((n + 2 : ℕ) : ℝ) * (u * Real.log z) := by
+      ring
+    have h8 : ((n + 2 : ℕ) : ℝ) * (u * Real.log z) ≤ ((n + 2 : ℕ) : ℝ) * Real.log p :=
+      mul_le_mul_of_nonneg_left hPu hnn
+    have hz5 : Real.log ((z : ℝ) ^ 5) = 5 * Real.log z := by
+      rw [Real.log_pow]
+      norm_num
+    have hpow : Real.log ((p : ℝ) ^ (n + 2)) = ((n + 2 : ℕ) : ℝ) * Real.log p :=
+      Real.log_pow ..
+    have h1 : Real.log ((z : ℝ) ^ 5) ≤ Real.log ((p : ℝ) ^ (n + 2)) := by
+      rw [hz5, hpow]
+      linarith
+    have hle1 : z ^ 5 ≤ p ^ (n + 2) := by
+      exact_mod_cast (Real.log_le_log_iff (by positivity) (by positivity)).mp h1
+    -- the tail product sits above p^n
+    have hprodle : p ^ n ≤ (s.filter (fun r => p ≤ r)).prod id := by
+      have h2 : (∏ r ∈ s.filter (fun r => p ≤ r), p) ≤ ∏ r ∈ s.filter (fun r => p ≤ r), r :=
+        Finset.prod_le_prod (fun _ _ => Nat.zero_le _) fun r hr => (Finset.mem_filter.mp hr).2
+      rw [Finset.prod_const] at h2
+      rwa [← hn] at h2
+    have hm : p ^ (n + 2) = p ^ n * p ^ 2 := pow_add p n 2
+    have hm2 : p ^ n * p ^ 2 ≤ (s.filter (fun r => p ≤ r)).prod id * p ^ 2 :=
+      Nat.mul_le_mul hprodle le_rfl
+    have ht' : Even ((s.filter (fun r => p ≤ r)).card) := by
+      rw [← hn]
+      exact ht
+    have hadm' : (s.filter (fun r => p ≤ r)).prod id * p ^ 2 < D := hadm p hp ht'
+    linarith
+
 end CountVec
 
 end FlScratch
