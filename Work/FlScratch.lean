@@ -510,4 +510,353 @@ theorem sum_nu_prefix_le_one (ν : ℕ → ℝ) (Q : Finset ℕ)
     Finset.prod_nonneg fun r hr => sub_nonneg.mpr (hν r hr)
   linarith
 
+/-! ## Cascade lemma (window form)
+
+`FlAttack.md` §13/§16 needs: an admissible odd-cardinality set whose window product sits
+below `q³ · ∏ s` has its odd-indexed sorted elements growing doubly exponentially,
+`l[2j−1] < q^(3^j)`.  The parity of the cardinality is *essential*: admissibility only
+constrains the tail above the **odd-indexed** elements, so an even-cardinality set can
+sneak one small element past the recursion (e.g. `s = {5,29,31,37,41,43}`, `z = 95`,
+`D = 95⁵` satisfies admissibility and the window but has only one element below `3³`).
+The `O(q)` sum runs over odd `k` only, so the hypothesis matches. -/
+
+/-- **Cascade lemma.**  For an odd-cardinality Rosser-admissible set below the window
+bound `D ≤ q³ · ∏ s`, at least `2j` members lie strictly below `q^(3^j)` whenever
+`2j ≤ |s|`. -/
+theorem cascade_lt {D q : ℕ} {s : Finset ℕ} (hq : 1 ≤ q) (hk : Odd s.card)
+    (hadm : LowerRosserAdmissibleSet D s)
+    (hD : D ≤ q ^ 3 * s.prod id) (j : ℕ) (hj : 2 * j ≤ s.card) :
+    2 * j ≤ (s.filter (fun r => r < q ^ (3 ^ j))).card := by
+  classical
+  rcases j with _ | j
+  · simp
+  set l : List ℕ := s.sort (· ≤ ·) with hl_def
+  have hlen : l.length = s.card := Finset.length_sort (· ≤ ·)
+  have hmem : ∀ a, a ∈ l ↔ a ∈ s := fun a => Finset.mem_sort (· ≤ ·)
+  have hnd : l.Nodup := Finset.sort_nodup s (· ≤ ·)
+  have hpw : List.Pairwise (· ≤ ·) l := Finset.pairwise_sort s (· ≤ ·)
+  have hsle : l.SortedLE := List.Pairwise.sortedLE hpw
+  have hk' : Odd l.length := by rwa [hlen]
+  have hleg : ∀ (a b : ℕ) (ha : a < l.length) (hb : b < l.length), a ≤ b → l[a] ≤ l[b] :=
+    fun a b ha hb hab =>
+      List.SortedLE.getElem_le_getElem_of_le hsle (hi := ha) (hj := hb) hab
+  -- index ↔ value comparison
+  have hidx : ∀ (i : ℕ) (hi : i < l.length) (a : ℕ) (ha : a ∈ l),
+      (a ≤ l[i] ↔ List.idxOf a l ≤ i) ∧ (a < l[i] ↔ List.idxOf a l < i) := by
+    intro i hi a ha
+    have h1 : List.idxOf a l < l.length := List.idxOf_lt_length_of_mem ha
+    have hget : l[List.idxOf a l] = a := List.idxOf_get h1
+    refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
+    · intro hle
+      rcases Nat.lt_or_ge a (l[i]) with hlt | hge
+      · by_contra hgt
+        push Not at hgt
+        have h := hleg i (List.idxOf a l) hi h1 (Nat.le_of_lt hgt)
+        rw [hget] at h
+        linarith
+      · have haq : a = l[i] := by linarith
+        rw [haq, List.Nodup.idxOf_getElem hnd i hi]
+    · intro hle
+      have h := hleg (List.idxOf a l) i h1 hi hle
+      rw [hget] at h
+      exact h
+    · intro hlt
+      by_contra hge
+      push Not at hge
+      have h := hleg i (List.idxOf a l) hi h1 hge
+      rw [hget] at h
+      linarith
+    · intro hlt
+      have h := hleg (List.idxOf a l) i h1 hi (Nat.le_of_lt hlt)
+      rw [hget] at h
+      by_contra hge
+      push Not at hge
+      have haq : a = l[i] := by linarith
+      rw [haq, List.Nodup.idxOf_getElem hnd i hi] at hlt
+      linarith
+  -- the elements below `l[i]` form the prefix of length `i`
+  have htake : ∀ (i : ℕ) (hi : i < l.length),
+      (s.filter (fun r => r < l[i])).prod id = (l.take i).prod := by
+    intro i hi
+    have hset : s.filter (fun r => r < l[i]) = (l.take i).toFinset := by
+      refine Finset.ext ?_
+      intro r
+      rw [Finset.mem_filter, List.mem_toFinset]
+      constructor
+      · intro h
+        have hrl : r ∈ l := (hmem r).mpr h.1
+        rw [List.mem_take_iff_idxOf_lt hrl]
+        exact (hidx i hi r hrl).2.mp h.2
+      · intro h
+        have hrl : r ∈ l := List.Sublist.mem h (List.take_sublist i l)
+        rw [List.mem_take_iff_idxOf_lt hrl] at h
+        exact ⟨(hmem r).mp hrl, (hidx i hi r hrl).2.mpr h⟩
+    rw [hset, List.prod_toFinset id (List.Sublist.nodup (List.take_sublist i l) hnd),
+      List.map_id]
+  -- the elements at most `l[i]` form the prefix of length `i + 1`
+  have hcard : ∀ (i : ℕ) (hi : i < l.length),
+      (s.filter (fun r => r ≤ l[i])).card = i + 1 := by
+    intro i hi
+    have hset : s.filter (fun r => r ≤ l[i]) = (l.take (i + 1)).toFinset := by
+      refine Finset.ext ?_
+      intro r
+      rw [Finset.mem_filter, List.mem_toFinset]
+      constructor
+      · intro h
+        have hrl : r ∈ l := (hmem r).mpr h.1
+        rw [List.mem_take_iff_idxOf_lt hrl]
+        have h2 : List.idxOf r l ≤ i := (hidx i hi r hrl).1.mp h.2
+        omega
+      · intro h
+        have hrl : r ∈ l := List.Sublist.mem h (List.take_sublist (i + 1) l)
+        rw [List.mem_take_iff_idxOf_lt hrl] at h
+        exact ⟨(hmem r).mp hrl, (hidx i hi r hrl).1.mpr (by omega)⟩
+    rw [hset, List.card_toFinset,
+      List.dedup_eq_self.mpr (List.Sublist.nodup (List.take_sublist _ _) hnd),
+      List.length_take]
+    omega
+  -- the elements at least `l[i]` number `s.card - i`
+  have hset_lt : ∀ (i : ℕ) (hi : i < l.length),
+      s.filter (fun r => r < l[i]) = (l.take i).toFinset := by
+    intro i hi
+    refine Finset.ext ?_
+    intro r
+    rw [Finset.mem_filter, List.mem_toFinset]
+    constructor
+    · intro h
+      have hrl : r ∈ l := (hmem r).mpr h.1
+      rw [List.mem_take_iff_idxOf_lt hrl]
+      exact (hidx i hi r hrl).2.mp h.2
+    · intro h
+      have hrl : r ∈ l := List.Sublist.mem h (List.take_sublist i l)
+      rw [List.mem_take_iff_idxOf_lt hrl] at h
+      exact ⟨(hmem r).mp hrl, (hidx i hi r hrl).2.mpr h⟩
+  have hcard_ge : ∀ (i : ℕ) (hi : i < l.length),
+      (s.filter (fun r => l[i] ≤ r)).card = s.card - i := by
+    intro i hi
+    have hlt : (s.filter (fun r => r < l[i])).card = i := by
+      rw [hset_lt i hi, List.card_toFinset,
+        List.dedup_eq_self.mpr (List.Sublist.nodup (List.take_sublist i l) hnd),
+        List.length_take]
+      omega
+    have hfil : s.filter (fun a => ¬(a < l[i])) = s.filter (fun r => l[i] ≤ r) := by
+      refine Finset.ext fun r => ?_
+      simp
+    have h0 : (s.filter (fun r => r < l[i])).card + (s.filter (fun r => l[i] ≤ r)).card = s.card := by
+      conv_rhs => rw [← Finset.card_filter_add_card_filter_not (fun r => r < l[i])]
+      rw [← hfil]
+    omega
+  -- admissibility at an odd index: `l[i]² < q³ · (prefix product)`
+  have hadm_ineq : ∀ (i : ℕ) (hi : Odd i) (hii : i < l.length),
+      l[i] ^ 2 < q ^ 3 * (l.take i).prod := by
+    intro i hi_odd hii
+    have hmem' : l[i] ∈ s := (hmem _).mp (List.getElem_mem hii)
+    have hpar : Even ((s.filter (fun r => l[i] ≤ r)).card) := by
+      rw [hcard_ge i hii, Nat.even_iff]
+      have hsc : s.card % 2 = 1 := Nat.odd_iff.mp hk
+      have hic : i % 2 = 1 := Nat.odd_iff.mp hi_odd
+      omega
+    have h1 : (s.filter (fun r => l[i] ≤ r)).prod id * l[i] ^ 2 < D :=
+      hadm l[i] hmem' hpar
+    have hpart : s.prod id =
+        (s.filter (fun r => r < l[i])).prod id * (s.filter (fun r => l[i] ≤ r)).prod id := by
+      have h0 : (s.filter (fun r => r < l[i])).prod id *
+          (s.filter (fun r => ¬(r < l[i]))).prod id = s.prod id :=
+        Finset.prod_filter_mul_prod_filter_not s (fun r => r < l[i]) id
+      refine Eq.trans h0.symm ?_
+      rw [show s.filter (fun r => ¬(r < l[i])) = s.filter (fun r => l[i] ≤ r) from
+        Finset.ext fun r => by simp]
+    have hGpos : 0 < (s.filter (fun r => l[i] ≤ r)).prod id := by
+      rcases Nat.eq_zero_or_pos ((s.filter (fun r => l[i] ≤ r)).prod id) with h0 | hpos
+      · exfalso
+        have hpart0 : s.prod id = 0 := by rw [hpart, h0, mul_zero]
+        have hD0 : D = 0 := by rw [hpart0, mul_zero] at hD; linarith
+        rw [h0, zero_mul] at h1
+        linarith
+      · exact hpos
+    have hlt2 : (s.filter (fun r => l[i] ≤ r)).prod id * l[i] ^ 2 <
+        q ^ 3 * ((s.filter (fun r => r < l[i])).prod id * (s.filter (fun r => l[i] ≤ r)).prod id) := by
+      have htmp : (s.filter (fun r => l[i] ≤ r)).prod id * l[i] ^ 2 < q ^ 3 * s.prod id :=
+        lt_of_lt_of_le h1 hD
+      rw [hpart] at htmp
+      exact htmp
+    have hrew : q ^ 3 * ((s.filter (fun r => r < l[i])).prod id * (s.filter (fun r => l[i] ≤ r)).prod id) =
+        (s.filter (fun r => l[i] ≤ r)).prod id * (q ^ 3 * (s.filter (fun r => r < l[i])).prod id) := by ring
+    rw [hrew] at hlt2
+    have hc : l[i] ^ 2 < q ^ 3 * (s.filter (fun r => r < l[i])).prod id :=
+      (Nat.mul_lt_mul_left hGpos).mp hlt2
+    rwa [htake i hii] at hc
+  -- the doubly-exponential recursion, by induction on the block index
+  suffices hstep : ∀ (m : ℕ),
+      (∀ (hm : 2 * m + 1 < l.length), l[2 * m + 1] < q ^ (3 ^ (m + 1))) ∧
+      (2 * m + 2 ≤ l.length → (l.take (2 * m + 2)).prod ≤ q ^ (3 ^ (m + 2) - 3)) by
+    have hm : 2 * j + 1 < l.length := by omega
+    have hlt : l[2 * j + 1] < q ^ (3 ^ (j + 1)) := (hstep j).1 hm
+    have hsub : (l.take (2 * j + 2)).toFinset ⊆
+        s.filter (fun r => r < q ^ (3 ^ (j + 1))) := by
+      intro r hr
+      rw [Finset.mem_filter]
+      rw [List.mem_toFinset] at hr
+      have hrl : r ∈ l := List.Sublist.mem hr (List.take_sublist _ _)
+      have hidxb : List.idxOf r l < l.length := List.idxOf_lt_length_of_mem hrl
+      have hidxlt : List.idxOf r l < 2 * j + 2 :=
+        (List.mem_take_iff_idxOf_lt hrl).mp hr
+      have hget : l[List.idxOf r l] = r := List.idxOf_get hidxb
+      have hle : List.idxOf r l ≤ 2 * j + 1 := by omega
+      have h1 : l[List.idxOf r l] ≤ l[2 * j + 1] :=
+        hleg (List.idxOf r l) (2 * j + 1) hidxb hm hle
+      rw [hget] at h1
+      exact ⟨(hmem r).mp hrl, by linarith⟩
+    have h1 : 2 * (j + 1) ≤ (l.take (2 * j + 2)).toFinset.card := by
+      rw [List.card_toFinset,
+        List.dedup_eq_self.mpr (List.Sublist.nodup (List.take_sublist _ _) hnd),
+        List.length_take]
+      omega
+    exact le_trans h1 (Finset.card_le_card hsub)
+  intro m
+  -- the value bound needed to cancel a square
+  have l1_pos : ∀ (h : 1 < l.length), 0 < l[1] := by
+    intro hlt
+    rcases Nat.eq_zero_or_pos l[1] with h0 | hpos
+    · have h01 : l[0] ≤ l[1] := hleg 0 1 (by omega) hlt (by omega)
+      rw [h0] at h01
+      have h00 : l[0] = 0 := by linarith
+      have hineq := hadm_ineq 1 (by norm_num : Odd 1) hlt
+      have ht1 : (l.take 1).prod = l[0] := by
+        have h := List.prod_take_succ l 0 (by omega)
+        simpa using h
+      rw [ht1, h00, h0, zero_pow (by omega : (2:ℕ) ≠ 0), mul_zero] at hineq
+      linarith
+    · exact hpos
+  have hgeom : ∀ (n : ℕ), 3 ≤ 3 ^ (n + 1) := by
+    intro n
+    rw [pow_succ]
+    have h1 : 1 ≤ 3 ^ n := one_le_pow n 3 (by omega)
+    omega
+  induction m with
+  | zero =>
+    have hS0 : 1 < l.length → l[1] < q ^ 3 := by
+      intro hlt
+      have hineq := hadm_ineq 1 (by norm_num : Odd 1) hlt
+      have ht1 : (l.take 1).prod = l[0] := by
+        have h := List.prod_take_succ l 0 (by omega)
+        simpa using h
+      rw [ht1] at hineq
+      have h01 : l[0] ≤ l[1] := hleg 0 1 (by omega) hlt (by omega)
+      have hineq2 : l[1] ^ 2 < q ^ 3 * l[1] := by
+        have hmono : q ^ 3 * l[0] ≤ q ^ 3 * l[1] := Nat.mul_le_mul_left (q ^ 3) h01
+        linarith
+      have h1pos := l1_pos hlt
+      have hc : l[1] * l[1] < l[1] * q ^ 3 := by
+        rw [← pow_two, Nat.mul_comm]
+        exact hineq2
+      exact (Nat.mul_lt_mul_left h1pos).mp hc
+    refine ⟨hS0, ?_⟩
+    intro hle
+    have hlt : 1 < l.length := by omega
+    have hS := hS0 hlt
+    have h1pos := l1_pos hlt
+    have hi2 : (l.take 2).prod = l[0] * l[1] := by
+      have h := List.prod_take_succ l 1 (by omega)
+      have h0 : (l.take 1).prod = l[0] := by
+        have h' := List.prod_take_succ l 0 (by omega)
+        simpa using h'
+      rw [h0] at h
+      simpa using h
+    rw [hi2]
+    have h01 : l[0] ≤ l[1] := hleg 0 1 (by omega) hlt (by omega)
+    have hprod : l[0] * l[1] ≤ l[1] * l[1] := Nat.mul_le_mul h01 (Nat.le_refl _)
+    have hsq : l[1] * l[1] < q ^ 3 * q ^ 3 := by
+      have h1 : l[1] * l[1] < l[1] * q ^ 3 := (Nat.mul_lt_mul_left h1pos).mpr hS
+      have h2 : l[1] * q ^ 3 ≤ q ^ 3 * q ^ 3 :=
+        Nat.mul_le_mul_right _ (Nat.le_of_lt hS)
+      linarith
+    have h6 : 3 ^ 2 - 3 = 6 := by norm_num
+    have hpow : q ^ 3 * q ^ 3 = q ^ 6 := by rw [← pow_add]
+    rw [h6]
+    linarith
+  | succ m ih =>
+    have e1 : 2 * (m + 1) = 2 * m + 2 := by ring
+    have e2 : 3 ^ (m + 1 + 1) = 3 ^ (m + 2) := by
+      rw [show m + 1 + 1 = m + 2 from by ring]
+    have e3 : 3 ^ (m + 1 + 1 + 1) = 3 ^ (m + 3) := by
+      rw [show m + 1 + 1 + 1 = m + 3 from by ring]
+    have hSn : ∀ (hlt : 2 * (m + 1) + 1 < l.length), l[2 * (m + 1) + 1] < q ^ (3 ^ (m + 1 + 1)) := by
+      intro hlt
+      have hRm : (l.take (2 * (m + 1))).prod ≤ q ^ (3 ^ (m + 2) - 3) := by
+        rw [e1]
+        exact ih.2 (by omega)
+      have hineq := hadm_ineq (2 * (m + 1) + 1) (by exact ⟨m + 1, rfl⟩) hlt
+      have hsplit : (l.take (2 * (m + 1) + 1)).prod =
+          (l.take (2 * (m + 1))).prod * l[2 * (m + 1)] := by
+        have h := List.prod_take_succ l (2 * (m + 1)) (by omega)
+        simpa using h
+      rw [hsplit] at hineq
+      have hL : 2 * (m + 1) < l.length := by omega
+      have hle1 : l[2 * (m + 1)] ≤ l[2 * (m + 1) + 1] := hleg _ _ hL hlt (by omega)
+      have hinner : (l.take (2 * (m + 1))).prod * l[2 * (m + 1)] ≤
+          q ^ (3 ^ (m + 2) - 3) * l[2 * (m + 1) + 1] :=
+        Nat.mul_le_mul hRm hle1
+      have hstep1 : q ^ 3 * ((l.take (2 * (m + 1))).prod * l[2 * (m + 1)]) ≤
+          q ^ 3 * (q ^ (3 ^ (m + 2) - 3) * l[2 * (m + 1) + 1]) :=
+        Nat.mul_le_mul_left _ hinner
+      have hineq2 : l[2 * (m + 1) + 1] ^ 2 <
+          q ^ 3 * (q ^ (3 ^ (m + 2) - 3) * l[2 * (m + 1) + 1]) :=
+        lt_of_lt_of_le hineq hstep1
+      have hA : 3 + (3 ^ (m + 2) - 3) = 3 ^ (m + 2) := by
+        have h3 : 3 ≤ 3 ^ (m + 2) := hgeom (m + 1)
+        omega
+      have hq : q ^ 3 * (q ^ (3 ^ (m + 2) - 3) * l[2 * (m + 1) + 1]) =
+          q ^ (3 ^ (m + 2)) * l[2 * (m + 1) + 1] := by
+        rw [← Nat.mul_assoc, ← pow_add, hA]
+      have hineq3 : l[2 * (m + 1) + 1] ^ 2 <
+          q ^ (3 ^ (m + 2)) * l[2 * (m + 1) + 1] := by
+        rw [← hq]
+        exact hineq2
+      have hpos : 0 < l[2 * (m + 1) + 1] := by
+        rcases Nat.eq_zero_or_pos (l[2 * (m + 1) + 1]) with h0 | hpos
+        · rw [h0, zero_pow (by omega : (2:ℕ) ≠ 0)] at hineq3
+          simp at hineq3
+        · exact hpos
+      have hc : l[2 * (m + 1) + 1] * l[2 * (m + 1) + 1] <
+          l[2 * (m + 1) + 1] * q ^ (3 ^ (m + 2)) := by
+        rw [← pow_two, Nat.mul_comm (l[2 * (m + 1) + 1]) (q ^ (3 ^ (m + 2)))]
+        exact hineq3
+      rw [e2]
+      exact (Nat.mul_lt_mul_left hpos).mp hc
+    have hRn : 2 * (m + 1) + 2 ≤ l.length →
+        (l.take (2 * (m + 1) + 2)).prod ≤ q ^ (3 ^ (m + 1 + 1 + 1) - 3) := by
+      intro hle
+      have hRm : (l.take (2 * (m + 1))).prod ≤ q ^ (3 ^ (m + 2) - 3) := by
+        rw [e1]
+        exact ih.2 (by omega)
+      have hlt : 2 * (m + 1) + 1 < l.length := by omega
+      have hL : 2 * (m + 1) < l.length := by omega
+      have hle1 : l[2 * (m + 1)] ≤ l[2 * (m + 1) + 1] := hleg _ _ hL hlt (by omega)
+      have hS : l[2 * (m + 1) + 1] < q ^ (3 ^ (m + 2)) := by
+        rw [← e2]
+        exact hSn hlt
+      have hsplit2 : (l.take (2 * (m + 1) + 2)).prod =
+          (l.take (2 * (m + 1) + 1)).prod * l[2 * (m + 1) + 1] := by
+        have h := List.prod_take_succ l (2 * (m + 1) + 1) (by omega)
+        simpa using h
+      have hsplit1 : (l.take (2 * (m + 1) + 1)).prod =
+          (l.take (2 * (m + 1))).prod * l[2 * (m + 1)] := by
+        have h := List.prod_take_succ l (2 * (m + 1)) (by omega)
+        simpa using h
+      rw [hsplit2, hsplit1, e3]
+      have hB : 3 ^ (m + 2) - 3 + 3 ^ (m + 2) + 3 ^ (m + 2) = 3 ^ (m + 3) - 3 := by
+        have h3 : 3 ≤ 3 ^ (m + 2) := hgeom (m + 1)
+        have h9 : 3 * 3 ^ (m + 2) = 3 ^ (m + 3) := by
+          rw [show m + 3 = (m + 2) + 1 from by ring, Nat.mul_comm 3 (3 ^ (m + 2)),
+            ← pow_succ]
+        omega
+      have hpow : q ^ (3 ^ (m + 2) - 3) * q ^ (3 ^ (m + 2)) * q ^ (3 ^ (m + 2)) =
+          q ^ (3 ^ (m + 2) - 3 + 3 ^ (m + 2) + 3 ^ (m + 2)) := by
+        rw [← pow_add, ← pow_add]
+      rw [← hB, ← hpow]
+      exact Nat.mul_le_mul
+        (Nat.mul_le_mul hRm (le_trans hle1 (Nat.le_of_lt hS))) (Nat.le_of_lt hS)
+    refine ⟨hSn, hRn⟩
+
 end FlScratch
