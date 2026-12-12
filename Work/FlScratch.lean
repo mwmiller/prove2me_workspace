@@ -1117,4 +1117,123 @@ theorem countVec_adm_top (hz : 1 < z) (hD : D = z ^ 5)
 
 end CountVec
 
+/-!
+## §7b. Density factor: the peel recursion (`Work/FlAttack.md` §20)
+
+For a count vector `v` (a list of level indices, with repetition) and a
+window `J = [L, L+W]` in log-space, `winMu v L W` is the measure of tuples
+(one atom per level, drawn from `atoms j` with weight `wt j`) whose sum lands
+in `J`.  Each level `j` has total mass `S j` and satisfies the *level bound*
+`hB`: its mass in any width-`W` window is at most `B j`.  Then the product
+measure of any window is bounded by peeling one coordinate:
+
+    winMu (v₁ ++ i :: v₂) L W  ≤  B i * Π_{j ≠ i} S j
+
+(indeed for every split of a designated occurrence `i`, hence for the
+minimizing level).  Peeling a non-designated head costs its total mass `S j`;
+the designated level is left innermost, where its window mass `B i` applies.
+This is exactly the `factor_v` bound of §20 — the remaining analytic input is
+`hB` itself (the Mertens-difference bound), which is deferred.
+-/
+
+noncomputable def winMu (atoms : ℕ → Finset ℝ) (wt : ℕ → ℝ → ℝ) : List ℕ → ℝ → ℝ → ℝ
+  | [], L, W => if L ≤ 0 ∧ 0 ≤ L + W then 1 else 0
+  | j :: v, L, W => ∑ a ∈ atoms j, wt j a * winMu atoms wt v (L - a) W
+
+/-- The empty product sits in the window iff `0 ∈ [L−a, L+W−a]`. -/
+theorem winMu_nil_ind (atoms : ℕ → Finset ℝ) (wt : ℕ → ℝ → ℝ) (L a W : ℝ) :
+    winMu atoms wt [] (L - a) W = if L ≤ a ∧ a ≤ L + W then 1 else 0 := by
+  simp only [winMu]
+  by_cases h : L - a ≤ 0 ∧ 0 ≤ L - a + W
+  · have h' : L ≤ a ∧ a ≤ L + W := ⟨by linarith, by linarith⟩
+    rw [if_pos h, if_pos h']
+  · have h' : ¬(L ≤ a ∧ a ≤ L + W) := fun hh => h ⟨by linarith, by linarith⟩
+    rw [if_neg h, if_neg h']
+
+/-- **Peel the designated head.**  A leading coordinate `i` contributes its
+window mass `B i`; every following coordinate contributes its total mass. -/
+theorem winMu_cons_le (atoms : ℕ → Finset ℝ) (wt : ℕ → ℝ → ℝ)
+    (S B : ℕ → ℝ) (W : ℝ)
+    (hwt : ∀ j a, 0 ≤ wt j a)
+    (hS : ∀ j, ∑ a ∈ atoms j, wt j a = S j)
+    (hB : ∀ j c, ∑ a ∈ atoms j with (c ≤ a ∧ a ≤ c + W), wt j a ≤ B j) :
+    ∀ (v : List ℕ) (i : ℕ) (L : ℝ),
+      winMu atoms wt (i :: v) L W ≤ B i * (v.map S).prod := by
+  intro v
+  induction v with
+  | nil =>
+    intro i L
+    simp only [List.map_nil, List.prod_nil, mul_one]
+    rw [show winMu atoms wt (i :: List.nil) L W
+        = ∑ a ∈ atoms i, wt i a * winMu atoms wt [] (L - a) W from rfl]
+    have h1 : ∑ a ∈ atoms i, wt i a * winMu atoms wt [] (L - a) W
+        = ∑ a ∈ atoms i, if L ≤ a ∧ a ≤ L + W then wt i a else 0 := by
+      refine Finset.sum_congr rfl fun a ha => ?_
+      rw [winMu_nil_ind]
+      by_cases h : L ≤ a ∧ a ≤ L + W <;> simp [h]
+    rw [h1, ← Finset.sum_filter]
+    exact hB i L
+  | cons k v ih =>
+    intro i L
+    simp only [List.map_cons, List.prod_cons]
+    have hstep : winMu atoms wt (i :: k :: v) L W
+        = ∑ b ∈ atoms k, wt k b * ∑ a ∈ atoms i, wt i a * winMu atoms wt v (L - b - a) W := by
+      simp only [winMu]
+      have hm : ∀ a ∈ atoms i,
+          wt i a * ∑ b ∈ atoms k, wt k b * winMu atoms wt v (L - a - b) W
+            = ∑ b ∈ atoms k, wt i a * (wt k b * winMu atoms wt v (L - a - b) W) :=
+        fun a ha => Finset.mul_sum ..
+      rw [Finset.sum_congr rfl hm]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun b hb => ?_
+      have hrearr : (∑ a ∈ atoms i, wt i a * (wt k b * winMu atoms wt v (L - a - b) W))
+          = ∑ a ∈ atoms i, wt k b * (wt i a * winMu atoms wt v (L - a - b) W) :=
+        Finset.sum_congr rfl fun a ha => by ring
+      rw [hrearr, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun a ha => ?_
+      have harg : L - a - b = L - b - a := by ring
+      rw [harg]
+    rw [hstep]
+    have hsum : ∑ b ∈ atoms k, wt k b * ∑ a ∈ atoms i, wt i a * winMu atoms wt v (L - b - a) W
+        ≤ ∑ b ∈ atoms k, wt k b * (B i * (v.map S).prod) := by
+      refine Finset.sum_le_sum fun b hb => ?_
+      have hcong : (∑ a ∈ atoms i, wt i a * winMu atoms wt v (L - b - a) W)
+          = winMu atoms wt (i :: v) (L - b) W := rfl
+      rw [hcong]
+      exact mul_le_mul_of_nonneg_left (ih i (L - b)) (hwt k b)
+    refine le_trans hsum ?_
+    rw [← Finset.sum_mul, hS k]
+    exact le_of_eq (by ring)
+
+/-- **Peel recursion (§20 density factor).**  Any designated occurrence `i`
+of a count vector may be left innermost: its window mass is `B i`, all other
+coordinates contribute their total masses.  Taking `i` to be the level
+minimizing `B i / S i` (combined with the trivial total-mass bound) yields
+`P_v(window) ≤ factor_v · Π_ℓ S_ℓ` of §20. -/
+theorem winMu_le (atoms : ℕ → Finset ℝ) (wt : ℕ → ℝ → ℝ)
+    (S B : ℕ → ℝ) (W : ℝ)
+    (hwt : ∀ j a, 0 ≤ wt j a)
+    (hS : ∀ j, ∑ a ∈ atoms j, wt j a = S j)
+    (hB : ∀ j c, ∑ a ∈ atoms j with (c ≤ a ∧ a ≤ c + W), wt j a ≤ B j) :
+    ∀ (v₁ : List ℕ) (i : ℕ) (v₂ : List ℕ) (L : ℝ),
+      winMu atoms wt (v₁ ++ i :: v₂) L W ≤ B i * ((v₁ ++ v₂).map S).prod := by
+  intro v₁
+  induction v₁ with
+  | nil =>
+    intro i v₂ L
+    simp only [List.nil_append]
+    exact winMu_cons_le atoms wt S B W hwt hS hB v₂ i L
+  | cons j v₁ ih =>
+    intro i v₂ L
+    simp only [List.cons_append]
+    simp only [winMu]
+    simp only [List.map_cons, List.prod_cons]
+    have hsum : ∑ b ∈ atoms j, wt j b * winMu atoms wt (v₁ ++ i :: v₂) (L - b) W
+        ≤ ∑ b ∈ atoms j, wt j b * (B i * ((v₁ ++ v₂).map S).prod) := by
+      refine Finset.sum_le_sum fun b hb => ?_
+      exact mul_le_mul_of_nonneg_left (ih i v₂ (L - b)) (hwt j b)
+    refine le_trans hsum ?_
+    rw [← Finset.sum_mul, hS j]
+    exact le_of_eq (by ring)
+
 end FlScratch
