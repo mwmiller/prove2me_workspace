@@ -928,3 +928,79 @@ need the interval form, Chebyshev in Lean: check mathlib availability);
 valid since `1{Σx ∈ W} ≤ 1{x_i ∈ (c−X₋ᵢ, u−X₋ᵢ)}` for *every* i, then take
 min over i per vector; (iii) rest-parity/Adm bookkeeping (rest has even
 cardinality; Adm at the pivot rank is exactly the window's lower edge).
+
+## §20. Density factor: the cascade pole closes (2026-12-12)
+
+**Pivot probe (`/tmp/piv2.py`) — dead as a decay mechanism.** Rest count
+vectors (k−1 coords, `St > c−1`, `Sb < u−e_q`) times the exact pivot
+nu-sum `g(T) = ln((u−T)/(max(c−T, e_q)))` over the window: total
+1.158e-3 / 1.222e-3 / 1.200e-3 at z = 1e5 / 1e6 / 1e7 — **flat**.
+Binding configs have `T ≈ c` with the pivot squeezed into `(e_q, 2e_q)`,
+so `g ≈ ln 2`, z-independent. (Bug found en route: `d` from `irfft` is a
+pmf over bins — the `·dx` in `E[g]` was the same 1/dx error fixed in
+§19's slice; corrected, the bound is valid but flat.)
+
+**Density (anti-concentration) factor — the working mechanism.** For any
+interval `J` of width `w = 2 ln q / ln z` and any count vector `v`:
+
+    mu_v(J)  <=  min_i  ln(1 + w/bot_i) · Π_{j≠i} S_j
+
+Proof (peel one coordinate): `mu_{1..m}(J) = ∫ mu_{1..m−1}(J−t) mu_m(dt)`
+≤ `S_m · sup_J' mu_{1..m−1}(J')`, and the sup of a *level* measure over
+width-`w` intervals is `ln(1+w/bot)` (largest at the level's bottom edge;
+Mertens difference `Σ_{z^α<p<z^{α+w}} 1/(p−1) ≤ ln(1+w/α) + O(1/(z^α ln z))`
+— provable from Chebyshev `π(x) ≤ Cx/ln x` by partial summation).
+Iterating, then dividing by `Π S`:
+
+    P_v(window)  <=  factor_v := min_{ℓ used} min(1, ln(1+w/bot_ℓ)/S_ℓ)
+
+**Exact threshold:** `ln(1+w/bot)/S < 1 ⟺ w < top−bot` — the factor bites
+iff the window is narrower than some used band, i.e. `z > q^20` for the
+0.1-bands (`w = 2 ln q / ln z < 0.1`). At reachable z it is a no-op
+(`factor ≡ 1`), which is why the sweep below is unchanged; its job is
+asymptotic.
+
+**Validation.** Any band structure gives a valid bound, so the mechanism
+was exercised numerically with coarse bands (`slice.py step=0.5|0.3`,
+width > w at reachable z): `factor_min` 0.609 / 0.64 / 0.41, and
+**`max_v (P_v − factor_v) = 0` for every vector tested** (z = 1e5, 1e6,
+1e7; k = 9, 11), with `dens ≥ slice` at 8–20× slack. Integrated into
+`fl2cas2.py` `bound()` as a per-vector min alongside the γ-tilt (both
+bound the same windowed sum): `validate` PASSED (0 violations, max U/O
+17.499 / 9.950 / 11.384 — identical), sweep identical
+(2.729 / 3.500 / 4.281 / 5.085 / 5.431e-3 at z = 1e3…3e6).
+
+**Asymptotic budget (why this closes the pole).** The `casc` divergence
+is fixed-q `C_k`: γ-min stays flat (q=3: `C_9 = 8.4e-5` from z=1e5 to
+3e6) while `casc/V ~ 0.35e-3·ln z` grows. The density factor supplies
+the missing decay:
+
+- binding vectors satisfy `St > c` with k coords ⇒ some coordinate has
+  `top > c/k` ⇒ it sits in a band with `bot ≥ ~0.5, S ≤ 0.19`
+  (high bands are 0.1-wide; cascade splits only occur at `3e_q, 9e_q → 0`)
+  ⇒ `factor_v ≤ w/(bot·S) ≈ 11w = 22 e_q` for q=3 (constants 22–62
+  depending on k/split positions);
+- hence `casc(q fixed) ≤ box·22·ln q/ln z → 0` like `1/ln z`, and
+  `casc/V → box·22 ln q/0.74` — **bounded** (was: growing like `ln z`);
+- γ-min ≤ box is flat until `box·factor < C_k`, i.e. `z ≈ 10^32` for
+  q=3; before that `casc/V ≤ C_q·ln z/0.74` peaks at ≈ 1.4e-4·74/0.74
+  ≈ 1.4e-2; after it, `dens` declines. Growing-q terms (`e_q ≥ const`,
+  factor = 1) decay like `1/ln z` on their own (§13b: `U(z^α)` constant,
+  `P(q)/V` constant ⇒ contribution `~ ν(q)/ln z`);
+- vectors whose every used band is narrower than `w` (factor = 1) need
+  `k ≥ c/e_q → ∞` coords to reach `St > c`, so their weight is
+  `≤ (ln ln z)^k/k! → 0` — they do not spoil the decay.
+
+**Net:** `sup_z bound/V ≈ rest/V(≈2.6e-3) + casc peak(≈1.4e-2) ≈ 1.7e-2
+≪ 0.1681` — a 10× margin, and the limsup is finite. The two sorries' budget
+`limsup E/V ≤ 0.1681` is reachable once `rest/V` convergence and this
+cascade bound are formalized.
+
+**Proof obligations (Lean):**
+1. Mertens-difference interval bound `Σ_{L<p≤U} 1/(p−1) ≤ ln(ln U/ln L) + C/ln U`
+   — from Chebyshev `π(x) ≤ Cx/ln x` (check mathlib `leanprover/lean4:v4.33.1`);
+2. peel recursion for product measures (elementary induction);
+3. uniform bound on the count-vector box sum `Σ_v w_v` for `St > c, Sb < ulim`
+   (the `e_q → 0` limit stabilizes the vector set; measured flat 2.2→2.8e-4);
+4. `rest/V` convergence (§12/§13 program, unchanged);
+5. cascade lemma (`a_{2j} < q^{3^j}`) + count-vector constraints (a)–(e).
