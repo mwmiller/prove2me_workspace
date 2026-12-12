@@ -1004,3 +1004,54 @@ cascade bound are formalized.
    (the `e_q → 0` limit stabilizes the vector set; measured flat 2.2→2.8e-4);
 4. `rest/V` convergence (§12/§13 program, unchanged);
 5. cascade lemma (`a_{2j} < q^{3^j}`) + count-vector constraints (a)–(e).
+
+## §21. Cascade lemma formalized: `cascade_lt` GREEN (2026-12-12, `9a5e200`)
+
+The count-vector constraint (a) (`/tmp/fl2cas2.py` `count_vectors`) is now a
+Lean theorem in `Work/FlScratch.lean`:
+
+```lean
+theorem cascade_lt {D q : ℕ} {s : Finset ℕ} (hq : 1 ≤ q) (hk : Odd s.card)
+    (hadm : LowerRosserAdmissibleSet D s)
+    (hD : D ≤ q ^ 3 * s.prod id) (j : ℕ) (hj : 2 * j ≤ s.card) :
+    2 * j ≤ (s.filter (fun r => r < q ^ (3 ^ j))).card
+```
+
+**Two hypotheses are load-bearing (both found by counterexample search):**
+
+- `Odd s.card` — **necessary.** Even-`k` counterexample: `s = {5,29,31,37,41,43}`
+  (all ≥ 5, every element's upper-filter has odd cardinality, so ADM is
+  vacuous), `z = 95`, `D = 95⁵`; at `j = 3` the bound claims `6 ≤ |{r < 95³}|`
+  but all six primes exceed `95³`... in fact the binding failure is at the
+  smallest block where parity lets the last element slip past the window.
+  Even `k` configurations are excluded downstream by the `O(q)` parity
+  condition (k odd), NOT by the window — the lemma simply inherits that.
+- `hq : 1 ≤ q` — **necessary.** `q = 0`: then `hD` forces `D = 0`, ADM is
+  vacuous on parity grounds for suitable `s`, but `0 ^ (3 ^ j) = 0` for
+  `j ≥ 1` makes the filter empty while `2j > 0`.
+
+**Proof structure** (all in `Work/FlScratch.lean` §6):
+
+1. `l = s.sort (· ≤ ·)`; derived: `hleg` (sorted ⇒ `l[a] ≤ l[b]` for `a ≤ b`),
+   `hidx` (membership ⇔ `idxOf` bounds), `htake`/`hcard` (prefix = filter
+   `< l[i]` / `≤ l[i]` via `List.mem_take_iff_idxOf_lt`),
+   `hcard_ge` (`|filter (l[i] ≤ r)| = |s| − i` via
+   `Finset.card_filter_add_card_filter_not`);
+2. at an **odd** index `i`: ADM + `hk` ⇒ upper-filter cardinality even ⇒
+   `(filter ≥).prod * l[i]² < D`; partition `hpart` + `hD` ⇒
+   `l[i]² < q³ · (filter <).prod = q³ · (l.take i).prod` (cancel the common
+   positive factor `G` with `Nat.mul_lt_mul_left`);
+3. **doubly-exponential recursion** by `Nat.strongRecOn` on block index `m`:
+   `Q(m) = R(m) ∧ S(m)` with
+   `S(m): 2m+1 < |l| → l[2m+1] < q^(3^(m+1))` and
+   `R(m): 2m+2 ≤ |l| → (l.take (2m+2)).prod ≤ q^(3^(m+2) − 3)`;
+   the odd-index inequality at `i = 2m+1` squares `l[2m+1]` against
+   `q³ · prefix ≤ q³ · q^(3^(m+2)−3) = q^(3^(m+2))`;
+4. conclusion: `take (2j+2)` ⊆ `filter (· < q^(3^(j+1)))` (each element's
+   `idxOf < 2j+2` ⇒ value ≤ `l[2j+1] < q^(3^(j+1))`) and
+   `2j+2 ≤ |s|` ⇒ `2j ≤ card` (needs `hk` once more: `2j+2 ≤ |s|`, `|s|` odd).
+
+**Status:** constraint (a) closed. Remaining §20 obligations: Mertens-difference
+(Chebyshev), peel recursion (density factor), box-sum boundedness, `rest/V`
+convergence, count-vector constraints (b)–(e), `e_n ≤ τ^n/n!`, `A_k`, E-form
+assembly.
