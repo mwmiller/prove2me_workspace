@@ -859,4 +859,196 @@ theorem cascade_lt {D q : ℕ} {s : Finset ℕ} (hq : 1 ≤ q) (hk : Odd s.card)
         (Nat.mul_le_mul hRm (le_trans hle1 (Nat.le_of_lt hS))) (Nat.le_of_lt hS)
     refine ⟨hSn, hRn⟩
 
+/-! ## 7. Count-vector window constraints (b)–(d)
+
+`Work/FlAttack.md` §18/§20 prune the enumeration of count vectors feeding the
+cascade bound `C_k`.  Constraint (a) is `cascade_lt` above; (b), (c), (d) hold
+for **any** tuple in the product window — no ordering, no parity, no
+admissibility — using only the window inequalities and the band containments
+`bot r · log z ≤ log r < top r · log z`.  These are exactly the
+`count_vectors` constraints (b), (c), (d) of `/tmp/fl2cas2.py`.
+-/
+
+section CountVec
+
+/-- A sifted prime `r > q ≥ 2` is positive when cast to `ℝ`. -/
+theorem sifted_pos {q r : ℕ} (hq : 1 < q) (hqr : q < r) : 0 < (r : ℝ) := by
+  have h : 0 < r := lt_of_lt_of_le (by norm_num : (0:ℕ) < 1) (le_of_lt (lt_trans hq hqr))
+  exact_mod_cast h
+
+/-- `Real.log` of the product of sifted primes is the sum of their logs. -/
+theorem log_prod_sifted {q : ℕ} (hq : 1 < q) (s : Finset ℕ)
+    (hmem : ∀ r ∈ s, q < r) :
+    Real.log (s.prod id : ℕ) = ∑ r ∈ s, Real.log r := by
+  have hc : ((s.prod id : ℕ) : ℝ) = ∏ r ∈ s, ((r:ℝ)) := by simp [Nat.cast_prod]
+  have h := Real.log_prod (s := s) (f := fun r : ℕ => ((r:ℝ)))
+    (fun (r : ℕ) (hr : r ∈ s) => ne_of_gt (sifted_pos hq (hmem r hr)))
+  rw [hc]
+  exact h
+
+variable {z q D : ℕ}
+
+/-- **(c) top attribution** — `count_vectors` constraint (c).
+
+If every entry of the tuple sits below its band top `z^{top r}`, the tops must
+sum to more than the lower window exponent `c = log_z(D/q³)`, because the
+tuple's product is at least `D/q³`. -/
+theorem countVec_top_attr (hz : 1 < z) (hq : 1 < q) (hD : 0 < D)
+    {s : Finset ℕ} (hs : 0 < s.card)
+    (hmem : ∀ r ∈ s, q < r)
+    (hwin : D ≤ s.prod id * q ^ 3)
+    (top : ℕ → ℝ) (htop : ∀ r ∈ s, Real.log r < top r * Real.log z) :
+    (Real.log D - 3 * Real.log q) / Real.log z < ∑ r ∈ s, top r := by
+  have hLz : 0 < Real.log z := Real.log_pos (by exact_mod_cast hz)
+  have hD0 : 0 < (D : ℝ) := by exact_mod_cast hD
+  have hq0 : 0 < (q : ℝ) := by exact_mod_cast lt_trans (by norm_num : (0:ℕ) < 1) hq
+  have hprod0 : 0 < (s.prod id : ℕ) := Finset.prod_pos fun r hr => by
+    have h1 : 1 ≤ r := le_of_lt (lt_trans hq (hmem r hr))
+    exact lt_of_lt_of_le (by norm_num : (0:ℕ) < 1) h1
+  have hprod : 0 < ((s.prod id : ℕ) : ℝ) := by exact_mod_cast hprod0
+  have hle : (D : ℝ) ≤ ((s.prod id : ℕ) : ℝ) * (q : ℝ) ^ 3 := by exact_mod_cast hwin
+  have h1 : Real.log D ≤ Real.log (s.prod id : ℕ) + 3 * Real.log q := by
+    have h := Real.log_le_log hD0 hle
+    have hm : Real.log (((s.prod id : ℕ) : ℝ) * (q : ℝ) ^ 3)
+        = Real.log (s.prod id : ℕ) + Real.log ((q : ℝ) ^ 3) := by
+      apply Real.log_mul <;> positivity
+    have hpow : Real.log ((q : ℝ) ^ 3) = 3 * Real.log q := by
+      rw [Real.log_pow]
+      norm_num
+    rw [hm, hpow] at h
+    exact h
+  have h2 : Real.log (s.prod id : ℕ) = ∑ r ∈ s, Real.log r :=
+    log_prod_sifted hq s hmem
+  have hne : s.Nonempty := Finset.card_pos.mp hs
+  obtain ⟨r0, hr0⟩ := hne
+  have h3 : ∑ r ∈ s, Real.log r < ∑ r ∈ s, top r * Real.log z :=
+    Finset.sum_lt_sum (fun r hr => (htop r hr).le) ⟨r0, hr0, htop r0 hr0⟩
+  rw [← Finset.sum_mul] at h3
+  have h5 : Real.log D - 3 * Real.log q < (∑ r ∈ s, top r) * Real.log z := by
+    linarith [h1, h2, h3]
+  rwa [div_lt_iff₀ hLz]
+
+/-- **(d) bottom attribution** — `count_vectors` constraint (d).
+
+If every entry sits at or above its band bottom `z^{bot r}`, the bottoms sum to
+less than the upper window exponent `ulim = log_z(D/q)`, because the tuple's
+product is strictly below `D/q`. -/
+theorem countVec_bot_attr (hz : 1 < z) (hq : 1 < q)
+    {s : Finset ℕ} (hmem : ∀ r ∈ s, q < r)
+    (hwin : s.prod id * q < D)
+    (bot : ℕ → ℝ) (hbot : ∀ r ∈ s, bot r * Real.log z ≤ Real.log r) :
+    ∑ r ∈ s, bot r < (Real.log D - Real.log q) / Real.log z := by
+  have hLz : 0 < Real.log z := Real.log_pos (by exact_mod_cast hz)
+  have hq0 : 0 < (q : ℝ) := by exact_mod_cast lt_trans (by norm_num : (0:ℕ) < 1) hq
+  have hprod0 : 0 < (s.prod id : ℕ) := Finset.prod_pos fun r hr => by
+    have h1 : 1 ≤ r := le_of_lt (lt_trans hq (hmem r hr))
+    exact lt_of_lt_of_le (by norm_num : (0:ℕ) < 1) h1
+  have hprod : 0 < ((s.prod id : ℕ) : ℝ) := by exact_mod_cast hprod0
+  have hle : ((s.prod id : ℕ) : ℝ) * (q : ℝ) < (D : ℝ) := by exact_mod_cast hwin
+  have hpos : 0 < ((s.prod id : ℕ) : ℝ) * (q : ℝ) := mul_pos hprod hq0
+  have h1 : Real.log (s.prod id : ℕ) + Real.log q < Real.log D := by
+    have h := Real.log_lt_log hpos hle
+    have hm : Real.log (((s.prod id : ℕ) : ℝ) * (q : ℝ))
+        = Real.log (s.prod id : ℕ) + Real.log q := by
+      apply Real.log_mul <;> positivity
+    rwa [hm] at h
+  have h2 : Real.log (s.prod id : ℕ) = ∑ r ∈ s, Real.log r :=
+    log_prod_sifted hq s hmem
+  have h3 : ∑ r ∈ s, bot r * Real.log z ≤ ∑ r ∈ s, Real.log r :=
+    Finset.sum_le_sum hbot
+  rw [← Finset.sum_mul, ← h2] at h3
+  have h5 : (∑ r ∈ s, bot r) * Real.log z < Real.log D - Real.log q := by
+    linarith [h1, h3]
+  rwa [lt_div_iff₀ hLz]
+
+/-- **(b) order statistic** — `count_vectors` constraint (b).
+
+If `m` entries of the tuple sit below the threshold `z^u` (with `u < 1`), the
+window forces `m < (k − c)/(1 − u)` where `k = #s` and `c = log_z(D/q³)`.
+Strictness comes from `r < z` entrywise and `0 < #s`. -/
+theorem countVec_order_stat (hz : 1 < z) (hq : 1 < q) (hD : 0 < D)
+    {s : Finset ℕ} (hs : 0 < s.card)
+    (hmem : ∀ r ∈ s, q < r ∧ r < z)
+    (hwin : D ≤ s.prod id * q ^ 3)
+    (u : ℝ) (hu : u < 1) :
+    ((s.filter (fun (r : ℕ) => Real.log r < u * Real.log z)).card : ℝ)
+      < ((s.card : ℝ) - (Real.log D - 3 * Real.log q) / Real.log z) / (1 - u) := by
+  have hLz : 0 < Real.log z := Real.log_pos (by exact_mod_cast hz)
+  have hD0 : 0 < (D : ℝ) := by exact_mod_cast hD
+  have hq0 : 0 < (q : ℝ) := by exact_mod_cast lt_trans (by norm_num : (0:ℕ) < 1) hq
+  have hprod0 : 0 < (s.prod id : ℕ) := Finset.prod_pos fun r hr => by
+    have h1 : 1 ≤ r := le_of_lt (lt_trans hq (hmem r hr).1)
+    exact lt_of_lt_of_le (by norm_num : (0:ℕ) < 1) h1
+  have hprod : 0 < ((s.prod id : ℕ) : ℝ) := by exact_mod_cast hprod0
+  have hle : (D : ℝ) ≤ ((s.prod id : ℕ) : ℝ) * (q : ℝ) ^ 3 := by exact_mod_cast hwin
+  have hA : Real.log D - 3 * Real.log q ≤ Real.log (s.prod id : ℕ) := by
+    have h := Real.log_le_log hD0 hle
+    have hm : Real.log (((s.prod id : ℕ) : ℝ) * (q : ℝ) ^ 3)
+        = Real.log (s.prod id : ℕ) + Real.log ((q : ℝ) ^ 3) := by
+      apply Real.log_mul <;> positivity
+    have hpow : Real.log ((q : ℝ) ^ 3) = 3 * Real.log q := by
+      rw [Real.log_pow]
+      norm_num
+    rw [hm, hpow] at h
+    linarith
+  have h2 : Real.log (s.prod id : ℕ) = ∑ r ∈ s, Real.log r :=
+    log_prod_sifted hq s fun r hr => (hmem r hr).1
+  have hterm : ∀ r ∈ s,
+      Real.log r < (if Real.log r < u * Real.log z then u * Real.log z else Real.log z) := by
+    intro r hr
+    by_cases h : Real.log r < u * Real.log z
+    · rw [if_pos h]
+      exact h
+    · rw [if_neg h]
+      exact Real.log_lt_log (sifted_pos hq (hmem r hr).1)
+        (by exact_mod_cast (hmem r hr).2)
+  obtain ⟨r0, hr0⟩ := Finset.card_pos.mp hs
+  have hsum : ∑ r ∈ s, Real.log r
+      < ∑ r ∈ s, (if Real.log r < u * Real.log z then u * Real.log z else Real.log z) :=
+    Finset.sum_lt_sum (fun r hr => (hterm r hr).le) ⟨r0, hr0, hterm r0 hr0⟩
+  have hgs : ∑ r ∈ s, (if Real.log r < u * Real.log z then u * Real.log z else Real.log z)
+      = (s.filter (fun (r : ℕ) => Real.log r < u * Real.log z)).sum (fun _ => u * Real.log z)
+        + (s.filter (fun (r : ℕ) => ¬(Real.log r < u * Real.log z))).sum (fun _ => Real.log z) :=
+    Finset.sum_ite (fun _ => u * Real.log z) (fun _ => Real.log z)
+  have hA1 : (s.filter (fun (r : ℕ) => Real.log r < u * Real.log z)).sum (fun _ => u * Real.log z)
+      = (s.filter (fun (r : ℕ) => Real.log r < u * Real.log z)).card • (u * Real.log z) := by
+    simp only [Finset.sum_const]
+  have hA2 : (s.filter (fun (r : ℕ) => ¬(Real.log r < u * Real.log z))).sum (fun _ => Real.log z)
+      = (s.filter (fun (r : ℕ) => ¬(Real.log r < u * Real.log z))).card • Real.log z := by
+    simp only [Finset.sum_const]
+  have hchain : Real.log D - 3 * Real.log q
+      < (s.filter (fun (r : ℕ) => Real.log r < u * Real.log z)).card • (u * Real.log z)
+        + (s.filter (fun (r : ℕ) => ¬(Real.log r < u * Real.log z))).card • Real.log z := by
+    have h : Real.log D - 3 * Real.log q
+        < ∑ r ∈ s, (if Real.log r < u * Real.log z then u * Real.log z else Real.log z) := by
+      linarith [hA, h2, hsum]
+    rwa [hgs, hA1, hA2] at h
+  have hmk : (s.filter (fun (r : ℕ) => Real.log r < u * Real.log z)).card ≤ s.card :=
+    Finset.card_le_card (Finset.filter_subset (fun (r : ℕ) => Real.log r < u * Real.log z) s)
+  have hcards : ((s.filter (fun (r : ℕ) => ¬(Real.log r < u * Real.log z))).card : ℝ)
+      = (s.card : ℝ) - (s.filter (fun (r : ℕ) => Real.log r < u * Real.log z)).card := by
+    have h := Finset.card_filter_add_card_filter_not
+      (fun (r : ℕ) => Real.log r < u * Real.log z) (s := s)
+    have h1 : (s.filter (fun (r : ℕ) => Real.log r < u * Real.log z)).card
+        + (s.filter (fun (r : ℕ) => ¬(Real.log r < u * Real.log z))).card = (s.card : ℝ) := by
+      exact_mod_cast h
+    have h2 : (s.filter (fun (r : ℕ) => Real.log r < u * Real.log z)).card ≤ (s.card : ℝ) := by
+      exact_mod_cast hmk
+    linarith
+  have hchain2 : Real.log D - 3 * Real.log q
+      < (u * Real.log z) * (s.filter (fun (r : ℕ) => Real.log r < u * Real.log z)).card
+        + Real.log z * ((s.card : ℝ) - (s.filter (fun (r : ℕ) => Real.log r < u * Real.log z)).card) := by
+    have h := hchain
+    rw [nsmul_eq_mul', nsmul_eq_mul', hcards] at h
+    exact h
+  have h1u : 0 < 1 - u := by linarith
+  have hbridge : ((s.card : ℝ) - (Real.log D - 3 * Real.log q) / Real.log z)
+      = ((s.card : ℝ) * Real.log z - (Real.log D - 3 * Real.log q)) / Real.log z := by
+    field_simp [hLz.ne']
+  rw [lt_div_iff₀ h1u, hbridge, lt_div_iff₀ hLz]
+  ring_nf at hchain2 ⊢
+  linarith
+
+end CountVec
+
 end FlScratch
