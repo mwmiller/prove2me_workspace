@@ -454,4 +454,45 @@ theorem sum_choose_card_filter_lt (s : Finset ℕ) (k : ℕ) :
 
 end ACount
 
+/-! ### Power-tilt validity (Work/FlAttack.md §16, §27.1 obligation 1)
+
+The assembly's `B_k` and `C_k` both trade the hard window condition
+`∏t ≥ Y` for a multiplicative weight: for any tilt exponent `α ≥ 0`,
+
+`1{∏t ≥ Y} ≤ (Y^(−α))·∏ t^α`.
+
+Above the floor the tilt is `≥ 1`; below it the indicator vanishes and the
+tilt is `≥ 0`.  Factoring `Y^(−α)` out of the sum is what leaves the
+elementary-symmetric estimate `esymm_le` with the weighted band sum
+`τ_α = Σ r^α/(r−1)` — this is the single inequality that converts every
+windowed count into a power-sum bound.  §27.1's interior optimum
+`γ* = n/((0.1n−5)·ln z)` is just the choice `α = γ*` of this tilt. -/
+
+section Tilt
+
+/-- **Tilt validity.** For `α ≥ 0` the indicator of a window's lower edge is
+dominated by the power tilt `(t / Y)^α`. -/
+theorem rpow_indicator_le {t Y α : ℝ} (hY : 0 < Y) (ht : 0 ≤ t) (hα : 0 ≤ α) :
+    (if Y ≤ t then 1 else 0) ≤ (t / Y) ^ α := by
+  by_cases h : Y ≤ t
+  · rw [if_pos h]
+    have h1 : 1 ≤ t / Y := by
+      rw [le_div_iff₀ hY]
+      simpa using h
+    exact Real.one_le_rpow h1 hα
+  · rw [if_neg h]
+    exact Real.rpow_nonneg (div_nonneg ht hY.le) _
+
+/-- **Tilt validity, prefactored**: `1{Y ≤ t} ≤ Y^(−α)·t^α`.  The `Y^(−α)`
+prefactor is exactly the weight that survives outside the sum once the tilt
+is applied, and it is what `min_α` in `B_k`/`C_k` optimises over. -/
+theorem indicator_le_mul_rpow {t Y α : ℝ} (hY : 0 < Y) (ht : 0 ≤ t) (hα : 0 ≤ α) :
+    (if Y ≤ t then 1 else 0) ≤ Y ^ (-α) * t ^ α := by
+  have h := rpow_indicator_le hY ht hα
+  rw [Real.div_rpow ht hY.le, div_eq_mul_inv] at h
+  rw [Real.rpow_neg hY.le]
+  exact le_trans h (le_of_eq (mul_comm _ _))
+
+end Tilt
+
 end FlBand
