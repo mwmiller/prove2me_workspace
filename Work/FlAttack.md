@@ -1465,3 +1465,63 @@ ADM height-growth lemma `2h_j < S_{j−1} + 3e_q` as a Lean statement about
 `LowerRosserAdmissibleSet` + window, and re-check whether (a) closes
 obligation 3 for all z, or whether a slice-level (exact window probability)
 argument is required for the divergent band.
+
+## §27.1. Correction: the γ-tilt DOES rescue the divergent band (2026-12-13)
+
+§27's closing claim — "the γ-tilt does **not** rescue the divergent band …
+is minimized as γ→0⁺" — is **wrong**.  It checked only the limit γ→0⁺ and
+compared the *linear* coefficients `z^{0.3γ}` vs `z^{−5γ}`, missing that the
+tilted objective has an **interior minimum**.
+
+**Setup.**  For a count vector with all `n` coordinates in the divergent band
+`(q⁹, z^{0.1})` and window threshold `c = log_z(D/q³) = 5 − 3e_q ≈ 5`, put
+`t := γ·ln z ≥ 0`.  Since `z^{−γc} = e^{−5t}` and
+`S^{(γ)} = Σ_{p ≤ z^{0.1}} p^γ/(p−1) ≈ z^{0.1γ}/(0.1γ ln z) = e^{0.1t}/(0.1t)`
+(top-of-band dominance for `t > 0`), the tilted bound is
+
+```
+ln tilted(t) = −5t + n·(0.1t − ln(0.1t)) − ln n!.
+```
+
+**Interior optimum.**  `d/dt = −5 + 0.1n − n/t` vanishes at
+
+```
+t* = n / (0.1n − 5)     (finite iff n ≥ 51 — exactly the window's
+                         ≥51-coordinate requirement; n = 51 ⇒ t* = 510)
+```
+
+and there `−5t* + 0.1n·t* = n` collapses the linear part, so
+
+```
+ln tilted(t*) = n − n·ln(0.1t*) − ln n! = −301.9   (≈ −298 with the exact
+                                                    prime sum instead of
+                                                    the integral estimate)
+```
+
+versus a budget of `≈ e^{−24}` at the crossing z.  That is ~10¹¹⁵ of
+headroom; the γ→0⁺ value (raw box, `n ln S_div − ln n!`) is *not* the
+minimum for `n ≥ 51` — it is a local maximum on `(0, t*)`.
+
+**Why the numerics missed it.**  `fl2cas2.py`'s `make_gammas` grid starts at
+γ = 0.01 (smallest positive).  The raw + density-factor bound first breaches
+budget at `S_div ≈ 17.4`, i.e. `ln z ≈ 3.6e10` — doubly exponential, but
+squarely inside `∀ᶠ z in atTop`'s scope, so a proof must handle it.  There
+`γ* = t*/ln z ≈ 1.4e-8 ≪ 0.01`; the grid's smallest positive γ yields
+`t = 0.01·3.6e10 = 3.6e8 ≫ t*`, where `ln tilted ≈ +4e7` (blows up), and
+γ = 0 is the raw box (breaches).  The grid therefore sees only "raw fails /
+tilted explodes" — a sampling artifact, not a math fact.
+
+**Consequence for Lean — no grid, pick γ* explicitly.**  Instantiate the tilt
+at `γ*(z) := n/((0.1n − 5)·ln z)` (for `0.1n > 5`), a closed-form function
+of `z`.  Remaining obligations:
+
+1. **Tilt validity** `1{Σt > c} ≤ z^{γ(Σt − c)}` for `γ ≥ 0` — the §18
+   mechanism, a one-line `exp` inequality;
+2. **Weighted Mertens** `Σ_{p ≤ X} p^γ/(p−1)` bounded in the regime
+   `γ·ln z = Θ(1)` (`γ* ln z = t* = const` while `γ* → 0`) — an Abel /
+   partial-summation variant of FlMertens 3e/3f/3g carrying the `p^γ`
+   weight, evaluated at `γ*`;
+3. **Substitute γ*** into the per-vector `min(A,B,C)` assembly (§18) for the
+   divergent-band case of §27's option (b), which this correction re-enables:
+   option (a)'s ADM-restricted set remains an alternative, but (b) no longer
+   needs the divergent band to fail on its own.
