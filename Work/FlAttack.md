@@ -1687,3 +1687,116 @@ the *bound*, which is now a smooth function of `s`.
 
 *Probe:* `fl2P.py` (patch of `fl2noA.py`, guarded by `TAU_PROV=1`); the patch
 body is quoted above, so the experiment is reproducible from this file alone.
+
+## §30. The weighted Mertens bound, in *provable form* — assembly at 0.088–0.112, decreasing in `z` (2026-12-13)
+
+§29 established that a closed-form `τ` bound *of the right sharpness* keeps the
+assembly under budget.  This section supplies the bound **in a form every step
+of which is elementary to prove in Lean**, and measures it: `bound/V` runs
+0.1122 → 0.0877 over `z = 10⁴ … 10⁷` against a budget of `0.1681`, i.e. the
+headroom *grows* with `z`.  `validate` reports `violations = 0`.
+
+### The derivation (three steps, all elementary)
+
+Write `τ_γ(q,z) = Σ_{q<p<z} p^γ/(p−1)` and `s = γ·ln z`, `L_q = ln q`.
+
+**Step 1 — split off the convergent tail.**  `p^γ/(p−1) = p^(γ−1) +
+p^γ/(p(p−1))`, and for `γ < 1`
+
+```
+Σ_{q<p<z} p^γ/(p(p−1))  ≤  Σ_{n>q} n^(γ−2)  ≤  q^(γ−1)/(1−γ)        (∗)
+```
+
+by integral comparison — a *shrinking* floor, `q^(γ−1)/(1−γ)`, not a constant.
+(This fixes the bug that made the first attempt report `bound/V = 3.3`: a
+uniform `+5` floor on every `q` swamps the large-`q` terms, whose true `τ` is
+≈ 4.)
+
+**Step 2 — Abel on Chebyshev's θ.**  With `Θ(v) = Σ_{p≤e^v} ln p` and
+mathlib's `Chebyshev.theta_le_log4_mul_x : θ x ≤ log 4 · x`, partial summation
+of `Σ p^(γ−1)` against `dΘ` gives
+
+```
+Σ_{q<p<z} p^(γ−1)  ≤  log 4 · ( ∫_{ln q}^{ln z} e^(γv)/v dv  +  e^(γ ln q)/ln q )
+```
+
+The two boundary terms `−z^γ/ln z` and `+e^(γ ln q)/ln q` arising from the
+`1/v` in `d(e^(γ−1)v/v)` **cancel the `z^γ/ln z` boundary exactly**, leaving
+only the integral plus the lower endpoint — this is why the θ route (constant
+`log 4 = 1.386`) beats the π route (constant `2·log 4 + 1 = 3.77` in
+`cheb_pi`), which would cost `F ≈ 3.4` and fail.  Substituting `u = γv` turns
+the integral into `J(a,s) := ∫_a^s e^u/u du` with `a = γ·max(ln q, ln 16)`
+(the `max` is where `cheb_pi`'s hypothesis `16 ≤ n` enters; the missing piece
+`[ln q, ln 16]` for `q < 16` is charged separately with `π ≤ 6`).
+
+**Step 3 — an elementary bound on `J`.**  No antiderivative of `e^u/u` exists,
+so `J` is bounded by a partition, using only `1/u ≤ 1/α` on `[α,β]`:
+
+```
+J(a,s) ≤  e·ln(min(1,s)/a)                    (the part below 1,  e^u ≤ e)
+        + Σ_{j=⌈lo⌉}^{⌊s⌋−1} (e^(j+1) − e^j)/j   (full unit intervals)
+        + (e^k − e^a)/(k−1)                   (partial bottom, k = ⌈lo⌉)
+        + (e^s − e^⌊s⌋)/⌊s⌋                  (partial top)
+```
+
+Per-interval ratio vs the true integral: 1.26 on `[1,1.5]`, 1.28 on `[2,3]`,
+1.17 on `[3,4]`, 1.14 on `[4,5]`, ≈ 1.2 on a partial top interval — i.e.
+`J_elem ≤ ~1.3·J_true` in the region the optimizer visits.
+
+**Assembly** (replaces `log_range` in `fl2noA.py`, guarded by `TAU_PROV=1`,
+`MODE=elem`):
+
+```
+γ ∈ (0,1):  τ_γ ≤ log4·( J_elem(a,s) + e^a/ln q ) + q^(γ−1)/(1−γ) + lowq
+γ = 0    :  τ_γ ≤ 2·(ln(ln z/ln q) + 0.3)
+γ <  0   :  τ_γ ≤ q^γ · 2·(ln(ln z/ln q) + 0.3)
+γ ≥  1   :  unused  (the min over γ ∈ (0,1) suffices)
+lowq     :  log4·6·(16^(γ−1) − q^(γ−1))/(1−γ)   for q < 16, else 0
+```
+
+### Results
+
+| `z` | `bound/V` exact `τ` | `bound/V` **provable** `τ` | headroom vs 0.1681 |
+|---|---|---|---|
+| 10⁴ | — | **0.1122** | 1.50× |
+| 10⁵ | 4.28e-3 | **0.1016** | 1.65× |
+| 10⁶ | 5.09e-3 | **0.0954** | 1.76× |
+| 3·10⁶ | 5.43e-3 | **0.0904** | 1.86× |
+| 10⁷ | 5.59e-3 | **0.0877** | 1.92× |
+
+`validate`: `violations = 0` at `z = 100/150/200/300/500`.  The provable series
+is **monotonically decreasing in `z`**, unlike the exact-`τ` series (×1.10 per
+decade): the `ln(ln z/ln q)` term is amortised by the optimizer pushing
+`s = γ·ln z` up until `e^s/s ≳ ln ln z`.
+
+### Sensitivity: the precision bar for `J`
+
+Inflating only `J` by a factor `FJ` (probe `fl2R.py`/`fl2S.py`, `MODE=exact`):
+
+| `FJ` | 1.0 | 1.3 | 1.44 | 1.6 |
+|---|---|---|---|---|
+| `bound/V` at `z=10⁶` | 0.028 | 0.094 | ≈0.168 | 0.267 |
+
+Effective exponent `≈ 5.5`, so **`J_elem` must land within ≈ 1.44× of the true
+integral**; the partition above achieves ≈ 1.3×.  This is the single tight
+number in the whole chain — everything else (`log 4`, the `q^(γ−1)/(1−γ)`
+tail, the `q<16` charge) has already been folded in and measured.
+
+### Lean obligations created (§27.1 item 2, now fully specified)
+
+1. **`J_elem`**: for `0 < a ≤ s`, `∫_a^s exp u / u du ≤ J_elem a s` — four
+   cases (below 1 / full units / partial bottom / partial top), each
+   `intervalIntegral` + `1/u ≤ 1/α` + `exp` monotone.  ~80 lines.
+2. **θ-Abel**: `Σ_{q<p<z} p^(γ−1) ≤ log 4·(J + e^(γ ln q)/ln q)` — the same
+   summation-by-parts shape as `abel_chain` (`Work/FlMertens.lean:349`), but
+   against `Chebyshev.theta_le_log4_mul_x` instead of `cheb_pi`.  ~60 lines.
+3. **Tail `(∗)`**: `Σ_{q<p<z} p^γ/(p(p−1)) ≤ q^(γ−1)/(1−γ)` for `γ < 1` —
+   integral comparison on `n^(γ−2)`, or just `p^(γ−2) ≤ ∫`-comparison.
+   ~20 lines.
+4. **`q < 16` charge** and the `γ = 0` / `γ < 0` cases — trivial.
+5. Substitute into `esymm_windowed_le` (`Work/FlBand.lean:511`) and take the
+   `min` over `γ ∈ (0,1)` — §27.1 item 3.
+
+Probe: `fl2T.py` (patch of `fl2noA.py`; `TAU_PROV=1 MODE=elem`), with
+`fl2R.py`/`fl2S.py` for the `FJ` sensitivity.  All formulas are quoted above,
+so §29–§30 are reproducible from this file alone.
