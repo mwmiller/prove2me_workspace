@@ -1375,3 +1375,93 @@ globally), `S j = Σ_{p in band j} 1/(p−1)` and
 model instantiation (hB/hS/hwt, §26) closed.  Remaining: box-sum
 boundedness (obligation 3), `rest/V` convergence (obligation 4),
 `e_n ≤ τ^n/n!`, `A_k`, E-form assembly — then `lowerRosserDensity_ge`.
+
+## §27. Box-sum boundedness: naive uniform bound is FALSE; ADM height-growth is the real constraint (2026-12-13)
+
+**Probe `/tmp/box1.py` (per-q box, γ=0, density factor; k even from ~5 to 79).**
+Raw box summed over all cascade-eligible `q < z^{1/3}`:
+
+| z | cascade_q | max_q box | **sum_q box** | sum_q box·f |
+|---|---|---|---|---|
+| 1e3 | 3 | 3.76e-4 (q=7) | **9.65e-4** | 9.65e-4 |
+| 1e5 | 13 | 7.92e-4 (q=41) | **8.37e-3** | 8.37e-3 |
+| 1e7 | 46 | 1.01e-3 (q=127) | **3.60e-2** | 3.60e-2 |
+
+The density factor `f ≡ 1` throughout (window `w = 2 ln q/ln z` still wider
+than the 0.1-bands at these z), and `sum_q box` **grows** — fitting
+`box ≈ 2.8e-7·(ln z)^4.25` (ln–ln slope 4.25/4.3 across the three points),
+while budget `0.1681·V` **shrinks** like `0.125/ln z`.  So obligation 3
+cannot be discharged by a z-uniform constant on the *raw* box: raw box
+itself is unbounded, and at reachable z the γ-tilt (≈138× at z=1e7), not a
+box bound, is what keeps `bound/V` at 5.4e-3.
+
+**Multinomial identity.** Unconstrained over all `Σ n = k`:
+`Σ_v Π S_l^{n_l}/n_l! = (Σ S_l)^k/k!` (coefficient of `x^k` in `Π e^{S_l x}`).
+The box is a subset, so `box_k ≤ S_total^k/k!`, `S_total = Σ_{p∈(q,z)} 1/(p−1)
+= ln(ln z/ln q) → ∞` like `ln ln z`.  The window/ADM constraints are the
+*only* thing keeping the sum small — no uniform bound can come from the
+factorial alone at fixed k.
+
+**Divergent band (the actual pole).** `q_levels` cuts at z-powers 0.1,0.2,…
+*and* cascade boundaries `e3=3e_q, e9=9e_q`.  For `z > q^90` we get `e9 < 0.1`
+and the band **(q⁹, z^0.1)** appears with mass
+`S_div = ln(0.1 ln z / (9 ln q)) → ∞` (all other bands have fixed log-ratio,
+hence bounded S ≤ ln 9; cascade bands (q,q³),(q³,q⁹) are exactly ln 3).
+For q=3 this starts at z ≈ 10^43 — *far above* every measurement so far
+(z ≤ 3e6), so §18–§20 validation never exercised it.  Its density factor is
+`ln(1+w/e9)/S_div = ln(1+2/9)/S_div = 0.182/S_div` — **not** O(e_q) as §20's
+per-vector claim assumed (that claim needs `bot ≥ ~0.5`, true only for
+vectors with a high coordinate, i.e. small k).  Vectors with k≈55 massed in
+this band have `w ≈ S_div^55/55!` growing like `(ln ln z)^55/55!`, times
+factor `0.182/S_div` — unbounded, while budget ~ `1/ln z`.
+
+**Synthetic admissibility of the filler `(2,2,51,0,…)`.** With realistic band
+sizes (index ranges ≥ 51) `count_vectors` **admits** it (4.06e6 vectors
+returned; filler present).  But (e) is only a *necessary partial* ADM check:
+it tests `u·(s+2) < 5` at each level top with `s` = strictly-above count, and
+misses interior positions and the actual product.  Full ADM
+(`LowerRosserAdmissibleSet`, ChenSieve.lean:639) requires, for every p with
+even tail, `∏_{r≥p} r · p² < D`, i.e. in log_z heights `Σ_{r≥p} h_r + 2h_p < 5`.
+
+**ADM height-growth lemma (the missing constraint).** Combining with the
+window lower edge `Σ h > c = 5 − 3e_q`:
+`2h_j < S_{j−1} + 3e_q` for every even-tail rank j, where `S_{j−1}` is the
+height mass of the `j−1` smallest primes.  Consequences:
+- k even ⇒ rank 1 has even tail ⇒ `h_1 < 1.5 e_q` — the smallest prime lies
+  below q^{1.5}, i.e. it is nextprime(q); k odd ⇒ `h_2 < 3e_q` (p_2 < q³).
+- Recursion `S_j < 1.5·S_{j−1} + 1.5e_q` at every *other* rank (parity:
+  k even ⇒ constraints at odd j).  Because odd ranks are only bounded by
+  `h_j ≤ 1`, `S_j` reaches the window level `≈5` in **O(1) steps (k ≈ 7)**
+  — there is **no** `k → ∞` forcing from ADM alone.  The earlier hope
+  "all-cascade ⇒ k ≥ c/e_q ⇒ factorial decay" applies only to vectors whose
+  every used band is narrower than w (the (q,q³) band alone), not to the
+  divergent band.
+- The filler fails: its 2nd divergent-band rank has `2h ≈ 0.19` vs
+  `S_{j−1} ≈ 0` (cascade heights → 0 at absurd z) ⇒ rejected by full ADM even
+  though (e) passes.  But *modified* fillers with a few in-band primes at
+  increasing heights (h₂ < h₁/2, then loose) satisfy ADM with k ≈ 55.
+
+**Net assessment.**  The naive uniform `Σ_v w_v ≤ C` (obligation 3 as
+originally worded) is false.  A corrected statement must be one of:
+(a) **case split**: vectors with a coordinate in a `bot ≥ 0.5` band get
+`factor ≤ ~11w = 22 e_q` (§20's claim, valid for small k — this part stands);
+vectors massed in the divergent band need an *ADM-restricted* count-vector
+set with the height-growth constraint `2h_j < S_{j−1} + 3e_q` formalized;
+vectors confined to (q,q³) get `k ≥ c/e_q → ∞` ⇒ factorial decay;
+(b) a `min(A,B,C)`-aware statement combining γ-tilt, density factor and
+factorial decay per vector.
+The γ-tilt does **not** rescue the divergent band: `tilted(γ) = z^{−γc}·Π
+(S_l^{(γ)})^{n_l}/n_l!` with `S_l^{(γ)} = Σ p^γ/(p−1) ≈ z^{0.1γ}/(0.1γ ln z)`
+is minimized as γ→0⁺ (raw box), since the `z^{0.3γ}` growth beats
+`z^{−5γ}`.  Whether the *true* windowed mass of these vectors stays under
+budget (slice ≈ box × exact window probability; uniform-height estimate
+gives ~11σ for the naive filler, i.e. the truth is far below the loose
+factor bound) is the open question — the density-factor bound `0.182/S_div`
+is ~19 orders looser than the Gaussian reality for that vector.
+
+**Next:** formalize (i) the multinomial/box_k ≤ S_total^k! bound and Mertens
+`S_total ≤ C₀·(ln ln z − ln ln q) + …` (from FlMertens 3e/3f/3g), (ii) the
+ADM height-growth lemma `2h_j < S_{j−1} + 3e_q` as a Lean statement about
+`LowerRosserAdmissibleSet` + window, and re-check whether (a) closes
+obligation 3 for all z, or whether a slice-level (exact window probability)
+argument is required for the divergent band.
