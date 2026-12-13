@@ -114,6 +114,49 @@ theorem deficit_split (z h D : ℕ) :
     simp only [if_neg h2, if_pos hle, if_neg h5]
     simp
 
+/-! ## 3b. The density floor reduces to a single analytic inequality -/
+
+/-- **The analytic pole of the density half, isolated as a named `Prop`.**
+
+`ChenSieve.lowerRosserDensity_ge` — the one remaining `sorry` in the density half of
+the Fundamental Lemma — asks for `(chenDensityFloor − ε)·V ≤ Σ λ ν`.  Rearranging and
+applying `deficit_split` shows this is *equivalent* to
+
+    levelTail z h D + inadTail z h D  ≤  (1 − chenDensityFloor + ε) · V z h
+
+for all large `z` and every level `D ≥ z⁵`.  Writing the obligation out as its own
+`Prop` (rather than leaving it buried inside the target theorem's `sorry`) is what
+makes the remaining route checkable piece by piece: FL-0 tail inclusion, the cascade
+constraints (b)–(e), the peel recursion `winMu_le`/`winMu_le_band`, the Step 3g
+Mertens window bound, the multinomial box lemmas, and the power tilt
+`esymm_windowed_le` all feed *this* statement and nothing else. -/
+def DensityDeficitBound (h : ℕ) : Prop :=
+  ∀ ε : ℝ, 0 < ε → ∀ᶠ z : ℕ in Filter.atTop,
+    ∀ D : ℕ, z ^ 5 ≤ D →
+      levelTail z h D + inadTail z h D
+        ≤ (1 - chenDensityFloor + ε) * V z h
+
+/-- **Reduction (no analytics).**  Chen's weakened density floor
+`chenDensityFloor = 0.8319` follows from `DensityDeficitBound h`.  The proof is the
+exact deficit split plus arithmetic on the floor — note `V − Σ λν = levelTail +
+inadTail` and `1 − (chenDensityFloor − ε) = 1 − chenDensityFloor + ε`.
+
+This lives on the `FlScratch` side of the import edge because `FlScratch` imports
+`ChenSieve`: the target theorem cannot cite `deficit_split`, so the bridge is built
+here and consumed there. -/
+theorem lowerRosserDensity_ge_of_deficit (h : ℕ) (H : DensityDeficitBound h) :
+    ∀ ε : ℝ, 0 < ε → ∀ᶠ z : ℕ in Filter.atTop,
+      ∀ D : ℕ, z ^ 5 ≤ D →
+        (chenDensityFloor - ε) * V z h ≤
+          ∑ d ∈ (Ps z h).divisors, lowerRosserWeight (Ps z h) D d * chenNu h d := by
+  intro ε hε
+  filter_upwards [H ε hε] with z hz
+  intro D hD
+  have hs := deficit_split z h D
+  have h3 : V z h - (chenDensityFloor - ε) * V z h
+      = (1 - chenDensityFloor + ε) * V z h := by ring
+  linarith [hz D hD, h3]
+
 /-! ## 4. FL-0: inadmissible divisors live above `D / z²` -/
 
 /-- The product over a filter is at most the product over the whole set, when all
