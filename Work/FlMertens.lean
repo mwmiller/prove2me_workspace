@@ -14,6 +14,8 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Algebra.BigOperators.Module
 import Mathlib.NumberTheory.PrimeCounting
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # Mertens-difference interval bound (§20 obligation 1)
@@ -622,5 +624,211 @@ theorem sumInvPrimesSub_one_Ico_le (L U : ℕ) (hL : 16 ≤ L) (hLU : L < U) :
     _ ≤ ((2 * Real.log 4 + 1) * (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))
           + (2 * Real.log 4 + 1) / Real.log ↑U) + 1 / (↑L - 1) :=
         add_le_add_right htail' _
+
+/-! ### Step 3g: real-window Mertens bound (the `hB` analytic core) -/
+
+/-- **Real-window Mertens bound** (§20 level bound `hB`): primes `p` with
+`c ≤ log p ≤ c + W` lying in the band `z^bot ≤ p` satisfy
+
+    Σ 1/(p−1)  ≤  C₀·log(1 + (W + log 2)/(bot·log z)) + C₀/(bot·log z)
+ + 1/(z^bot − 1)
+
+where `C₀ = 2·log 4 + 1`.  Obtained from `sumInvPrimesSub_one_Ico_le` by
+extracting the nat window `⌈max (exp c) (z^bot)⌉₊ ≤ p < ⌊exp (c+W)⌋₊ + 1`. -/
+theorem sumInvPrimes_window_le (z : ℕ) (bot W c : ℝ)
+    (hz : 1 < z) (hbot : 0 < bot) (h16 : (16:ℝ) ≤ (z:ℝ) ^ bot)
+    (hW : 0 ≤ W) :
+    ∑ p ∈ (Finset.range (⌊Real.exp (c + W)⌋₊ + 1)).filter
+        (fun p : ℕ => p.Prime ∧ (z:ℝ) ^ bot ≤ p ∧ c ≤ Real.log (p:ℝ)
+          ∧ Real.log (p:ℝ) ≤ c + W), ((p : ℝ) - 1)⁻¹
+      ≤ (2 * Real.log 4 + 1) * Real.log (1 + (W + Real.log 2) / (bot * Real.log ↑z))
+        + (2 * Real.log 4 + 1) / (bot * Real.log ↑z)
+        + 1 / ((z:ℝ) ^ bot - 1) := by
+  set U := ⌊Real.exp (c + W)⌋₊ + 1 with hUdef
+  set cond := (fun p : ℕ => p.Prime ∧ (z:ℝ) ^ bot ≤ p ∧ c ≤ Real.log (p:ℝ)
+    ∧ Real.log (p:ℝ) ≤ c + W) with hconddef
+  -- Basic positivity.
+  have hz01 : (0:ℝ) < (z:ℝ) := by exact_mod_cast (lt_of_lt_of_le (by norm_num) hz)
+  have hlz : 0 < Real.log ↑z := Real.log_pos (by exact_mod_cast hz)
+  have hzb : 1 < (z:ℝ) ^ bot := Real.one_lt_rpow (by exact_mod_cast hz) hbot
+  have hzbpos : 0 < (z:ℝ) ^ bot := lt_trans (by norm_num) hzb
+  have hlzm : 0 < bot * Real.log ↑z := mul_pos hbot hlz
+  have hC0 : 0 < 2 * Real.log 4 + 1 := by
+    have := Real.log_pos (by norm_num : (1:ℝ) < 4)
+    linarith
+  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hW2 : 0 ≤ W + Real.log 2 := by linarith
+  have hRHS0 :
+      0 ≤ (2 * Real.log 4 + 1) * Real.log (1 + (W + Real.log 2) / (bot * Real.log ↑z))
+        + (2 * Real.log 4 + 1) / (bot * Real.log ↑z) + 1 / ((z:ℝ) ^ bot - 1) := by
+    have ha : 0 ≤ (2 * Real.log 4 + 1) := le_of_lt hC0
+    have hb : 0 ≤ (W + Real.log 2) / (bot * Real.log ↑z) :=
+      div_nonneg hW2 (le_of_lt hlzm)
+    have hc : 0 ≤ Real.log (1 + (W + Real.log 2) / (bot * Real.log ↑z)) :=
+      Real.log_nonneg (by linarith)
+    have hd : 0 ≤ (2 * Real.log 4 + 1) / (bot * Real.log ↑z) :=
+      div_nonneg (le_of_lt hC0) (le_of_lt hlzm)
+    have he : 0 ≤ 1 / ((z:ℝ) ^ bot - 1) := div_nonneg (by norm_num) (by linarith)
+    linarith [mul_nonneg ha hc]
+  by_cases hne : ((Finset.range U).filter cond) = ∅
+  · rw [hne, Finset.sum_empty]
+    exact hRHS0
+  · obtain ⟨p₀, hp₀mem⟩ : ∃ p, p ∈ (Finset.range U).filter cond :=
+      Finset.nonempty_iff_ne_empty.mpr hne
+    have hmem : p₀ ∈ (Finset.range U).filter cond := hp₀mem
+    have h2 : Nat.Prime p₀ ∧ (z:ℝ) ^ bot ≤ p₀ ∧ c ≤ Real.log (p₀:ℝ)
+        ∧ Real.log (p₀:ℝ) ≤ c + W := (Finset.mem_filter.mp hmem).2
+    have hp₂ : Nat.Prime p₀ := h2.1
+    have hp₂2 : (2:ℕ) ≤ p₀ := Nat.Prime.two_le hp₂
+    have hp₂2r : (2:ℝ) ≤ p₀ := by exact_mod_cast hp₂2
+    have hp0pos : (0:ℝ) < p₀ := by exact_mod_cast (lt_of_lt_of_le (by norm_num) hp₂2)
+    have hexp : Real.exp c ≤ (p₀:ℝ) :=
+      le_trans (Real.exp_le_exp.mpr h2.2.2.1) (le_of_eq (Real.exp_log hp0pos))
+    have hexpW : (p₀:ℝ) ≤ Real.exp (c + W) :=
+      le_trans (le_of_eq (Real.exp_log hp0pos).symm) (Real.exp_le_exp.mpr h2.2.2.2)
+    have h2le : (2:ℝ) ≤ Real.exp (c + W) := le_trans hp₂2r hexpW
+    have h3 : Real.log 2 ≤ c + W := by
+      have h := Real.log_le_log (by norm_num : (0:ℝ) < 2) h2le
+      rwa [Real.log_exp] at h
+    have h1le : 1 ≤ Real.exp (c + W) := le_trans (by norm_num) h2le
+    -- Bounds on U.
+    have hU1 : ((U : ℕ) : ℝ) ≤ Real.exp (c + W) + 1 := by
+      simp only [hUdef, Nat.cast_add, Nat.cast_one]
+      linarith [Nat.floor_le (le_of_lt (Real.exp_pos (c + W)))]
+    have hUgt : Real.exp (c + W) < ((U : ℕ) : ℝ) := by
+      by_contra h
+      rw [not_lt] at h
+      rw [hUdef] at h
+      exact Nat.not_succ_le_self ⌊Real.exp (c + W)⌋₊ (Nat.le_floor h)
+    have hU0 : (0:ℝ) < ((U : ℕ) : ℝ) := lt_trans (Real.exp_pos _) hUgt
+    -- The window bottom m and nat left edge L.
+    set m := max (Real.exp c) ((z:ℝ) ^ bot) with hmdef
+    set L := ⌈m⌉₊ with hLdef
+    have hm0 : 0 < m := lt_of_lt_of_le (Real.exp_pos c) (le_max_left _ _)
+    have ht : bot * Real.log ↑z ≤ Real.log m := by
+      have h1 : Real.log ((z:ℝ) ^ bot) ≤ Real.log m :=
+        Real.log_le_log hzbpos (le_max_right _ _)
+      rwa [Real.log_rpow hz01] at h1
+    have ht0 : 0 < Real.log m := by linarith
+    have htc : c ≤ Real.log m := by
+      have h1 : Real.log (Real.exp c) ≤ Real.log m :=
+        Real.log_le_log (Real.exp_pos c) (le_max_left _ _)
+      rwa [Real.log_exp] at h1
+    have hL16 : (16:ℕ) ≤ L := by
+      rw [hLdef]
+      have h16m : (16:ℝ) ≤ m := le_trans h16 (le_max_right _ _)
+      have h16c : (16:ℝ) ≤ ↑⌈m⌉₊ := le_trans h16m (Nat.le_ceil _)
+      exact_mod_cast h16c
+    have hpl : p₀ < U := Finset.mem_range.mp (Finset.mem_filter.mp hmem).1
+    have hLle : L ≤ p₀ := by
+      rw [hLdef]
+      refine Nat.ceil_le.mpr ?_
+      exact max_le hexp h2.2.1
+    have hLU : L < U := by omega
+    have hmain := sumInvPrimesSub_one_Ico_le L U hL16 hLU
+    -- Subset the filtered window sum into the Ico L U prime sum.
+    have hnn : ∀ i ∈ (Finset.Ico L U).filter Nat.Prime,
+        i ∉ (Finset.range U).filter cond → 0 ≤ ((i : ℝ) - 1)⁻¹ := by
+      intro i hi _
+      have hi2 : (2:ℕ) ≤ i := Nat.Prime.two_le (Finset.mem_filter.mp hi).2
+      have hi2r : (2:ℝ) ≤ (i:ℝ) := by exact_mod_cast hi2
+      exact inv_nonneg.mpr (by linarith)
+    have hsub : ((Finset.range U).filter cond) ⊆ (Finset.Ico L U).filter Nat.Prime := by
+      intro p hp
+      rw [Finset.mem_filter] at hp
+      refine Finset.mem_filter.mpr ⟨?_, hp.2.1⟩
+      refine Finset.mem_Ico.mpr ⟨?_, Finset.mem_range.mp hp.1⟩
+      rw [hLdef]
+      refine Nat.ceil_le.mpr ?_
+      have hp2 : Nat.Prime p := hp.2.1
+      have hppos : (0:ℝ) < p :=
+        by exact_mod_cast (lt_of_lt_of_le (by norm_num) (Nat.Prime.two_le hp2))
+      have hpe : Real.exp c ≤ (p:ℝ) :=
+        le_trans (Real.exp_le_exp.mpr hp.2.2.2.1) (le_of_eq (Real.exp_log hppos))
+      exact max_le hpe hp.2.2.1
+    have hle := Finset.sum_le_sum_of_subset_of_nonneg hsub hnn
+    -- (A) upper bound for log log U.
+    have hlogU1 : Real.log ↑U ≤ Real.log (Real.exp (c + W) + 1) := Real.log_le_log hU0 hU1
+    have hlogU2 : Real.log (Real.exp (c + W) + 1) ≤ c + W + Real.log 2 := by
+      have hne2 : (2:ℝ) ≠ 0 := by norm_num
+      have hneE : Real.exp (c + W) ≠ 0 := by positivity
+      have h2m : (2:ℝ) * Real.exp (c + W) = Real.exp (c + W) + Real.exp (c + W) := by ring
+      have hle1 : Real.exp (c + W) + 1 ≤ 2 * Real.exp (c + W) := by linarith [h2m, h1le]
+      have hlogle : Real.log (Real.exp (c + W) + 1) ≤ Real.log (2 * Real.exp (c + W)) :=
+        Real.log_le_log (by positivity) hle1
+      rw [Real.log_mul hne2 hneE, Real.log_exp] at hlogle
+      linarith
+    have hlogU : Real.log (Real.log ↑U) ≤ Real.log (c + W + Real.log 2) := by
+      have h0 : 0 < Real.log ↑U := by
+        have h1 : Real.log (Real.exp (c + W)) ≤ Real.log ↑U :=
+          Real.log_le_log (Real.exp_pos _) (le_of_lt hUgt)
+        rw [Real.log_exp] at h1
+        linarith
+      exact Real.log_le_log h0 (le_trans hlogU1 hlogU2)
+    -- (B) lower bound for log log L.
+    have hB' : Real.log (Real.log m) ≤ Real.log (Real.log ↑L) := by
+      rw [hLdef]
+      have h1 : Real.log m ≤ Real.log ↑⌈m⌉₊ := Real.log_le_log hm0 (Nat.le_ceil _)
+      exact Real.log_le_log (by linarith) h1
+    -- (C)+(D) the log-difference chain.
+    have hD : Real.log (c + W + Real.log 2) - Real.log (Real.log m)
+        ≤ Real.log (1 + (W + Real.log 2) / (bot * Real.log ↑z)) := by
+      have hpos1 : 0 < c + W + Real.log 2 := by linarith
+      have hsum : c + W + Real.log 2 ≤ Real.log m + W + Real.log 2 := by linarith
+      have hle1 : Real.log (c + W + Real.log 2) ≤ Real.log (Real.log m + W + Real.log 2) :=
+        Real.log_le_log hpos1 hsum
+      have hn1 : Real.log m + W + Real.log 2 ≠ 0 := ne_of_gt (by linarith)
+      have hn2 : Real.log m ≠ 0 := ne_of_gt ht0
+      have hdiv : Real.log (Real.log m + W + Real.log 2) - Real.log (Real.log m)
+          = Real.log ((Real.log m + (W + Real.log 2)) / Real.log m) := by
+        rw [← Real.log_div hn1 hn2]
+        rw [show Real.log m + W + Real.log 2 = Real.log m + (W + Real.log 2) from by ring]
+      have hdivle : (Real.log m + (W + Real.log 2)) / Real.log m
+          ≤ 1 + (W + Real.log 2) / (bot * Real.log ↑z) := by
+        rw [add_div, div_self hn2]
+        exact add_le_add (le_refl _)
+          (div_le_div_of_nonneg_left hW2 hlzm ht)
+      have hfin : 0 < (Real.log m + (W + Real.log 2)) / Real.log m := by
+        rw [add_div, div_self hn2]
+        linarith [hW2, div_nonneg hW2 (le_of_lt ht0)]
+      have hfinal : Real.log ((Real.log m + (W + Real.log 2)) / Real.log m)
+          ≤ Real.log (1 + (W + Real.log 2) / (bot * Real.log ↑z)) :=
+        Real.log_le_log hfin hdivle
+      calc Real.log (c + W + Real.log 2) - Real.log (Real.log m)
+            ≤ Real.log (Real.log m + W + Real.log 2) - Real.log (Real.log m) :=
+          sub_le_sub_right hle1 _
+        _ = Real.log ((Real.log m + (W + Real.log 2)) / Real.log m) := hdiv
+        _ ≤ Real.log (1 + (W + Real.log 2) / (bot * Real.log ↑z)) := hfinal
+    have hdiff : Real.log (Real.log ↑U) - Real.log (Real.log ↑L)
+        ≤ Real.log (1 + (W + Real.log 2) / (bot * Real.log ↑z)) :=
+      le_trans (by linarith [hlogU, hB']) hD
+    -- Bridge the theorem's right-hand side to the target.
+    have hbridge :
+        (2 * Real.log 4 + 1) * (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))
+          + (2 * Real.log 4 + 1) / Real.log ↑U + 1 / (↑L - 1)
+        ≤ (2 * Real.log 4 + 1) * Real.log (1 + (W + Real.log 2) / (bot * Real.log ↑z))
+          + (2 * Real.log 4 + 1) / (bot * Real.log ↑z) + 1 / ((z:ℝ) ^ bot - 1) := by
+      have hmul : (2 * Real.log 4 + 1) * (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))
+          ≤ (2 * Real.log 4 + 1) * Real.log (1 + (W + Real.log 2) / (bot * Real.log ↑z)) :=
+        mul_le_mul_of_nonneg_left hdiff (le_of_lt hC0)
+      have hdivU : (2 * Real.log 4 + 1) / Real.log ↑U
+          ≤ (2 * Real.log 4 + 1) / (bot * Real.log ↑z) := by
+        refine div_le_div_of_nonneg_left (le_of_lt hC0) hlzm ?_
+        have hzp : (z:ℝ) ^ bot ≤ (p₀:ℝ) := h2.2.1
+        have hzpl : bot * Real.log ↑z ≤ Real.log (p₀:ℝ) := by
+          have h1 : Real.log ((z:ℝ) ^ bot) ≤ Real.log (p₀:ℝ) :=
+            Real.log_le_log hzbpos hzp
+          rwa [Real.log_rpow hz01] at h1
+        exact le_trans hzpl
+          (Real.log_le_log hp0pos
+            (le_trans hexpW (le_of_lt hUgt)))
+      have hzbL : (z:ℝ) ^ bot ≤ (L : ℝ) := by
+        rw [hLdef]
+        exact le_trans (le_max_right _ _) (Nat.le_ceil _)
+      have hLterm : 1 / ((L : ℝ) - 1) ≤ 1 / ((z:ℝ) ^ bot - 1) :=
+        div_le_div_of_nonneg_left (by norm_num) (by linarith) (by linarith [hzbL])
+      linarith [hmul, hdivU, hLterm]
+    refine le_trans (le_trans hle hmain) ?_
+    exact hbridge
 
 end FlMertens
