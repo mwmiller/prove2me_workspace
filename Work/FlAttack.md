@@ -1324,3 +1324,54 @@ peel recursion + constraints (a)–(e) closed.  Remaining: band-model
 instantiation of `winMu_le`'s `hB` (from `sumInvPrimes_window_le` via
 `Finset.sum_image` + `Real.exp_log`), box-sum boundedness, `rest/V`
 convergence, `e_n ≤ τ^n/n!`, `A_k`, E-form assembly.
+
+## §26. Band model GREEN: `winMu_le` instantiated (2026-12-13, `b0d6465`)
+
+**File:** `Work/FlBand.lean` — zero errors, zero warnings.
+
+The count-vector model of §20 is now a Lean fact: for band data
+(`z`, band bottoms/tops `bot j`, `top j`, window width `W`) satisfying the
+standing hypotheses (`1 < z`, `0 < bot j`, `16 ≤ z^{bot j}` — Step 3g's
+nonemptiness threshold — and `0 ≤ W`),
+
+    FlBand.winMu_le_band :
+      winMu atoms wt (v₁ ++ i :: v₂) L W ≤ B i * Π_{j ∈ v₁ ++ v₂} S j
+
+with `atoms j = {Real.log p | z^{bot j} ≤ p ≤ z^{top j}}`,
+`wt = 1/(p−1)` at `a = log p` (zero for `a < 0`, so `hwt` holds
+globally), `S j = Σ_{p in band j} 1/(p−1)` and
+
+    B j = C₀·log(1 + (W + log 2)/(bot j·log z)) + C₀/(bot j·log z)
+          + 1/(z^{bot j} − 1)      (C₀ = 2·log 4 + 1).
+
+**Structure** (all three `winMu_le` hypotheses discharged):
+
+* `band_hwt` — `0 ≤ wt a` for all `a` (the `0 ≤ a` branch gives
+  `1/(exp a − 1) ≥ 0` via `Real.exp_le_exp` + `Real.exp_zero`; else `0`);
+* `band_hS` — `Finset.sum_image` (injectivity of `Real.log` on primes ≥ 2
+  via `Real.exp_log` both ways + `Nat.cast_injective`) then per-atom
+  `Real.exp_log` gives `1/(p−1)`;
+* `band_hB` — `band_window_sum` transports the windowed atom sum to the
+  windowed prime sum (`simp only [Finset.sum_filter]` + `sum_image` +
+  per-atom `Real.exp_log`, no case split), the prime window sits inside
+  Step 3g's filtered range (`Nat.le_floor` from `log p ≤ c+W` gives
+  `p < ⌊e^{c+W}⌋₊+1`), nonnegativity via `Nat.Prime.two_le`, and
+  `FlMertens.sumInvPrimes_window_le` closes it.
+
+**Lean gotchas recorded:**
+
+* a `∑ … with P, f` / `.filter (fun p => …)` binder whose predicate
+  mentions `Real.log p` or `(p:ℝ)` unifies the binder with `ℝ` unless
+  pinned by `fun p : ℕ =>` (the finset's type is then forced too late);
+* `rw [Finset.sum_filter]` rewrites only ONE instantiation of the
+  pattern (mvars fixed by the first match) — use `simp only
+  [Finset.sum_filter]` to rewrite both sides of an equation;
+* `rw` closes `Eq` goals by `rfl` (delta-unfolding defs) — a trailing
+  tactic then errors `No goals to be solved`;
+* `FlScratch.winMu`, `FlScratch.winMu_le`, `FlMertens.sumInvPrimes_window_le`
+  are namespaced — qualify them from other files.
+
+**Status:** §20 obligations 1 (Mertens, §24/§25), 2 (peel, §23) and the
+model instantiation (hB/hS/hwt, §26) closed.  Remaining: box-sum
+boundedness (obligation 3), `rest/V` convergence (obligation 4),
+`e_n ≤ τ^n/n!`, `A_k`, E-form assembly — then `lowerRosserDensity_ge`.
