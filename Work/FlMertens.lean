@@ -1,0 +1,540 @@
+/-
+Copyright (c) 2026. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Prove2.me Edenic mission
+-/
+import Mathlib.NumberTheory.Chebyshev
+import Mathlib.Analysis.SumIntegralComparisons
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Topology.Algebra.GroupWithZero
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Algebra.BigOperators.Module
+import Mathlib.NumberTheory.PrimeCounting
+
+/-!
+# Mertens-difference interval bound (§20 obligation 1)
+
+The density-factor peel `winMu_le` (`Work/FlScratch.lean` §7b) needs a
+*level bound* `hB`: the mass of a level in any width-`W` window is at most
+`B j = ln(1 + W/bot_j)`.  The analytic input is the **Mertens-difference
+bound**
+
+    Σ_{L < p ≤ U} 1/p  ≤  ln(ln U / ln L)  +  C / ln U
+
+obtained from Chebyshev's upper bound `π(x) ≤ C·x/ln x` by partial
+summation.  Mathlib provides all three ingredients:
+
+* `Chebyshev.eventually_primeCounting_le` — Chebyshev `π(x) ≤ (log 4 + ε)·x/log x`;
+* `Finset.sum_Ico_by_parts` — Abel summation;
+* `AntitoneOn.sum_le_integral_Ico` — right-Riemann-sum ≤ integral.
+
+**Status**: Steps 1–3 all proven, zero errors/warnings. Main theorem
+`sumInvPrimes_Ico_le`: for `16 ≤ L < U`,
+`Σ_{L ≤ p < U} 1/p ≤ (2·log 4 + 1)·(log log U − log log L) + (2·log 4 + 1)/log U`
+(§20 obligation 1 closed; constant `2·log 4 + 1 ≈ 3.772`, explicit).
+-/
+
+open scoped BigOperators
+open Finset Nat
+
+namespace FlMertens
+
+/-! ## Step 1: `1/(t·log t)` is antitone on `[3, ∞)` -/
+
+/-- `t ↦ t · log t` is monotone (increasing) on `[3, ∞)`. -/
+theorem monotoneOn_t_log_t : MonotoneOn (fun t : ℝ => t * Real.log t) (Set.Ici 3) := by
+  intro a ha b hb hab
+  have ha3 : 3 ≤ a := Set.mem_Ici.mp ha
+  have hb3 : 3 ≤ b := Set.mem_Ici.mp hb
+  have h1a : 1 < a := lt_of_lt_of_le (by norm_num) ha3
+  have h1b : 1 < b := lt_of_lt_of_le (by norm_num) hb3
+  have hb0 : 0 < b := lt_trans (by norm_num) h1b
+  have hla : 0 < Real.log a := Real.log_pos h1a
+  calc a * Real.log a ≤ b * Real.log a :=
+      mul_le_mul_of_nonneg_right hab (le_of_lt hla)
+    _ ≤ b * Real.log b :=
+      mul_le_mul_of_nonneg_left (Real.log_le_log (lt_trans (by norm_num) h1a) hab)
+        (le_of_lt hb0)
+
+/-- `f(t) = 1/(t·log t)` is antitone on `[3, ∞)` (inverse of monotone). -/
+theorem antitone_inv_t_log_t : AntitoneOn (fun t : ℝ => (t * Real.log t)⁻¹) (Set.Ici 3) := by
+  intro a ha b hb hab
+  have ha3 : 3 ≤ a := Set.mem_Ici.mp ha
+  have hb3 : 3 ≤ b := Set.mem_Ici.mp hb
+  have h1a : 1 < a := lt_of_lt_of_le (by norm_num) ha3
+  have h1b : 1 < b := lt_of_lt_of_le (by norm_num) hb3
+  have hb0 : 0 < b := lt_trans (by norm_num) h1b
+  have hma : 0 < a * Real.log a :=
+    mul_pos (lt_trans (by norm_num) h1a) (Real.log_pos h1a)
+  have hmb : 0 < b * Real.log b := mul_pos hb0 (Real.log_pos h1b)
+  have hmono : a * Real.log a ≤ b * Real.log b :=
+    (monotoneOn_t_log_t (Set.mem_Ici.mpr ha3) (Set.mem_Ici.mpr hb3) hab)
+  exact inv_anti₀ hma hmono
+
+/-! ## Step 2: integral of `1/(t·log t)` = `log log U − log log L` -/
+
+/-- `∫_L^U dt/(t·log t) = log(log U) − log(log L)` for `1 < L < U`. -/
+theorem integral_inv_t_log_t {L U : ℝ} (hL : 1 < L) (hU : L < U) :
+    ∫ x in L..U, (x * Real.log x)⁻¹ = Real.log (Real.log U) - Real.log (Real.log L) := by
+  set F : ℝ → ℝ := fun t => Real.log (Real.log t) with hF
+  have hcont : ContinuousOn F (Set.Icc L U) := by
+    refine continuousOn_of_forall_continuousAt fun x hx => ?_
+    have hLx : L ≤ x := (Set.mem_Icc.mp hx).1
+    have hx1 : 1 < x := lt_of_lt_of_le hL hLx
+    have hx0 : 0 < x := lt_trans (by norm_num) hx1
+    have hlx : 0 < Real.log x := Real.log_pos hx1
+    exact ContinuousAt.comp (Real.continuousAt_log hlx.ne')
+      (Real.continuousAt_log hx0.ne')
+  have hderiv : ∀ x ∈ Set.Ioo L U, HasDerivWithinAt F ((x * Real.log x)⁻¹) (Set.Ioi x) x := by
+    intro x hx
+    have hLx : L < x := hx.1
+    have hx1 : 1 < x := lt_of_lt_of_le hL (le_of_lt hLx)
+    have hx0 : 0 < x := lt_trans (by norm_num) hx1
+    have hlx : 0 < Real.log x := Real.log_pos hx1
+    have h1 : HasDerivWithinAt (fun t => Real.log (Real.log t))
+        ((Real.log x)⁻¹ * x⁻¹) (Set.Ioi x) x :=
+      (Real.hasDerivAt_log hlx.ne').comp_hasDerivWithinAt x
+        ((Real.hasDerivAt_log hx0.ne').hasDerivWithinAt)
+    have heq : (Real.log x)⁻¹ * x⁻¹ = (x * Real.log x)⁻¹ := by
+      rw [← mul_inv_rev]
+    rw [← heq]
+    exact h1
+  have hint : MeasureTheory.IntegrableOn (fun t => (t * Real.log t)⁻¹)
+      (Set.Icc L U) MeasureTheory.volume := by
+    refine ContinuousOn.integrableOn_Icc ?_
+    refine continuousOn_of_forall_continuousAt fun x hx => ?_
+    have hLx : L ≤ x := (Set.mem_Icc.mp hx).1
+    have hx1 : 1 < x := lt_of_lt_of_le hL hLx
+    have hx0 : 0 < x := lt_trans (by norm_num) hx1
+    exact ContinuousAt.inv₀
+      (ContinuousAt.mul continuousAt_id (Real.continuousAt_log hx0.ne'))
+      (by exact mul_ne_zero hx0.ne' (ne_of_gt (Real.log_pos hx1)))
+  exact intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le_real
+    (le_of_lt hU) hcont hderiv hint
+
+/-! ## Step 2b: explicit Chebyshev bound `π n ≤ (2·log 4 + 1)·n/log n` -/
+
+/-- `Real.log n ≤ Real.sqrt n` for `1 ≤ n`. -/
+theorem log_le_sqrt {n : ℝ} (hn : 1 ≤ n) : Real.log n ≤ Real.sqrt n := by
+  have h0 : 0 < n := lt_of_lt_of_le (by norm_num) hn
+  have h2 : Real.log (Real.sqrt (Real.sqrt n)) = Real.log n / 4 := by
+    rw [Real.log_sqrt (Real.sqrt_nonneg n), Real.log_sqrt (le_of_lt h0)]
+    ring
+  have h1 : Real.log n = 4 * Real.log (Real.sqrt (Real.sqrt n)) := by
+    rw [h2]
+    ring
+  have hsq2 : Real.sqrt (Real.sqrt n) ^ 2 = Real.sqrt n :=
+    Real.sq_sqrt (Real.sqrt_nonneg n)
+  have h3 : Real.log (Real.sqrt (Real.sqrt n)) ≤ Real.sqrt (Real.sqrt n) - 1 :=
+    Real.log_le_sub_one_of_pos (Real.sqrt_pos.mpr (Real.sqrt_pos.mpr h0))
+  have h4 : (Real.sqrt (Real.sqrt n) - 2) ^ 2 =
+      Real.sqrt (Real.sqrt n) ^ 2 - 4 * Real.sqrt (Real.sqrt n) + 4 := by ring
+  have h5 : 4 * (Real.sqrt (Real.sqrt n) - 1) ≤ Real.sqrt n := by
+    have h7 : 0 ≤ (Real.sqrt (Real.sqrt n) - 2) ^ 2 := sq_nonneg _
+    nlinarith [h4, h7, hsq2]
+  rw [h1]
+  linarith [h3, h5]
+
+/-- Chebyshev's explicit upper bound on `π n`, in partial-summation form:
+`π n ≤ (2·log 4 + 1)·n/log n` for `16 ≤ n`. -/
+theorem cheb_pi (n : ℕ) (hn : 16 ≤ n) :
+    (Nat.primeCounting n : ℝ) ≤ (2 * Real.log 4 + 1) * n / Real.log n := by
+  have hn0 : (0:ℝ) ≤ n := Nat.cast_nonneg n
+  have h1 : (1:ℝ) < n := by
+    have : (16:ℝ) ≤ n := by exact_mod_cast hn
+    linarith
+  have hCheb : (Nat.primeCounting n : ℝ) ≤
+      Real.log 4 * n / Real.log (Real.sqrt n) + Real.sqrt n := by
+    have h := Chebyshev.pi_le_log4_mul_div h1
+    simpa only [Nat.floor_natCast] using h
+  rw [Real.log_sqrt hn0] at hCheb
+  have heq : Real.log 4 * n / (Real.log n / 2) = 2 * Real.log 4 * n / Real.log n := by
+    field_simp
+  rw [heq] at hCheb
+  have hlogpos : 0 < Real.log n := Real.log_pos h1
+  have hls : Real.log n ≤ Real.sqrt n := log_le_sqrt (by linarith)
+  have hsqrt : Real.sqrt n ≤ n / Real.log n := by
+    rw [le_div_iff₀ hlogpos]
+    have hprod : Real.sqrt n * Real.log n ≤ Real.sqrt n * Real.sqrt n :=
+      mul_le_mul_of_nonneg_left hls (Real.sqrt_nonneg n)
+    have h2 : Real.sqrt n * Real.sqrt n = n := by
+      rw [← pow_two]
+      exact Real.sq_sqrt hn0
+    linarith [hprod, h2]
+  have heq2 : 2 * Real.log 4 * n / Real.log n + n / Real.log n =
+      (2 * Real.log 4 + 1) * n / Real.log n := by
+    ring
+  linarith [heq2]
+
+/-! ## Step 3: partial summation + Chebyshev (the main Mertens-difference bound)
+
+### Step 3a: elementary log bounds -/
+
+/-- For `15 ≤ x`, `2 ≤ Real.log x` (since `e² < 15`). -/
+theorem log_nat_ge_two {x : ℕ} (hx : 15 ≤ x) : 2 ≤ Real.log x := by
+  have h1 : (1:ℝ) < x := by
+    have : (15:ℝ) ≤ x := by exact_mod_cast hx
+    linarith
+  have hprod : Real.exp 1 * Real.exp 1 < 3 * 3 := by
+    have h1 : Real.exp 1 < 3 := Real.exp_one_lt_three
+    have h2 : 0 < Real.exp 1 := Real.exp_pos 1
+    exact lt_trans (mul_lt_mul_of_pos_right h1 h2)
+      (mul_lt_mul_of_pos_left h1 (by norm_num : (0:ℝ) < 3))
+  have h16 : Real.exp 2 < 15 := by
+    have heq : Real.exp 2 = Real.exp 1 * Real.exp 1 := by
+      rw [show (2:ℝ) = 1 + 1 from by norm_num, Real.exp_add]
+    rw [heq]
+    exact lt_trans hprod (by norm_num : (3 * 3:ℝ) < 15)
+  have hx16 : (15:ℝ) ≤ x := by exact_mod_cast hx
+  rw [Real.le_log_iff_exp_le (by linarith)]
+  -- goal: `Real.exp 2 ≤ x`
+  linarith
+
+/-- `Real.log 4 < 2`. -/
+theorem log_four_lt_two : Real.log 4 < 2 := by
+  have h2 : Real.log 2 < 0.6931471808 := Real.log_two_lt_d9
+  have heq : Real.log 4 = 2 * Real.log 2 := by
+    rw [show (4:ℝ) = 2 * 2 from by norm_num,
+      Real.log_mul (by norm_num : (2:ℝ) ≠ 0) (by norm_num : (2:ℝ) ≠ 0)]
+    ring
+  rw [heq]
+  linarith
+
+/-- For `1 < x`, `Real.log ↑x - Real.log ↑(x-1) ≤ 1 / ↑(x-1)`. -/
+theorem log_diff_le {x : ℕ} (hx : 1 < x) :
+    Real.log ↑x - Real.log ↑(x - 1) ≤ 1 / ↑(x - 1) := by
+  have hx1 : (1:ℝ) < ↑x := by exact_mod_cast hx
+  have hx0 : (0:ℝ) < ↑x := by linarith
+  have hxm0 : (0:ℝ) < ↑(x - 1) := by
+    have : (0:ℕ) < x - 1 := by omega
+    exact_mod_cast this
+  have hne : (↑x : ℝ) ≠ 0 := ne_of_gt hx0
+  have hne' : (↑(x - 1) : ℝ) ≠ 0 := ne_of_gt hxm0
+  rw [← Real.log_div hne hne']
+  refine le_trans (Real.log_le_sub_one_of_pos (div_pos hx0 hxm0)) ?_
+  -- goal: `↑x / ↑(x-1) - 1 ≤ 1 / ↑(x-1)`
+  have hsplit : (↑x : ℝ) = ↑(x - 1) + 1 := by
+    calc (↑x : ℝ) = ↑(x - 1 + 1) := by
+          rw [Nat.sub_add_cancel (by omega : (1:ℕ) ≤ x)]
+      _ = ↑(x - 1) + 1 := by simp
+  rw [hsplit, add_div, div_self hne']
+  linarith
+
+/-- Dividing an inequality by a positive real (custom form of `div_le_div_right`). -/
+theorem div_le_div_of_pos {a b c : ℝ} (h : a ≤ b) (hc : 0 < c) : a / c ≤ b / c := by
+  rw [div_eq_mul_inv, div_eq_mul_inv]
+  exact mul_le_mul_of_nonneg_right h (inv_nonneg.mpr (le_of_lt hc))
+
+/-- Step 3b-1: `1/log(U-1) - 1/log U ≤ 1/(4L)`. -/
+theorem inv_log_diff_le {L U : ℕ} (hL : 16 ≤ L) (hLU : L < U) :
+    1 / Real.log ↑(U - 1) - 1 / Real.log ↑U ≤ 1 / (4 * ↑L) := by
+  have hlog1 : 2 ≤ Real.log ↑(U - 1) := log_nat_ge_two (by omega)
+  have hlog2 : 2 ≤ Real.log ↑U := log_nat_ge_two (by omega)
+  have hpos1 : 0 < Real.log ↑(U - 1) := lt_of_lt_of_le (by norm_num) hlog1
+  have hpos2 : 0 < Real.log ↑U := lt_of_lt_of_le (by norm_num) hlog2
+  have hlhs : (1:ℝ) / Real.log ↑(U - 1) - 1 / Real.log ↑U
+      = (Real.log ↑U - Real.log ↑(U - 1)) / (Real.log ↑(U - 1) * Real.log ↑U) := by
+    rw [one_div, one_div, inv_sub_inv (ne_of_gt hpos1) (ne_of_gt hpos2)]
+  rw [hlhs]
+  have hnum : Real.log ↑U - Real.log ↑(U - 1) ≤ 1 / ↑(U - 1) :=
+    log_diff_le (by omega : 1 < U)
+  have hden : 0 < Real.log ↑(U - 1) * Real.log ↑U := mul_pos hpos1 hpos2
+  refine le_trans (div_le_div_of_pos hnum hden) ?_
+  -- goal: `(1 / ↑(U-1)) / (log ↑(U-1) * log ↑U) ≤ 1 / (4 * ↑L)`
+  have hD : 4 ≤ Real.log ↑(U - 1) * Real.log ↑U := by
+    have h := mul_le_mul hlog1 hlog2 (by norm_num : (0:ℝ) ≤ 2) (le_of_lt hpos1)
+    linarith
+  have hinv : 1 / (Real.log ↑(U - 1) * Real.log ↑U) ≤ 1 / 4 := by
+    rw [div_le_div_iff₀ hden (by norm_num : (0:ℝ) < 4)]
+    linarith
+  have h0 : (0:ℝ) ≤ 1 / ↑(U - 1) := by
+    have hU : (0:ℝ) < ↑(U - 1) := by exact_mod_cast (by omega : (0:ℕ) < U - 1)
+    positivity
+  have hstep : (1 / ↑(U - 1)) * (1 / (Real.log ↑(U - 1) * Real.log ↑U))
+      ≤ (1 / ↑(U - 1)) * (1 / 4) := mul_le_mul_of_nonneg_left hinv h0
+  have hconv : (1 / ↑(U - 1)) * (1 / (Real.log ↑(U - 1) * Real.log ↑U))
+      = (1 / ↑(U - 1)) / (Real.log ↑(U - 1) * Real.log ↑U) := by
+    simp [div_eq_mul_inv]
+  have heq : ((1 : ℝ) / ↑(U - 1)) * (1 / 4) = 1 / (4 * ↑(U - 1)) := by
+    simp [div_eq_mul_inv, mul_comm, mul_left_comm]
+  have hfin2 : (1 / ↑(U - 1)) / (Real.log ↑(U - 1) * Real.log ↑U)
+      ≤ 1 / (4 * ↑(U - 1)) := by
+    rw [← hconv]
+    exact le_trans hstep heq.le
+  have hcast : (↑L : ℝ) ≤ ↑(U - 1) := by exact_mod_cast (by omega : L ≤ U - 1)
+  have h4a : (0:ℝ) < 4 * ↑(U - 1) :=
+    mul_pos (by norm_num) (by exact_mod_cast (by omega : (0:ℕ) < U - 1))
+  have h4b : (0:ℝ) < 4 * ↑L :=
+    mul_pos (by norm_num) (by exact_mod_cast (by omega : (0:ℕ) < L))
+  have hfin : ((1 : ℝ) / (4 * ↑(U - 1))) ≤ 1 / (4 * ↑L) := by
+    rw [one_div, one_div, inv_le_inv₀ h4a h4b]
+    linarith
+  linarith [hfin2, hfin]
+
+/-- Step 3b-2: `log log ↑(U-1) ≤ log log ↑U`. -/
+theorem log_log_mono {L U : ℕ} (hL : 16 ≤ L) (hLU : L < U) :
+    Real.log (Real.log ↑(U - 1)) ≤ Real.log (Real.log ↑U) := by
+  have hlog1 : 2 ≤ Real.log ↑(U - 1) := log_nat_ge_two (by omega)
+  have hpos1 : 0 < Real.log ↑(U - 1) := lt_of_lt_of_le (by norm_num) hlog1
+  have hinner : Real.log ↑(U - 1) ≤ Real.log ↑U :=
+    Real.log_le_log (by
+      have : (0:ℝ) < ↑(U - 1) := by exact_mod_cast (by omega : (0:ℕ) < U - 1)
+      linarith) (by exact_mod_cast (by omega : U - 1 ≤ U))
+  exact Real.log_le_log hpos1 hinner
+
+/-- Step 3b-3: `log log ↑L - log log ↑(L-1) ≤ 8/(15L)`. -/
+theorem log_log_diff_le {L : ℕ} (hL : 16 ≤ L) :
+    Real.log (Real.log ↑L) - Real.log (Real.log ↑(L - 1)) ≤ 8 / (15 * ↑L) := by
+  have hLm1 : 15 ≤ L - 1 := by omega
+  have hlogL : 2 ≤ Real.log ↑L := log_nat_ge_two (by omega)
+  have hlogLm1 : 2 ≤ Real.log ↑(L - 1) := log_nat_ge_two hLm1
+  have hLm1pos : (0:ℝ) < ↑(L - 1) := by
+    exact_mod_cast (by omega : (0:ℕ) < L - 1)
+  have hLpos : (0:ℝ) < ↑L := by
+    exact_mod_cast (by omega : (0:ℕ) < L)
+  have hlogLpos : 0 < Real.log ↑L := lt_of_lt_of_le (by norm_num) hlogL
+  have hlogLm1pos : 0 < Real.log ↑(L - 1) := lt_of_lt_of_le (by norm_num) hlogLm1
+  have hneL : Real.log ↑L ≠ 0 := ne_of_gt hlogLpos
+  have hneLm1 : Real.log ↑(L - 1) ≠ 0 := ne_of_gt hlogLm1pos
+  have hcast : (↑(L - 1) : ℝ) = ↑L - 1 := by
+    have h1 : L - 1 + 1 = L := Nat.sub_add_cancel (by omega)
+    have h2 : (↑(L - 1) + 1 : ℝ) = ↑L := by exact_mod_cast h1
+    linarith
+  calc Real.log (Real.log ↑L) - Real.log (Real.log ↑(L - 1))
+        = Real.log (Real.log ↑L / Real.log ↑(L - 1)) :=
+        (Real.log_div hneL hneLm1).symm
+    _ ≤ Real.log ↑L / Real.log ↑(L - 1) - 1 :=
+        Real.log_le_sub_one_of_pos (div_pos hlogLpos hlogLm1pos)
+    _ = (Real.log ↑L - Real.log ↑(L - 1)) / Real.log ↑(L - 1) := by
+      rw [show (1:ℝ) = Real.log ↑(L - 1) / Real.log ↑(L - 1) from
+        (div_self hneLm1).symm, sub_div]
+    _ ≤ (1 / ↑(L - 1)) / Real.log ↑(L - 1) :=
+        div_le_div_of_pos (log_diff_le (by omega : 1 < L)) hlogLm1pos
+    _ = 1 / (↑(L - 1) * Real.log ↑(L - 1)) := by ring
+    _ ≤ 1 / (2 * ↑(L - 1)) := by
+      have hA : (0:ℝ) < ↑(L - 1) * Real.log ↑(L - 1) := mul_pos hLm1pos hlogLm1pos
+      have hB : (0:ℝ) < 2 * ↑(L - 1) := by positivity
+      rw [one_div, one_div, inv_le_inv₀ hA hB]
+      have hm : (2:ℝ) * ↑(L - 1) ≤ Real.log ↑(L - 1) * ↑(L - 1) :=
+        mul_le_mul hlogLm1 (le_refl _) (Nat.cast_nonneg _) (le_of_lt hlogLm1pos)
+      have hcomm : Real.log ↑(L - 1) * ↑(L - 1) = ↑(L - 1) * Real.log ↑(L - 1) := by ring
+      linarith
+    _ ≤ 8 / (15 * ↑L) := by
+      have h4pos : (0:ℝ) < 2 * ↑(L - 1) := by positivity
+      have h5pos : (0:ℝ) < 15 * ↑L := by positivity
+      rw [div_le_div_iff₀ h4pos h5pos]
+      rw [hcast]
+      have hL16 : (16:ℝ) ≤ ↑L := by exact_mod_cast hL
+      linarith
+
+/-- Auxiliary numeric step: `1/(4L) + 8/(15L) ≤ 1/L`. -/
+theorem hpq (L : ℕ) (hL : 16 ≤ L) :
+    ((1 : ℝ) / (4 * ↑L) + 8 / (15 * ↑L)) ≤ 1 / ↑L := by
+  have hL0 : (0:ℝ) < ↑L := by
+    exact_mod_cast (by omega : (0:ℕ) < L)
+  field_simp
+  norm_num
+
+/-! ### Step 3c: Abel summation chain (from `Work/ProbeJ.lean`) -/
+
+theorem hG (k : ℕ) :
+    (∑ j ∈ range k, if Nat.Prime j then (1:ℝ) else 0)
+      = (Nat.primeCounting (k - 1) : ℝ) := by
+  rw [← Finset.sum_filter]
+  simp only [Nat.primeCounting_sub_one, Nat.primeCounting', Nat.count_eq_card_filter_range]
+  simp
+
+theorem abel_chain (L U : ℕ) (hLU : L < U) :
+    (∑ p ∈ (Ico L U).filter Nat.Prime, (p : ℝ)⁻¹)
+      = ((U - 1 : ℕ) : ℝ)⁻¹ * (Nat.primeCounting (U - 1) : ℝ)
+        - ((L : ℕ) : ℝ)⁻¹ * (Nat.primeCounting (L - 1) : ℝ)
+        - ∑ i ∈ Ico L (U - 1),
+            ((((i + 1 : ℕ) : ℝ))⁻¹ - ((i : ℕ) : ℝ)⁻¹) * (Nat.primeCounting i : ℝ) := by
+  rw [Finset.sum_filter]
+  have hstep : (∑ i ∈ Ico L U, if Nat.Prime i then ((i:ℕ):ℝ)⁻¹ else 0)
+      = ∑ i ∈ Ico L U, ((i:ℕ):ℝ)⁻¹ • (if Nat.Prime i then (1:ℝ) else 0) := by
+    exact Finset.sum_congr rfl fun i _ => by
+      by_cases hp : Nat.Prime i <;> simp [hp, smul_eq_mul]
+  rw [hstep]
+  rw [Finset.sum_Ico_by_parts (f := fun i : ℕ => ((i:ℕ):ℝ)⁻¹)
+        (g := fun i : ℕ => if Nat.Prime i then (1:ℝ) else 0) hLU]
+  simp only [smul_eq_mul, hG]
+  simp
+
+/-! ### Step 3d: algebraic helpers -/
+
+/-- `a⁻¹ * (C * a / w) = C / w` for `a ≠ 0`. -/
+theorem inv_mul_div_cancel {a C w : ℝ} (ha : a ≠ 0) :
+    a⁻¹ * (C * a / w) = C / w := by
+  field_simp [ha]
+
+/-- Antitone of `C / (x · log x)` on the cast interval `↑(L-1) .. ↑(U-1)`. -/
+theorem antitone_Icc (L U : ℕ) (hL : 16 ≤ L) :
+    AntitoneOn (fun x : ℝ => (2 * Real.log 4 + 1) / (x * Real.log x))
+      (Set.Icc (L - 1 : ℕ) (U - 1 : ℕ)) := by
+  have h3 : (3:ℕ) ≤ L - 1 := by omega
+  have hC : 0 ≤ 2 * Real.log 4 + 1 := by
+    have : 0 < Real.log 4 := Real.log_pos (by norm_num)
+    linarith
+  intro a ha b hb hab
+  have ha3 : (3:ℝ) ≤ a := le_trans (by exact_mod_cast h3) (Set.mem_Icc.mp ha).1
+  have hb3 : (3:ℝ) ≤ b := le_trans (by exact_mod_cast h3) (Set.mem_Icc.mp hb).1
+  show (2 * Real.log 4 + 1) / (b * Real.log b) ≤ (2 * Real.log 4 + 1) / (a * Real.log a)
+  rw [div_eq_mul_inv, div_eq_mul_inv]
+  exact mul_le_mul_of_nonneg_left
+    (antitone_inv_t_log_t (Set.mem_Ici.mpr ha3) (Set.mem_Ici.mpr hb3) hab) hC
+
+/-! ### Step 3e: the main Mertens-difference bound -/
+
+/-- **Mertens-difference bound** (§20 obligation 1): for `16 ≤ L < U`,
+
+    Σ_{L ≤ p < U} 1/p  ≤  (2·log 4 + 1)·(log log U − log log L) + (2·log 4 + 1)/log U
+
+obtained from Chebyshev `π(x) ≤ (2·log 4 + 1)·x/log x` by Abel summation
+(`abel_chain`) and comparison with `∫ dx/(x log x)`. -/
+theorem sumInvPrimes_Ico_le (L U : ℕ) (hL : 16 ≤ L) (hLU : L < U) :
+    ∑ p ∈ (Ico L U).filter Nat.Prime, (p : ℝ)⁻¹
+      ≤ (2 * Real.log 4 + 1) * (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))
+        + (2 * Real.log 4 + 1) / Real.log ↑U := by
+  rw [abel_chain L U hLU]
+  have hC0 : 0 < 2 * Real.log 4 + 1 := by
+    have h4 : 0 < Real.log 4 := Real.log_pos (by norm_num)
+    linarith
+  have hC0le : 2 * Real.log 4 + 1 ≤ 5 := by linarith [log_four_lt_two]
+  have hL0 : (0:ℝ) < ↑L := by exact_mod_cast (by omega : (0:ℕ) < L)
+  -- Term 1 (upper): Chebyshev at `U - 1`.
+  have hT1 : ((U - 1 : ℕ) : ℝ)⁻¹ * (Nat.primeCounting (U - 1) : ℝ)
+      ≤ (2 * Real.log 4 + 1) / Real.log ↑(U - 1) := by
+    have hU16 : 16 ≤ U - 1 := by omega
+    have hpos : (0:ℝ) < ↑(U - 1) := by exact_mod_cast (by omega : (0:ℕ) < U - 1)
+    have hne : (↑(U - 1) : ℝ) ≠ 0 := ne_of_gt hpos
+    calc ((U - 1 : ℕ) : ℝ)⁻¹ * (Nat.primeCounting (U - 1) : ℝ)
+          ≤ ((U - 1 : ℕ) : ℝ)⁻¹ * ((2 * Real.log 4 + 1) * ↑(U - 1) / Real.log ↑(U - 1)) :=
+        mul_le_mul_of_nonneg_left (cheb_pi (U - 1) hU16) (inv_nonneg.mpr (Nat.cast_nonneg _))
+      _ = (2 * Real.log 4 + 1) / Real.log ↑(U - 1) := inv_mul_div_cancel hne
+  -- Term 2 (lower): `π(L-1) ≥ π(15) = 6`.
+  have hT2 : (6:ℝ) / ↑L ≤ ((L : ℕ) : ℝ)⁻¹ * (Nat.primeCounting (L - 1) : ℝ) := by
+    have h15 : Nat.primeCounting 15 = 6 := by decide
+    have hle : Nat.primeCounting 15 ≤ Nat.primeCounting (L - 1) :=
+      Nat.monotone_primeCounting (by omega)
+    have hge : (6:ℝ) ≤ (Nat.primeCounting (L - 1) : ℝ) := by
+      have h15r : (Nat.primeCounting 15 : ℝ) = 6 := by exact_mod_cast h15
+      have hcast : (Nat.primeCounting 15 : ℝ) ≤ (Nat.primeCounting (L - 1) : ℝ) :=
+        by exact_mod_cast hle
+      linarith
+    calc (6:ℝ) / ↑L = ((L : ℕ) : ℝ)⁻¹ * 6 := by rw [div_eq_mul_inv]; ring
+      _ ≤ ((L : ℕ) : ℝ)⁻¹ * (Nat.primeCounting (L - 1) : ℝ) :=
+        mul_le_mul_of_nonneg_left hge (inv_nonneg.mpr (Nat.cast_nonneg _))
+  -- Per-term bound on the Abel remainder.
+  have hterm : ∀ i ∈ Ico L (U - 1),
+      -((2 * Real.log 4 + 1) / (↑i * Real.log ↑i))
+        ≤ ((((i + 1 : ℕ) : ℝ))⁻¹ - ((i : ℕ) : ℝ)⁻¹) * (Nat.primeCounting i : ℝ) := by
+    intro i hi
+    have hi16 : (16:ℕ) ≤ i := le_trans hL (Finset.mem_Ico.mp hi).1
+    have hnpos : (0:ℝ) < i := by exact_mod_cast (lt_of_lt_of_le (by norm_num) hi16)
+    have h1 : (1:ℕ) < i := lt_of_lt_of_le (by norm_num) hi16
+    have hlog : 0 < Real.log i := Real.log_pos (by exact_mod_cast h1)
+    have hcheb : (Nat.primeCounting i : ℝ) ≤ (2 * Real.log 4 + 1) * i / Real.log i :=
+      cheb_pi i hi16
+    have hdiff : (i:ℝ)⁻¹ - (((i + 1 : ℕ) : ℝ))⁻¹ = 1 / ((i:ℝ) * ((i:ℝ) + 1)) := by
+      push_cast
+      field_simp [ne_of_gt hnpos]
+      ring
+    have hle : ((i:ℝ)⁻¹ - (((i + 1 : ℕ) : ℝ))⁻¹) * (Nat.primeCounting i : ℝ)
+        ≤ (2 * Real.log 4 + 1) / ((i:ℝ) * Real.log i) := by
+      rw [hdiff]
+      have h1' : 0 ≤ 1 / ((i:ℝ) * ((i:ℝ) + 1)) := by positivity
+      refine le_trans (mul_le_mul_of_nonneg_left hcheb h1') ?_
+      have hp : (0:ℝ) ≤ (2 * Real.log 4 + 1) * i * Real.log i := by positivity
+      rw [_root_.div_mul_div_comm, div_le_div_iff₀ (by positivity) (by positivity)]
+      linarith
+    have hneg : ((((i + 1 : ℕ) : ℝ))⁻¹ - ((i : ℕ) : ℝ)⁻¹)
+        = -(((i:ℝ)⁻¹ - (((i + 1 : ℕ) : ℝ))⁻¹)) := by ring
+    rw [hneg, neg_mul]
+    exact neg_le_neg hle
+  have hsum := Finset.sum_le_sum hterm
+  have hR : -((∑ i ∈ Ico L (U - 1), (2 * Real.log 4 + 1) / (↑i * Real.log ↑i)))
+      ≤ ∑ i ∈ Ico L (U - 1),
+          ((((i + 1 : ℕ) : ℝ))⁻¹ - ((i : ℕ) : ℝ)⁻¹) * (Nat.primeCounting i : ℝ) := by
+    rw [Finset.sum_neg_distrib] at hsum
+    exact hsum
+  -- Sum bound via subset extension, shift, and integral comparison.
+  have hS : ∑ i ∈ Ico L (U - 1), (2 * Real.log 4 + 1) / (↑i * Real.log ↑i)
+      ≤ (2 * Real.log 4 + 1) * (Real.log (Real.log ↑(U - 1)) - Real.log (Real.log ↑(L - 1))) := by
+    have hsub : Ico L (U - 1) ⊆ Ico L U := by
+      intro i hi
+      simp only [Finset.mem_Ico] at *
+      omega
+    have hnn : ∀ i ∈ Ico L U, i ∉ Ico L (U - 1) →
+        0 ≤ (2 * Real.log 4 + 1) / (↑i * Real.log ↑i) := by
+      intro i hi _
+      have hi16 : (16:ℕ) ≤ i := le_trans hL (Finset.mem_Ico.mp hi).1
+      have hnpos : (0:ℝ) < i := by exact_mod_cast (lt_of_lt_of_le (by norm_num) hi16)
+      have h1 : (1:ℕ) < i := lt_of_lt_of_le (by norm_num) hi16
+      have hlog : 0 < Real.log i := Real.log_pos (by exact_mod_cast h1)
+      positivity
+    have hstep1 : ∑ i ∈ Ico L (U - 1), (2 * Real.log 4 + 1) / (↑i * Real.log ↑i)
+        ≤ ∑ i ∈ Ico L U, (2 * Real.log 4 + 1) / (↑i * Real.log ↑i) :=
+      sum_le_sum_of_subset_of_nonneg hsub hnn
+    have hshift : ∑ i ∈ Ico (L - 1) (U - 1),
+          ((fun j : ℕ => (2 * Real.log 4 + 1) / (↑j * Real.log ↑j)) (i + 1))
+        = ∑ i ∈ Ico L U, (2 * Real.log 4 + 1) / (↑i * Real.log ↑i) := by
+      rw [Finset.sum_Ico_add' (fun j : ℕ => (2 * Real.log 4 + 1) / (↑j * Real.log ↑j))
+            (L - 1) (U - 1) 1,
+          Nat.sub_add_cancel (by omega), Nat.sub_add_cancel (by omega)]
+    have hint : ∫ x in (L - 1 : ℕ)..(U - 1 : ℕ), (2 * Real.log 4 + 1) / (x * Real.log x)
+        = (2 * Real.log 4 + 1) * (Real.log (Real.log ↑(U - 1)) - Real.log (Real.log ↑(L - 1))) := by
+      have hL1 : (15:ℕ) ≤ L - 1 := by omega
+      have h1 : (1:ℝ) < ↑(L - 1) := by exact_mod_cast (lt_of_lt_of_le (by norm_num) hL1)
+      have h2 : (↑(L - 1) : ℝ) < ↑(U - 1) := by
+        have : L - 1 < U - 1 := by omega
+        exact_mod_cast this
+      simp only [div_eq_mul_inv, intervalIntegral.integral_const_mul]
+      rw [intervalIntegral.integral_congr fun x _ => by rw [mul_inv, ← div_eq_mul_inv],
+        integral_inv_div_log h1 (lt_trans h1 h2)]
+    calc ∑ i ∈ Ico L (U - 1), (2 * Real.log 4 + 1) / (↑i * Real.log ↑i)
+          ≤ ∑ i ∈ Ico L U, (2 * Real.log 4 + 1) / (↑i * Real.log ↑i) := hstep1
+      _ = ∑ i ∈ Ico (L - 1) (U - 1),
+            ((fun j : ℕ => (2 * Real.log 4 + 1) / (↑j * Real.log ↑j)) (i + 1)) := hshift.symm
+      _ = ∑ i ∈ Ico (L - 1) (U - 1), (2 * Real.log 4 + 1) / (↑(i + 1) * Real.log ↑(i + 1)) := by
+        exact Finset.sum_congr rfl fun _ _ => rfl
+      _ ≤ ∫ x in (L - 1 : ℕ)..(U - 1 : ℕ), (2 * Real.log 4 + 1) / (x * Real.log x) :=
+        AntitoneOn.sum_le_integral_Ico (by omega) (antitone_Icc L U hL)
+      _ = (2 * Real.log 4 + 1) * (Real.log (Real.log ↑(U - 1)) - Real.log (Real.log ↑(L - 1))) := hint
+  -- Deficit arithmetic.
+  have hC0mid : (2 * Real.log 4 + 1) * (1 / ↑L) = (2 * Real.log 4 + 1) / ↑L := by
+    rw [div_eq_mul_inv, div_eq_mul_inv, one_mul]
+  have hC0divle : (2 * Real.log 4 + 1) / ↑L ≤ 6 / ↑L := by
+    rw [div_le_div_iff₀ hL0 hL0]
+    refine le_trans (mul_le_mul_of_nonneg_right hC0le (le_of_lt hL0)) ?_
+    linarith
+  have hQ : (1 / Real.log ↑(U - 1) - 1 / Real.log ↑U)
+      + (Real.log (Real.log ↑(U - 1)) - Real.log (Real.log ↑(L - 1)))
+      - (Real.log (Real.log ↑U) - Real.log (Real.log ↑L)) ≤ 1 / ↑L := by
+    linarith [inv_log_diff_le hL hLU, log_log_diff_le hL, log_log_mono hL hLU, hpq L hL]
+  have hkey : (2 * Real.log 4 + 1) * ((1 / Real.log ↑(U - 1) - 1 / Real.log ↑U)
+        + (Real.log (Real.log ↑(U - 1)) - Real.log (Real.log ↑(L - 1)))
+        - (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))) ≤ 6 / ↑L := by
+    have hmul : (2 * Real.log 4 + 1) * ((1 / Real.log ↑(U - 1) - 1 / Real.log ↑U)
+          + (Real.log (Real.log ↑(U - 1)) - Real.log (Real.log ↑(L - 1)))
+          - (Real.log (Real.log ↑U) - Real.log (Real.log ↑L)))
+        ≤ (2 * Real.log 4 + 1) * (1 / ↑L) :=
+      mul_le_mul_of_nonneg_left hQ (le_of_lt hC0)
+    rw [hC0mid] at hmul
+    exact le_trans hmul hC0divle
+  have hfac : (2 * Real.log 4 + 1) * ((1 / Real.log ↑(U - 1) - 1 / Real.log ↑U)
+        + (Real.log (Real.log ↑(U - 1)) - Real.log (Real.log ↑(L - 1)))
+        - (Real.log (Real.log ↑U) - Real.log (Real.log ↑L)))
+      = ((2 * Real.log 4 + 1) / Real.log ↑(U - 1))
+        + ((2 * Real.log 4 + 1) * (Real.log (Real.log ↑(U - 1)) - Real.log (Real.log ↑(L - 1))))
+        - ((2 * Real.log 4 + 1) * (Real.log (Real.log ↑U) - Real.log (Real.log ↑L)))
+        - ((2 * Real.log 4 + 1) / Real.log ↑U) := by
+    simp only [div_eq_mul_inv]
+    ring
+  linarith [hT1, hT2, hR, hS, hfac, hkey]
+
+end FlMertens

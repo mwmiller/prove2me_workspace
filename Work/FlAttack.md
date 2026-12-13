@@ -1122,8 +1122,9 @@ recursion's own `u < 1` guard).
 * `pow_add` already points the way you want (`p^(m+n) = p^m * p^n`).
 
 **Status:** count-vector constraints (a)–(e) all closed; peel recursion
-(density factor) closed as `winMu_le` (§7b, commit `ebcad1f`).  Remaining §20
-obligations: Mertens-difference (Chebyshev), box-sum boundedness,
+(density factor) closed as `winMu_le` (§7b, commit `ebcad1f`);
+Mertens-difference closed as `sumInvPrimes_Ico_le` (§24, `Work/FlMertens.lean`).
+Remaining §20 obligations: box-sum boundedness,
 `rest/V` convergence, `e_n ≤ τ^n/n!`, `A_k`, E-form assembly.
 
 ## §23. Peel recursion formalized: `winMu_le` GREEN (2026-12-12, `ebcad1f`)
@@ -1192,3 +1193,63 @@ fallback) yields `factor_v · Π_ℓ S_ℓ` exactly as §20 prescribes.
   first and the list lemmas never see their pattern); split into three
   sequential `simp only` calls;
 * `ring` closes `a = b` goals; use `le_of_eq (by ring)` for `≤`.
+
+## §24. Mertens-difference bound GREEN: `sumInvPrimes_Ico_le` (2026-12-12)
+
+**File:** `Work/FlMertens.lean` — zero errors, zero warnings.
+
+**Statement** (§20 obligation 1, RH-independent):
+
+    theorem sumInvPrimes_Ico_le (L U : ℕ) (hL : 16 ≤ L) (hLU : L < U) :
+        ∑ p ∈ (Ico L U).filter Nat.Prime, (p : ℝ)⁻¹
+          ≤ (2 * Real.log 4 + 1) * (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))
+            + (2 * Real.log 4 + 1) / Real.log ↑U
+
+Constant `C₀ = 2·log 4 + 1 ≈ 3.772` (Chebyshev `π(x) ≤ C₀·x/log x` from
+mathlib's `Chebyshev.pi_le_log4_mul_div`; the originally planned `log 4 + 1`
+is *not* obtainable — the explicit theorem gives `2·log 4`).  Budget check:
+§20's `casc/V` peak rescales ×3.772 → ≈5.3e-2 vs density budget 0.1681
+(~3× margin); asymptotic `casc → 0` unchanged.
+
+**Proof architecture** (all in `Work/FlMertens.lean`):
+
+1. **Abel chain** `abel_chain L U hLU` rewrites the prime sum into
+   `(T1 − T2) − R` with `T_i = π(·)/(·)` endpoint terms and
+   `R = ∑_{L ≤ i < U−1} (1/(i+1) − 1/i)·π(i)` (partial summation, from
+   `Finset.sum_Ico_by_parts`; `hG : ∑_{j<k} 1{Prime j} = π(k−1)`).
+2. **hT1** (upper): `cheb_pi (U−1)` + `inv_mul_div_cancel` — custom helper
+   `a⁻¹ * (C * a / w) = C / w` (proved by `field_simp [ha]` alone; a `ring`
+   after it errors "no goals").
+3. **hT2** (lower): `π(L−1) ≥ π(15) = 6` (`decide`) via
+   `Nat.monotone_primeCounting`, `mul_le_mul_of_nonneg_left`.
+4. **hterm**: per-term `−C₀/(i·log i) ≤ (1/(i+1) − 1/i)·π(i)` — from
+   ProbeH's per-term bound (`hcheb` = `cheb_pi i hi16`), algebraic core
+   `1/(i(i+1)) · (C₀·i/log i) ≤ C₀/(i·log i)` via `div_mul_div_comm` +
+   `div_le_div_iff₀`; sign flip by `ring` + `neg_le_neg`. Then
+   `Finset.sum_le_sum` + `Finset.sum_neg_distrib`.
+5. **hS** (sum → integral): subset `Ico L (U−1) ⊆ Ico L U` +
+   `sum_le_sum_of_subset_of_nonneg` (nonneg via `log_nat_ge_two`,
+   `Real.log_pos`, `positivity`), shift `Finset.sum_Ico_add'` +
+   `Nat.sub_add_cancel` (rw closes by rfl after beta — do **not** append a
+   `simp only [Beta]`; `Beta` is not a lemma identifier), then
+   `AntitoneOn.sum_le_integral_Ico` (custom `antitone_Icc` from mathlib's
+   `antitone_inv_t_log_t`) and integral eval `integral_inv_div_log`
+   (ProbeI D2 pattern: `div_eq_mul_inv` + `intervalIntegral.integral_const_mul`
+   + `integral_congr` + `mul_inv ← div_eq_mul_inv`).
+6. **Deficit arithmetic**: `hfac` (`simp only [div_eq_mul_inv]; ring`), then
+   `hQ : d1 + d3 − d2 ≤ 1/L` by linarith from `inv_log_diff_le` +
+   `log_log_diff_le` + `log_log_mono` + `hpq`, `hkey : C₀·(…) ≤ 6/L` via
+   `mul_le_mul_of_nonneg_left` + `div_le_div_iff₀` + `C₀ ≤ 5`
+   (`log_four_lt_two`), final `linarith [hT1, hT2, hR, hS, hfac, hkey]`.
+
+**Lean gotchas recorded:**
+
+* `rw` closes the goal by `rfl` (up to defeq) after its last rewrite — a
+  trailing tactic then errors `No goals to be solved`;
+* `Beta` is not a lemma — beta-reduce with
+  `exact Finset.sum_congr rfl fun _ _ => rfl` (or let `rw`'s rfl-close do it);
+* `field_simp [ha]` alone can close `a⁻¹ * (C * a / w) = C / w` — appending
+  `ring` then errors;
+* `abel_chain` takes its naturals explicitly: `rw [abel_chain L U hLU]`;
+* numeric literals in inequalities default to `ℕ` — anchor with `(1 : ℝ)`
+  or a `Real.log` occurrence.
