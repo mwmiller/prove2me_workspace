@@ -1599,3 +1599,91 @@ obligations), but nothing suggests `A_k` becomes load-bearing.
    `3.68e-4 + 2.75e-5·ln z` into a proved `≤ 0.1681` for all large `z`.
 
 *Dropped:* `A_k` count bound (this section).
+
+## §29. A *provable* weighted Mertens bound suffices — measured, 1.7–1.9× headroom, flat in `z` (2026-12-13)
+
+§27.1 obligation 2 asked for `Σ_{q<p<z} p^γ/(p−1)` bounded in the regime
+`γ·ln z = Θ(1)`, and §28 left it as the open pole.  This section **closes the
+question empirically**: a closed-form bound that is routine to prove in Lean
+already keeps `bound/V` under budget.
+
+### Why a bound is needed at all
+
+`esymm_windowed_le` (§28, commit `0fa0d8a`) turns the windowed tail into
+`Y^(−α)·(Σ_i sz_i^α·w_i)^k/k!`, and in the band model that last sum is
+exactly `τ_α(q,z) = Σ_{q<p<z} p^α/(p−1)`.  The reference implementation
+computes it *exactly* by anchored log-prefix sums (`build_L` / `log_range` of
+`fl2noA.py`).  A Lean proof cannot: it needs an inequality.
+
+### The sensitivity experiment (this is the load-bearing number)
+
+Patch `fl2noA.py` so `logB[i] = min_γ [logpref + k·(lt + LOGF) − lgamma]`,
+i.e. inflate **every** `τ_γ` by a constant factor `F = e^LOGF`, and re-run
+`bound()` at `z = 10⁶`:
+
+| `LOGF` | 0 | 0.05 | 0.1 | 0.15 | 0.2 | 0.3 | 1.0 |
+|---|---|---|---|---|---|---|---|
+| `bound/V` | 5.09e-3 | 5.77e-3 | 6.65e-3 | 7.78e-3 | 9.23e-3 | 1.35e-2 | **4.42e-1** |
+
+Budget is `0.1681`, so the whole assembly tolerates only `F ≈ e^0.7 ≈ 2`
+(`bound/V ≈ 5.09e-3·e^{5·LOGF}`, effective `k ≈ 5`).  **The weighted Mertens
+bound must be sharp to within a factor ≈ 2.**  Any argument that loses
+`z^γ·τ_0` (the trivial factor-out, `F = e^s`) or a three-piece dyadic split
+(`F ≈ 10⁺`) is dead on arrival.
+
+### The bound that works
+
+`fl2P.py` (`TAU_PROV=1`) replaces the exact prefix sum by
+
+```
+γ ≥ 0,  s := γ·ln z ≥ 1 :   τ_γ(q,z) ≤ ln(ln z / ln q) + 4.2 + 1.4·e^s/s
+γ ≥ 0,  0 < s < 1       :   τ_γ(q,z) ≤ e·ln(ln z / ln q) + 1.2
+γ <  0                  :   τ_γ(q,z) ≤ q^γ · ( ln(ln z / ln q) + 1 )
+```
+
+(the `+1.2`-class constants absorb `Σ p^γ/(p(p−1))`, since `1/(p−1) = 1/p +
+1/(p(p−1))` and `Σ_{p>3} p^{γ−2} ≤ Σ_{n>3} n^{−3/2}` for `γ ≤ 1`, while for
+`γ > 1` the tail is `z^{γ−1}/((γ−1)ln z) = e^s/(z(γ−1)ln z)`, negligible).
+
+### Results
+
+| z | `bound/V` exact `τ` | `bound/V` **provable** `τ` | headroom |
+|---|---|---|---|
+| 10⁵ | 4.28e-3 | **8.94e-2** | 1.88× |
+| 3·10⁵ | 4.69e-3 | **9.66e-2** | 1.74× |
+| 10⁶ | 5.09e-3 | **8.88e-2** | 1.89× |
+| 3·10⁶ | 5.43e-3 | **9.66e-2** | 1.74× |
+| 10⁷ | 5.59e-3 | **9.04e-2** | 1.86× |
+
+Budget `0.1681`.  Two things matter:
+
+* **`validate` still passes** (`violations = 0` at z = 100/150/200), i.e. the
+  closed form really is an *upper* bound on the true `O(q)` — the route stays
+  sound, not just numerically lucky;
+* **`bound/V` is flat in `z`** (8.9e-2 → 9.7e-2 → 8.9e-2 → 9.7e-2 → 9.0e-2
+  over `z = 10⁵…10⁷`), unlike the exact-`τ` series which grows ×1.10/decade.
+  The `ln(ln z/ln q)` term is offset by the optimizer pushing `s = γ·ln z`
+  up until `e^s/s ≳ ln ln z`; analytically `B_k ≈ e^{f}/k!` with
+  `f = −5s + k·ln(ln(ln z/ln q) + 4.2 + 1.4e^s/s)`, whose minimum drifts only
+  like `2 ln ln ln z`.
+
+### Lean obligations this creates (§27.1 item 2, now concrete)
+
+1. **Mertens difference** `Σ_{q<p<z} 1/p ≤ ln(ln z/ln q) + C` — already in
+   `Work/FlMertens.lean` (`sumInvPrimes_Ico_le`, `sumInvPrimesSub_one_Ico_le`,
+   `sumInvPrimes_window_le`); needs restating at interval `[q, z]` rather than
+   the Step-3g window form.
+2. **Integral bound** `∫₁^s e^v/v dv ≤ 1.4·e^s/s` for `s ≥ 1` (proved by
+   splitting `[1, s/2] ∪ [s/2, s]` and using `1/v ≤ 2/s` on the top half);
+   plus `∫_{lo}^1 e^v/v dv ≤ ln(1/lo) + (e−1)`.
+3. **`γ < 0` monotonicity** `p^γ ≤ q^γ` on `q ≤ p` — one line.
+4. **`γ ≥ 0` factor-out** `p^γ ≤ z^γ` on the *lower* piece only, where the
+   window is `[q, e^{1/γ}]`.
+5. Substitute the resulting `τ` bound into `esymm_windowed_le` and take the
+   `min_α` — §27.1 item 3.
+
+No grid: `α = γ*(z)` stays a closed-form choice; the `min` in `B_k` is over
+the *bound*, which is now a smooth function of `s`.
+
+*Probe:* `fl2P.py` (patch of `fl2noA.py`, guarded by `TAU_PROV=1`); the patch
+body is quoted above, so the experiment is reproducible from this file alone.
