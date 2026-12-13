@@ -1525,3 +1525,77 @@ of `z`.  Remaining obligations:
    divergent-band case of §27's option (b), which this correction re-enables:
    option (a)'s ADM-restricted set remains an alternative, but (b) no longer
    needs the divergent band to fail on its own.
+
+## §28. `A_k` is inert; the assembly is `min(B_k, C_k)` (2026-12-13, `0fa0d8a`)
+
+**Question.** §17/§18 assemble `Ū(q) = Σ_k min(A_k, B_k, C_k)`.  Does the
+Lean proof have to carry the `A_k` count bound (hockey-stick + the
+`max`/`erase` injection), or can it drop to `min(B_k, C_k)`?
+
+**Answer: drop it.**  `A_k` is numerically inert.
+
+| z | with `A_k` | without `A_k` | ratio |
+|---|---|---|---|
+| 10³ | 2.7289e-3 | 2.7289e-3 | 1.000000 |
+| 10⁴ | 3.4997e-3 | 3.4997e-3 | 1.000000 |
+| 10⁵ | 4.2811e-3 | 4.2811e-3 | 1.000000 |
+| 3·10⁵ | 4.6859e-3 | 4.6859e-3 | 1.000000 |
+| 10⁶ | 5.0853e-3 | 5.0853e-3 | 1.000000 |
+| 3·10⁶ | 5.4309e-3 | 5.4309e-3 | 1.000000 |
+| 10⁷ | 5.5868e-3 | 5.5868e-3 | 1.000000 |
+
+(`fl2cas2.py` vs. `fl2noA.py`, same `bound()` with `min(A,B,C)` →
+`min(B,C)`; `validate` still reports `violations = 0` at z = 100…500.)
+
+**Why it never binds.**  `A_k = 1.5^k/Y · C(N, k)` with `N = π(z) − π(q)`
+and `Y = D/q³`.  `C(N,k)` is only *small* when `k` is at or above `N`, and
+`N` is at its smallest for `q` close to `z` — precisely the terms whose
+weight `ν(q)·P(q)` is negligible (`ν(q) ≈ 1/z`, `P(q) ≈ e^{−γ}/ln z`).  For
+the small `q` that carry the sum, `N ≈ π(z)` is enormous and `A_k` is
+astronomically *larger* than `B_k`, so `min` picks `B_k` or `C_k` anyway.
+Sanity check at z = 10⁶: dropping `A_k` changes the total by 0 of the 5
+significant digits; the only `q` where `Ū/O` degrades (z = 150, `max U/O`
+3.9e12) has `O ≈ 1e-30`, so its absolute contribution is invisible.
+
+**Validity is unaffected.**  `A_k`, `B_k`, `C_k` are three *independent*
+upper bounds on the same windowed tail; the min of valid bounds is valid.
+`B_k` alone is always valid — it is the tilt + elementary-symmetric bound
+(no cascade hypothesis).  `C_k` is `+∞` (i.e. absent) outside the cascade
+range `q < z^{1/3}`, so `min(B_k, C_k)` degenerates to `B_k` there, exactly
+as the reference implementation already does.  What `C_k` buys is *tightness*
+for small `q`, where §16 showed bare `B_k` crosses budget near z ≈ 10¹⁶.
+
+**Headroom check.**  The bound grows slowly: 5.09e-3 → 5.59e-3 over
+z = 10⁶ → 10⁷, i.e. ×1.10 for a decade in z (slower than `ln z`, ×1.17).
+Linear-in-`ln z` extrapolation to z = 10¹⁶ (`ln z` 16.1 → 36.8) gives
+≈ 1.3e-2, and even `(ln z)²` gives ≈ 2.9e-2 — against a budget of 0.1681,
+a 5–13× margin.  A formal asymptotic argument is still owed (see
+obligations), but nothing suggests `A_k` becomes load-bearing.
+
+### Lean landed this section (`df167fa`, `94b1828`, `0fa0d8a`)
+
+* `sum_range_choose_eq`, `sum_choose_card_filter_lt` — the sorting-free
+  hockey-stick `∑_{m ∈ s} C(#{r < m}, k) = C(|s|, k+1)`.  Kept as the
+  `A_k` engine should it ever be needed; **not on the critical path**.
+* `rpow_indicator_le`, `indicator_le_mul_rpow` — §27.1 obligation 1:
+  `1{Y ≤ t} ≤ (t/Y)^α ≤ Y^(−α)·t^α` for `α ≥ 0`.
+* `esymm_windowed_le` — **the `B_k` bound**:
+  `∑_{u ∈ P_k(s), Y ≤ ∏u} ∏ w ≤ Y^(−α)·(∑ sz^α·w)^k / k!`.
+  Tilt trades the window for one power of `Y^(−α)`; `esymm_le` finishes.
+* `esymm_le_mul` / `esymm_le` weakened to **s-local** nonneg
+  (`∀ i ∈ s, 0 ≤ τ i` instead of `∀ i, 0 ≤ τ i`): every `u ∈ P_k(s)` sits
+  inside `s`, so values outside `s` enter neither side.  Needed because the
+  prime weight `(r−1)⁻¹` is *not* nonnegative at `r = 0`.
+
+### Obligations after §28
+
+1. **Weighted Mertens** `Σ p^γ/(p−1)` at `γ·ln z = Θ(1)` — §27.1 item 2,
+   an Abel variant of FlMertens 3e/3f/3g carrying `p^γ`;
+2. **γ\* substitution** into `min(A,B,C)` → now `min(B,C)` — §27.1 item 3;
+3. **`rest/V` convergence** (§20);
+4. **E-form assembly** (§20) — the recursion `E_Q = E_{Q∖q} − ν(q)·B_raw(q)`
+   and its upward-closure lemmas;
+5. **Budget asymptotics**: turn the §18 residual fit
+   `3.68e-4 + 2.75e-5·ln z` into a proved `≤ 0.1681` for all large `z`.
+
+*Dropped:* `A_k` count bound (this section).
