@@ -197,4 +197,90 @@ theorem winMu_le_band (z : ℕ) (bot top : ℕ → ℝ) (W : ℝ)
     (fun j => band_hS z (bot j) (top j) j)
     (fun j c => band_hB z (bot j) (top j) W hz (hbot j) (h16 j) hW j c)
 
+/-! ### Count-vector box sums (Work/FlAttack.md §18–§20, obligation 3)
+
+The `C_k` bound of the assembly sums count-vector weights
+`w_v = Π_l τ_l^{n_l}/n_l!` over admissible vectors with `Σ n_l = k`.
+Two elementary facts carry it:
+
+* the **multinomial identity** `Σ_{Σn=k} Π τ_l^{n_l}/n_l! = τ^k/k!`
+  (`sum_countWt_eq`), so restricting to admissible vectors only shrinks
+  the sum (`sum_countWt_le`) — this is exactly the "dropping invalid
+  vectors only shrinks" step of §18's `C_k ≤ B_k` validity argument;
+* the **elementary-symmetric bound** `e_k ≤ τ^k/k!` (`esymm_le`): the
+  weight-`k` subset sum of a range is at most `τ^k/k!` — the per-range
+  estimate `e_n ≤ τ^n/n!` of §18. -/
+
+section BoxSum
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The **weight of a count vector**: `Π_i τ_i^{n_i}/n_i!` — the term `w_v`
+of the box sum (§19/§20). -/
+noncomputable def countWt (τ : ι → ℝ) (n : ι → ℕ) : ℝ :=
+  ∏ i, τ i ^ n i / (n i).factorial
+
+@[simp] theorem countWt_eq (τ : ι → ℝ) (n : ι → ℕ) :
+    countWt τ n = ∏ i, τ i ^ n i / (n i).factorial :=
+  rfl
+
+/-- Count-vector weights are nonnegative when the band sums are. -/
+theorem countWt_nonneg {τ : ι → ℝ} (hτ : ∀ i, 0 ≤ τ i) (n : ι → ℕ) :
+    0 ≤ countWt τ n :=
+  Finset.prod_nonneg fun i _ =>
+    div_nonneg (pow_nonneg (hτ i) _) (Nat.cast_nonneg _)
+
+/-- **Multinomial identity** (§18 obligation 3): summed over *all* count
+vectors of total mass `k`, the weights telescope to `τ^k/k!` exactly —
+`Finset.sum_pow_eq_sum_piAntidiag` divided by `k!`. -/
+theorem sum_countWt_eq [DecidableEq ι] (τ : ι → ℝ) (k : ℕ) :
+    ∑ n ∈ Finset.piAntidiag Finset.univ k, countWt τ n
+      = (∑ i, τ i) ^ k / (k.factorial : ℝ) := by
+  calc
+    ∑ n ∈ Finset.piAntidiag Finset.univ k, countWt τ n
+        = ∑ n ∈ Finset.piAntidiag Finset.univ k,
+            ((Nat.multinomial Finset.univ n : ℝ) * ∏ i, τ i ^ n i)
+              / (k.factorial : ℝ) :=
+      Finset.sum_congr rfl fun n hn => by
+        have hsum : ∑ i ∈ Finset.univ, n i = k :=
+          (Finset.mem_piAntidiag.mp hn).1
+        have hspec := Nat.multinomial_spec (s := Finset.univ) (f := n)
+        rw [hsum] at hspec
+        rw [countWt_eq, Finset.prod_div_distrib]
+        -- ⊢ (∏ i, τ i ^ n i) / ∏ i, ↑(n i)!
+        --     = (↑(multinomial univ n) * ∏ i, τ i ^ n i) / ↑k!
+        have hQ0 : (0:ℝ) < ∏ i ∈ Finset.univ, ((n i).factorial : ℝ) :=
+          Finset.prod_pos fun i _ => Nat.cast_pos.mpr (Nat.factorial_pos _)
+        have hk0 : (0:ℝ) < k.factorial :=
+          Nat.cast_pos.mpr (Nat.factorial_pos _)
+        have hcast : (∏ i ∈ Finset.univ, ((n i).factorial : ℝ))
+            * (Nat.multinomial Finset.univ n : ℝ) = (k.factorial : ℝ) := by
+          rw [← Nat.cast_prod, ← Nat.cast_mul, hspec]
+        have hm : (Nat.multinomial Finset.univ n : ℝ)
+            = (k.factorial : ℝ) / ∏ i ∈ Finset.univ, ((n i).factorial : ℝ) :=
+          (eq_div_iff hQ0.ne').mpr ((mul_comm _ _).trans hcast)
+        rw [hm]
+        field_simp [hQ0.ne', hk0.ne']
+    _ = (∑ n ∈ Finset.piAntidiag Finset.univ k,
+            (Nat.multinomial Finset.univ n) * ∏ i, τ i ^ n i)
+          / (k.factorial : ℝ) :=
+      (Finset.sum_div _ _ _).symm
+    _ = (∑ i, τ i) ^ k / (k.factorial : ℝ) := by
+      rw [Finset.sum_pow_eq_sum_piAntidiag]
+
+/-- **Box bound** (§20 obligation 3, multinomial half): summing count-vector
+weights over *any* set of vectors of total mass `k` never exceeds `τ^k/k!` —
+the admissibility constraints (a)–(e) can only shrink the box. -/
+theorem sum_countWt_le [DecidableEq ι] {τ : ι → ℝ} (hτ : ∀ i, 0 ≤ τ i)
+    (k : ℕ) (V : Finset (ι → ℕ)) (hV : ∀ n ∈ V, ∑ i, n i = k) :
+    ∑ n ∈ V, countWt τ n ≤ (∑ i, τ i) ^ k / (k.factorial : ℝ) := by
+  classical
+  have hsub : V ⊆ Finset.piAntidiag Finset.univ k := fun n hn =>
+    Finset.mem_piAntidiag.mpr ⟨hV n hn, fun i _ => Finset.mem_univ i⟩
+  refine le_trans
+    (Finset.sum_le_sum_of_subset_of_nonneg hsub fun n _ _ => countWt_nonneg hτ n)
+    (le_of_eq (sum_countWt_eq τ k))
+
+end BoxSum
+
 end FlBand
