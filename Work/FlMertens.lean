@@ -537,4 +537,90 @@ theorem sumInvPrimes_Ico_le (L U : ℕ) (hL : 16 ≤ L) (hLU : L < U) :
     ring
   linarith [hT1, hT2, hR, hS, hfac, hkey]
 
+/-! ### Step 3f: transfer to the `1/(p−1)` form (§20 density-factor input) -/
+
+/-- **`1/(p−1)` transfer**: for `16 ≤ L < U`,
+
+    Σ_{L ≤ p < U} 1/(p−1)  ≤  (2·log 4 + 1)·(log log U − log log L)
+                               + (2·log 4 + 1)/log U + 1/(L−1)
+
+from `1/(p−1) = 1/p + 1/(p(p−1))` and the telescoping tail
+`Σ_{L ≤ p < U} 1/(p(p−1)) ≤ Σ_{n ≥ L} 1/(n(n−1)) = 1/(L−1) − 1/(U−1)`. -/
+theorem sumInvPrimesSub_one_Ico_le (L U : ℕ) (hL : 16 ≤ L) (hLU : L < U) :
+    ∑ p ∈ (Ico L U).filter Nat.Prime, (((p : ℝ) - 1)⁻¹)
+      ≤ (2 * Real.log 4 + 1) * (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))
+        + (2 * Real.log 4 + 1) / Real.log ↑U + 1 / (↑L - 1) := by
+  -- Pointwise split: 1/(p−1) = 1/p + 1/(p(p−1)).
+  have hsplit : ∀ p ∈ (Ico L U).filter Nat.Prime,
+      (((p : ℝ) - 1)⁻¹) = (p : ℝ)⁻¹ + ((p : ℝ)⁻¹ * (((p : ℝ) - 1)⁻¹)) := by
+    intro p hp
+    have hp16 : (16:ℕ) ≤ p :=
+      le_trans hL (Finset.mem_Ico.mp (Finset.mem_filter.mp hp).1).1
+    have h1 : (1:ℝ) < (p : ℝ) := by exact_mod_cast (lt_of_lt_of_le (by norm_num) hp16)
+    have hne : ((p : ℝ) - 1) ≠ 0 := ne_of_gt (by linarith)
+    field_simp [hne]
+    try ring
+  -- Nonnegativity of the tail summand.
+  have hnn : ∀ n ∈ Ico L U, 0 ≤ ((n : ℝ)⁻¹ * (((n : ℝ) - 1)⁻¹)) := by
+    intro n hn
+    have hn16 : (16:ℕ) ≤ n := le_trans hL (Finset.mem_Ico.mp hn).1
+    have h1 : (1:ℝ) < (n : ℝ) := by exact_mod_cast (lt_of_lt_of_le (by norm_num) hn16)
+    exact mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _)) (inv_nonneg.mpr (by linarith))
+  -- Per-term identity: 1/(n(n−1)) = 1/(n−1) − 1/n.
+  have hstep : ∀ n ∈ Ico L U, ((n : ℝ)⁻¹ * (((n : ℝ) - 1)⁻¹))
+      = (((n : ℝ) - 1)⁻¹ - (n : ℝ)⁻¹) := by
+    intro n hn
+    have hn16 : (16:ℕ) ≤ n := le_trans hL (Finset.mem_Ico.mp hn).1
+    have h1 : (1:ℝ) < (n : ℝ) := by exact_mod_cast (lt_of_lt_of_le (by norm_num) hn16)
+    have hne : ((n : ℝ) - 1) ≠ 0 := ne_of_gt (by linarith)
+    field_simp [hne]
+    try ring
+  -- Telescope: Σ (1/(n−1) − 1/n) = 1/(L−1) − 1/(U−1).
+  have htelesc : ∑ n ∈ Ico L U, (((n : ℝ) - 1)⁻¹ - (n : ℝ)⁻¹)
+      = 1 / (↑L - 1) - 1 / (↑U - 1) := by
+    have hcast : ∀ n : ℕ, ((n + 1 : ℕ) : ℝ) - 1 = (n : ℝ) := fun n => by push_cast; ring
+    have hp : ∀ n ∈ Ico L U, (((n : ℝ) - 1)⁻¹ - (n : ℝ)⁻¹)
+        = ((fun k : ℕ => ((k : ℝ) - 1)⁻¹) n
+            - (fun k : ℕ => ((k : ℝ) - 1)⁻¹) (n + 1)) := by
+      intro n hn
+      show ((n : ℝ) - 1)⁻¹ - (n : ℝ)⁻¹
+ = ((n : ℝ) - 1)⁻¹ - (((n + 1 : ℕ) : ℝ) - 1)⁻¹
+      rw [show ((n + 1 : ℕ) : ℝ) - 1 = (n : ℝ) from hcast n]
+    have hneg : ∀ n ∈ Ico L U, ((fun k : ℕ => ((k : ℝ) - 1)⁻¹) n
+            - (fun k : ℕ => ((k : ℝ) - 1)⁻¹) (n + 1))
+        = -((fun k : ℕ => ((k : ℝ) - 1)⁻¹) (n + 1)
+            - (fun k : ℕ => ((k : ℝ) - 1)⁻¹) n) := fun _ _ => by ring
+    rw [Finset.sum_congr rfl hp, Finset.sum_congr rfl hneg, Finset.sum_neg_distrib,
+      Finset.sum_Ico_sub (fun k : ℕ => ((k : ℝ) - 1)⁻¹) (Nat.le_of_lt hLU)]
+    simp only [one_div]
+    ring
+  -- Tail bound: sum over primes ≤ sum over all n in the interval.
+  have htail : ∑ p ∈ (Ico L U).filter Nat.Prime, ((p : ℝ)⁻¹ * (((p : ℝ) - 1)⁻¹))
+      ≤ ∑ n ∈ Ico L U, ((n : ℝ)⁻¹ * (((n : ℝ) - 1)⁻¹)) :=
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset Nat.Prime (Ico L U))
+      fun i hi _ => hnn i hi
+  have htail' : ∑ n ∈ Ico L U, ((n : ℝ)⁻¹ * (((n : ℝ) - 1)⁻¹)) ≤ 1 / (↑L - 1) := by
+    rw [Finset.sum_congr rfl hstep, htelesc]
+    have hU16 : (16:ℕ) ≤ U := le_trans hL hLU.le
+    have hUpos : (0:ℝ) ≤ ((U : ℝ) - 1) := by
+      have : (16:ℝ) ≤ (U : ℕ) := by exact_mod_cast hU16
+      linarith
+    have hzero : (0:ℝ) ≤ 1 / (↑U - 1) := div_nonneg (by norm_num) hUpos
+    linarith
+  have hmain := sumInvPrimes_Ico_le L U hL hLU
+  calc∑ p ∈ (Ico L U).filter Nat.Prime, (((p : ℝ) - 1)⁻¹)
+      = ∑ p ∈ (Ico L U).filter Nat.Prime,
+          ((p : ℝ)⁻¹ + ((p : ℝ)⁻¹ * (((p : ℝ) - 1)⁻¹))) :=
+        Finset.sum_congr rfl hsplit
+    _ = ∑ p ∈ (Ico L U).filter Nat.Prime, (p : ℝ)⁻¹
+        + ∑ p ∈ (Ico L U).filter Nat.Prime, ((p : ℝ)⁻¹ * (((p : ℝ) - 1)⁻¹)) :=
+        Finset.sum_add_distrib
+    _ ≤ ((2 * Real.log 4 + 1) * (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))
+          + (2 * Real.log 4 + 1) / Real.log ↑U)
+          + ∑ n ∈ Ico L U, ((n : ℝ)⁻¹ * (((n : ℝ) - 1)⁻¹)) :=
+        add_le_add hmain htail
+    _ ≤ ((2 * Real.log 4 + 1) * (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))
+          + (2 * Real.log 4 + 1) / Real.log ↑U) + 1 / (↑L - 1) :=
+        add_le_add_right htail' _
+
 end FlMertens
