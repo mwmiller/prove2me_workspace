@@ -286,15 +286,20 @@ omit [Fintype ι] in
 estimate `e_n ≤ τ^n/n!`): `k!` times the weight-`k` subset sum of a
 nonnegative vector never exceeds `(∑ τ)^k`.  Induction on the finset via
 `powersetCard_succ_insert` (subsets not containing `a` / containing `a`),
-the binomial theorem for the last step. -/
-theorem esymm_le_mul [DecidableEq ι] {τ : ι → ℝ} (hτ : ∀ i, 0 ≤ τ i) :
-    ∀ (s : Finset ι) (k : ℕ),
+the binomial theorem for the last step.
+
+Nonnegativity is only demanded **on `s`**: every `u ∈ s.powersetCard k`
+sits inside `s`, so the values of `τ` outside `s` never enter either side.
+This is the form the windowed bound needs, where `τ` is a prime weight that
+is only defined to be nonnegative on the sift range. -/
+theorem esymm_le_mul [DecidableEq ι] {τ : ι → ℝ} :
+    ∀ (s : Finset ι) (k : ℕ), (∀ i ∈ s, 0 ≤ τ i) →
       (k.factorial : ℝ) * ∑ u ∈ s.powersetCard k, ∏ i ∈ u, τ i
         ≤ (∑ i ∈ s, τ i) ^ k := by
   intro s
   refine Finset.induction_on s ?_ ?_
   · -- `s = ∅`: only `k = 0` has subsets.
-    intro k
+    intro k _hτ
     cases k with
     | zero =>
       rw [Finset.powersetCard_zero, Finset.sum_singleton, Finset.prod_empty,
@@ -306,13 +311,16 @@ theorem esymm_le_mul [DecidableEq ι] {τ : ι → ℝ} (hτ : ∀ i, 0 ≤ τ i
       rw [hE, Finset.sum_empty, Finset.sum_empty, mul_zero,
         zero_pow (Nat.succ_ne_zero k')]
   · -- `s = insert a s'`, `a ∉ s'`.
-    intro a s' ha ih k
+    intro a s' ha ih k hτ
     cases k with
     | zero =>
       rw [Finset.powersetCard_zero, Finset.sum_singleton, Finset.prod_empty,
         pow_zero, Nat.factorial_zero, Nat.cast_one]
       norm_num
     | succ k' =>
+      have hτa : 0 ≤ τ a := hτ a (Finset.mem_insert_self a s')
+      have hτs' : ∀ i ∈ s', 0 ≤ τ i :=
+        fun i hi => hτ i (Finset.mem_insert_of_mem hi)
       have hdj : Disjoint (Finset.powersetCard (Nat.succ k') s')
           ((Finset.powersetCard k' s').image (insert a)) := by
         rw [Finset.disjoint_left]
@@ -344,7 +352,7 @@ theorem esymm_le_mul [DecidableEq ι] {τ : ι → ℝ} (hτ : ∀ i, 0 ≤ τ i
           _ ≤ τ a * ((Nat.succ k' : ℕ) * (∑ i ∈ s', τ i) ^ k') := by
             rw [mul_assoc]
             exact mul_le_mul_of_nonneg_left
-              (mul_le_mul_of_nonneg_left (ih k') (Nat.cast_nonneg _)) (hτ a)
+              (mul_le_mul_of_nonneg_left (ih k' hτs') (Nat.cast_nonneg _)) hτa
       have hbin : (∑ i ∈ s', τ i) ^ (Nat.succ k')
           + τ a * ((Nat.succ k' : ℕ) * (∑ i ∈ s', τ i) ^ k')
           ≤ (τ a + ∑ i ∈ s', τ i) ^ (Nat.succ k') := by
@@ -361,8 +369,8 @@ theorem esymm_le_mul [DecidableEq ι] {τ : ι → ℝ} (hτ : ∀ i, 0 ≤ τ i
             m ∉ (insert 0 (insert 1 ∅) : Finset ℕ) →
             (0:ℝ) ≤ (τ a)^m * (∑ i ∈ s', τ i)^(Nat.succ k' - m) * (Nat.succ k').choose m := by
           intro m _ _
-          exact mul_nonneg (mul_nonneg (pow_nonneg (hτ a) _)
-            (pow_nonneg (Finset.sum_nonneg fun i _ => hτ i) _)) (Nat.cast_nonneg _)
+          exact mul_nonneg (mul_nonneg (pow_nonneg hτa _)
+            (pow_nonneg (Finset.sum_nonneg fun i hi => hτs' i hi) _)) (Nat.cast_nonneg _)
         refine le_trans (le_of_eq ?_) (Finset.sum_le_sum_of_subset_of_nonneg hsub hnn)
         rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_empty, add_zero]
         simp only [pow_zero, pow_one, Nat.sub_zero, hexp, Nat.choose_zero_right,
@@ -370,17 +378,17 @@ theorem esymm_le_mul [DecidableEq ι] {τ : ι → ℝ} (hτ : ∀ i, 0 ≤ τ i
         ring
       rw [Finset.sum_insert ha, Finset.powersetCard_succ_insert ha,
         Finset.sum_union hdj, Finset.sum_image hinj, hB1, mul_add]
-      exact le_trans (add_le_add (ih (Nat.succ k')) hB2) hbin
+      exact le_trans (add_le_add (ih (Nat.succ k') hτs') hB2) hbin
 
 omit [Fintype ι] in
 /-- **Elementary symmetric bound** (§18 per-range estimate `e_n ≤ τ^n/n!`):
 the weight-`k` subset sum of nonnegative band sums never exceeds `τ^k/k!`. -/
-theorem esymm_le [DecidableEq ι] {τ : ι → ℝ} (hτ : ∀ i, 0 ≤ τ i)
-    (s : Finset ι) (k : ℕ) :
+theorem esymm_le [DecidableEq ι] {τ : ι → ℝ} (s : Finset ι) (k : ℕ)
+    (hτ : ∀ i ∈ s, 0 ≤ τ i) :
     ∑ u ∈ s.powersetCard k, ∏ i ∈ u, τ i
       ≤ (∑ i ∈ s, τ i) ^ k / (k.factorial : ℝ) := by
   rw [le_div_iff₀' (Nat.cast_pos.mpr (Nat.factorial_pos k))]
-  exact esymm_le_mul hτ s k
+  exact esymm_le_mul s k hτ
 
 end BoxSum
 
@@ -492,6 +500,54 @@ theorem indicator_le_mul_rpow {t Y α : ℝ} (hY : 0 < Y) (ht : 0 ≤ t) (hα : 
   rw [Real.div_rpow ht hY.le, div_eq_mul_inv] at h
   rw [Real.rpow_neg hY.le]
   exact le_trans h (le_of_eq (mul_comm _ _))
+
+/-- **Windowed elementary-symmetric bound — the `B_k` of §18.**
+The hard window condition `Y ≤ ∏_{i ∈ u} sz i` is traded for one power of
+`Y^(−α)`: the indicator is dominated by the tilt above, and what survives is
+an ordinary weight-`k` subset sum of the *tilted* weights `sz i ^ α * w i`,
+which `esymm_le` bounds by `(∑ sz ^ α * w) ^ k / k!`.  The assembly's `B_k`
+is this bound taken at the best `α ≥ 0`; §27.1's interior optimum `γ*` is the
+choice that rescues the divergent band. -/
+theorem esymm_windowed_le [DecidableEq ι] {sz w : ι → ℝ}
+    (s : Finset ι) (Y α : ℝ) (hY : 0 < Y) (hα : 0 ≤ α)
+    (hsz : ∀ i ∈ s, 0 ≤ sz i) (hw : ∀ i ∈ s, 0 ≤ w i) (k : ℕ) :
+    ∑ u ∈ s.powersetCard k, (if Y ≤ ∏ i ∈ u, sz i then 1 else 0) * (∏ i ∈ u, w i)
+      ≤ Y ^ (-α) * (∑ i ∈ s, sz i ^ α * w i) ^ k / (k.factorial : ℝ) := by
+  -- The tilt folds the product of sizes into a product of size-powers.
+  have hpow : ∀ u ∈ s.powersetCard k,
+      ((∏ i ∈ u, sz i) ^ α) * (∏ i ∈ u, w i) = ∏ i ∈ u, (sz i ^ α * w i) := by
+    intro u hu
+    have hpu : ∀ i ∈ u, 0 ≤ sz i :=
+      fun i hi => hsz i ((Finset.mem_powersetCard.mp hu).1 hi)
+    rw [← Real.finsetProd_rpow u sz hpu α, ← Finset.prod_mul_distrib]
+  calc
+    ∑ u ∈ s.powersetCard k, (if Y ≤ ∏ i ∈ u, sz i then 1 else 0) * (∏ i ∈ u, w i)
+        ≤ ∑ u ∈ s.powersetCard k, (Y ^ (-α) * (∏ i ∈ u, sz i) ^ α) * (∏ i ∈ u, w i) := by
+          refine Finset.sum_le_sum fun u hu => ?_
+          have hpu : 0 ≤ ∏ i ∈ u, sz i :=
+            Finset.prod_nonneg fun i hi => hsz i ((Finset.mem_powersetCard.mp hu).1 hi)
+          have hτu : 0 ≤ ∏ i ∈ u, w i :=
+            Finset.prod_nonneg fun i hi => hw i ((Finset.mem_powersetCard.mp hu).1 hi)
+          by_cases h : Y ≤ ∏ i ∈ u, sz i
+          · have htilt : 1 ≤ Y ^ (-α) * (∏ i ∈ u, sz i) ^ α := by
+              have h0 := indicator_le_mul_rpow hY hpu hα
+              rwa [if_pos h] at h0
+            rw [if_pos h]
+            exact mul_le_mul_of_nonneg_right htilt hτu
+          · rw [if_neg h, zero_mul]
+            exact mul_nonneg
+              (mul_nonneg (Real.rpow_nonneg hY.le _) (Real.rpow_nonneg hpu _)) hτu
+    _ = Y ^ (-α) * ∑ u ∈ s.powersetCard k, ∏ i ∈ u, (sz i ^ α * w i) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun u hu => ?_
+      rw [← hpow u hu]
+      exact mul_assoc _ _ _
+    _ ≤ Y ^ (-α) * (∑ i ∈ s, sz i ^ α * w i) ^ k / (k.factorial : ℝ) := by
+      rw [mul_div_assoc]
+      exact mul_le_mul_of_nonneg_left
+        (esymm_le (τ := fun i => sz i ^ α * w i) s k
+          fun i hi => mul_nonneg (Real.rpow_nonneg (hsz i hi) _) (hw i hi))
+        (Real.rpow_nonneg hY.le _)
 
 end Tilt
 
