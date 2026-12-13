@@ -831,4 +831,162 @@ theorem sumInvPrimes_window_le (z : ℕ) (bot W c : ℝ)
     refine le_trans (le_trans hle hmain) ?_
     exact hbridge
 
+
+/-! ## §30 obligation 1: an elementary bound on `J(a,s) = ∫_a^s exp u / u du`
+
+The weighted-Mertens step (§30 of `Work/FlAttack.md`) needs
+
+    Σ_{q<p<z} p^(γ-1) ≤ log 4 · ( J(a,s) + e^(γ ln q)/ln q ),   a = γ·max(ln q, ln 16), s = γ·ln z
+
+by partial summation against Chebyshev's `θ ≤ log 4 · x`.  The integral
+`J` has no elementary antiderivative, so it is bounded by cutting at `1`
+(where `e^u ≤ e^c` gives `e^c·log(c/a)`) and above `1` by a partition into
+unit intervals (where `1/u ≤ 1/(b+i)`).  Every step below is `intervalIntegral`
+monotonicity plus FTC. -/
+
+section JElem
+
+open Set intervalIntegral MeasureTheory
+
+theorem ii_exp_div (x y : ℝ) (hx : 0 < x) (hxy : x ≤ y) :
+    IntervalIntegrable (fun u => Real.exp u / u) volume x y := by
+  have h : ContinuousOn (fun u => Real.exp u / u) (Icc x y) := by
+    refine ContinuousOn.div Real.continuousOn_exp continuousOn_id ?_
+    intro u hu
+    exact ne_of_gt (lt_of_lt_of_le hx hu.1)
+  exact h.intervalIntegrable_of_Icc hxy
+
+theorem integral_exp_div_le_exp_log (a c : ℝ) (ha : 0 < a) (hac : a ≤ c) :
+    ∫ u in a..c, Real.exp u / u ≤ Real.exp c * Real.log (c / a) := by
+  have hc0 : (0:ℝ) < c := lt_of_lt_of_le ha hac
+  have hpoint : ∀ u ∈ Icc a c, Real.exp u / u ≤ Real.exp c / u := by
+    intro u hu
+    have hcu : u ≤ c := hu.2
+    have hu0 : (0:ℝ) < u := lt_of_lt_of_le ha hu.1
+    rw [div_le_div_iff₀ hu0 hu0]
+    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr hcu) (le_of_lt hu0)
+  have hii : IntervalIntegrable (fun u => Real.exp c / u) volume a c := by
+    have h : ContinuousOn (fun u => Real.exp c / u) (Icc a c) := by
+      refine ContinuousOn.div continuousOn_const continuousOn_id ?_
+      intro u hu
+      exact ne_of_gt (lt_of_lt_of_le ha hu.1)
+    exact h.intervalIntegrable_of_Icc hac
+  calc ∫ u in a..c, Real.exp u / u
+      ≤ ∫ u in a..c, Real.exp c / u :=
+        integral_mono_on hac (ii_exp_div a c ha hac) hii hpoint
+    _ = Real.exp c * ∫ u in a..c, u⁻¹ := by
+        simp only [div_eq_mul_inv]
+        exact integral_const_mul (Real.exp c) (fun u => (u:ℝ)⁻¹)
+    _ = Real.exp c * Real.log (c / a) := by
+        rw [integral_inv_of_pos ha hc0]
+
+theorem integral_exp_div_le_sub (b d : ℝ) (hb : 0 < b) (hbd : b ≤ d) :
+    ∫ u in b..d, Real.exp u / u ≤ (Real.exp d - Real.exp b) / b := by
+  have hpoint : ∀ u ∈ Icc b d, Real.exp u / u ≤ Real.exp u / b := by
+    intro u hu
+    have hu0 : (0:ℝ) < u := lt_of_lt_of_le hb hu.1
+    rw [div_le_div_iff₀ hu0 hb]
+    exact mul_le_mul_of_nonneg_left hu.1 (Real.exp_nonneg u)
+  have hii : IntervalIntegrable (fun u => Real.exp u / b) volume b d := by
+    have h : ContinuousOn (fun u => Real.exp u / b) (Icc b d) := by
+      refine ContinuousOn.div Real.continuousOn_exp continuousOn_const ?_
+      intro u hu
+      exact ne_of_gt hb
+    exact h.intervalIntegrable_of_Icc hbd
+  calc ∫ u in b..d, Real.exp u / u
+      ≤ ∫ u in b..d, Real.exp u / b :=
+        integral_mono_on hbd (ii_exp_div b d hb hbd) hii hpoint
+    _ = (∫ u in b..d, Real.exp u) / b := by
+        simp only [div_eq_mul_inv]
+        exact integral_mul_const b⁻¹ (fun u => Real.exp u)
+    _ = (Real.exp d - Real.exp b) / b := by simp only [integral_exp]
+
+/-- Unit-partition upper bound on `∫_b^s exp u / u du`, `1 ≤ b ≤ s`. -/
+noncomputable def unitSum (b s : ℝ) : ℝ :=
+  (Finset.sum (Finset.range (Nat.ceil (s - b) - 1)) fun i =>
+      (Real.exp (b + ((i+1:ℕ):ℝ)) - Real.exp (b + (i:ℝ))) / (b + (i:ℝ)))
+  + (Real.exp s - Real.exp (b + ((Nat.ceil (s - b) - 1 : ℕ) : ℝ)))
+      / (b + ((Nat.ceil (s - b) - 1 : ℕ) : ℝ))
+
+theorem integral_exp_div_le_sum (b s : ℝ) (hb : 1 ≤ b) (hbs : b ≤ s) :
+    ∫ u in b..s, Real.exp u / u ≤ unitSum b s := by
+  unfold unitSum
+  set N : ℕ := Nat.ceil (s - b) with hN
+  set M : ℕ := N - 1 with hM
+  have hb0 : (0:ℝ) < b := lt_of_lt_of_le (by norm_num : (0:ℝ) < 1) hb
+  have hMge : b ≤ b + (M:ℝ) := le_add_of_nonneg_right (by positivity)
+  by_cases h0 : N = 0
+  · have hs : s = b := by
+      have h1 : s - b ≤ 0 := by
+        rw [hN] at h0
+        simpa using Nat.ceil_le.mp (le_of_eq h0)
+      linarith
+    subst hs
+    simp [hM, h0]
+  · have hNpos : 0 < N := Nat.pos_of_ne_zero h0
+    have hMlt : M < N := Nat.sub_lt hNpos Nat.zero_lt_one
+    have hMle : b + (M:ℝ) ≤ s := by
+      have h3 : (M:ℝ) < s - b := Nat.lt_ceil.mp (by rw [← hN]; exact hMlt)
+      linarith
+    have hMpos : (0:ℝ) < b + (M:ℝ) := lt_of_lt_of_le hb0 hMge
+    have hint : ∀ k < M, IntervalIntegrable (fun u => Real.exp u / u) volume
+        (b + (k:ℝ)) (b + ((k+1:ℕ):ℝ)) := by
+      intro k hk
+      refine ii_exp_div _ _ ?_ ?_
+      · exact lt_of_lt_of_le hb0 (le_add_of_nonneg_right (by positivity))
+      · rw [Nat.cast_succ]; linarith
+    have hsplit : ∫ u in b..s, Real.exp u / u =
+        (Finset.sum (Finset.range M) fun k =>
+            ∫ u in (b + (k:ℝ))..(b + ((k+1:ℕ):ℝ)), Real.exp u / u)
+        + ∫ u in (b + (M:ℝ))..s, Real.exp u / u := by
+      rw [sum_integral_adjacent_intervals (fun k hk => hint k hk)]
+      simp only [Nat.cast_zero, add_zero]
+      exact (integral_add_adjacent_intervals
+        (ii_exp_div b (b + (M:ℝ)) hb0 hMge)
+        (ii_exp_div (b + (M:ℝ)) s hMpos hMle)).symm
+    rw [hsplit]
+    refine add_le_add ?_ ?_
+    · refine Finset.sum_le_sum fun k hk => ?_
+      exact integral_exp_div_le_sub (b + (k:ℝ)) (b + ((k+1:ℕ):ℝ))
+        (lt_of_lt_of_le hb0 (le_add_of_nonneg_right (by positivity)))
+        (by rw [Nat.cast_succ]; linarith)
+    · exact integral_exp_div_le_sub (b + (M:ℝ)) s hMpos hMle
+
+/-- Elementary upper bound on `J(a,s) = ∫_a^s exp u / u du` for `0 < a ≤ s`
+(cut at `1`: below it the integrand is bounded by `exp c / u`, above it by a
+unit-interval partition). -/
+noncomputable def JElem (a s : ℝ) : ℝ :=
+  if s ≤ 1 then Real.exp s * Real.log (s / a)
+  else (if a < 1 then Real.exp 1 * Real.log (1 / a) else 0)
+    + unitSum (max a 1) s
+
+theorem integral_exp_div_le_JElem (a s : ℝ) (ha : 0 < a) (has : a ≤ s) :
+    ∫ u in a..s, Real.exp u / u ≤ JElem a s := by
+  unfold JElem
+  by_cases h : s ≤ 1
+  · rw [if_pos h]
+    exact integral_exp_div_le_exp_log a s ha has
+  · rw [if_neg h]
+    have h1s : (1:ℝ) < s := by linarith
+    by_cases ha1 : a < 1
+    · rw [if_pos ha1]
+      have hmax : max a 1 = 1 := max_eq_right (le_of_lt ha1)
+      rw [hmax]
+      have hsplit : (∫ u in a..s, Real.exp u / u) =
+          (∫ u in a..1, Real.exp u / u) + (∫ u in 1..s, Real.exp u / u) := by
+        rw [← integral_add_adjacent_intervals
+          (ii_exp_div a 1 ha (le_of_lt ha1))
+          (ii_exp_div 1 s (by norm_num) h1s.le)]
+      rw [hsplit]
+      refine add_le_add ?_ ?_
+      · exact integral_exp_div_le_exp_log a 1 ha (le_of_lt ha1)
+      · exact integral_exp_div_le_sum 1 s (le_refl _) h1s.le
+    · rw [if_neg ha1]
+      have ha1' : 1 ≤ a := not_lt.mp ha1
+      have hmax : max a 1 = a := max_eq_left ha1'
+      rw [hmax, zero_add]
+      exact integral_exp_div_le_sum a s ha1' has
+
+end JElem
+
 end FlMertens
