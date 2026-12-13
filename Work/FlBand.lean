@@ -281,6 +281,107 @@ theorem sum_countWt_le [DecidableEq ι] {τ : ι → ℝ} (hτ : ∀ i, 0 ≤ τ
     (Finset.sum_le_sum_of_subset_of_nonneg hsub fun n _ _ => countWt_nonneg hτ n)
     (le_of_eq (sum_countWt_eq τ k))
 
+omit [Fintype ι] in
+/-- **Elementary symmetric bound, multiplicative form** (§18 per-range
+estimate `e_n ≤ τ^n/n!`): `k!` times the weight-`k` subset sum of a
+nonnegative vector never exceeds `(∑ τ)^k`.  Induction on the finset via
+`powersetCard_succ_insert` (subsets not containing `a` / containing `a`),
+the binomial theorem for the last step. -/
+theorem esymm_le_mul [DecidableEq ι] {τ : ι → ℝ} (hτ : ∀ i, 0 ≤ τ i) :
+    ∀ (s : Finset ι) (k : ℕ),
+      (k.factorial : ℝ) * ∑ u ∈ s.powersetCard k, ∏ i ∈ u, τ i
+        ≤ (∑ i ∈ s, τ i) ^ k := by
+  intro s
+  refine Finset.induction_on s ?_ ?_
+  · -- `s = ∅`: only `k = 0` has subsets.
+    intro k
+    cases k with
+    | zero =>
+      rw [Finset.powersetCard_zero, Finset.sum_singleton, Finset.prod_empty,
+        Finset.sum_empty, pow_zero, Nat.factorial_zero, Nat.cast_one]
+      norm_num
+    | succ k' =>
+      have hE : Finset.powersetCard (Nat.succ k') (∅ : Finset ι) = ∅ :=
+        Finset.powersetCard_eq_empty.mpr (by rw [Finset.card_empty]; omega)
+      rw [hE, Finset.sum_empty, Finset.sum_empty, mul_zero,
+        zero_pow (Nat.succ_ne_zero k')]
+  · -- `s = insert a s'`, `a ∉ s'`.
+    intro a s' ha ih k
+    cases k with
+    | zero =>
+      rw [Finset.powersetCard_zero, Finset.sum_singleton, Finset.prod_empty,
+        pow_zero, Nat.factorial_zero, Nat.cast_one]
+      norm_num
+    | succ k' =>
+      have hdj : Disjoint (Finset.powersetCard (Nat.succ k') s')
+          ((Finset.powersetCard k' s').image (insert a)) := by
+        rw [Finset.disjoint_left]
+        intro u hu₁ hu₂
+        obtain ⟨v, hv, heq⟩ := Finset.mem_image.mp hu₂
+        exact ha ((Finset.mem_powersetCard.mp hu₁).1 (heq ▸ Finset.mem_insert_self a v))
+      have hinj : Set.InjOn (insert a)
+          (↑(Finset.powersetCard k' s') : Set (Finset ι)) := by
+        intro u hu v hv heq
+        have hau : a ∉ u := fun h => ha ((Finset.mem_powersetCard.mp hu).1 h)
+        have hav : a ∉ v := fun h => ha ((Finset.mem_powersetCard.mp hv).1 h)
+        calc u = (insert a u).erase a := (Finset.erase_insert hau).symm
+          _ = (insert a v).erase a := by rw [heq]
+          _ = v := Finset.erase_insert hav
+      have hfac : (Nat.succ k').factorial = (k' + 1) * k'.factorial := rfl
+      have hsc : (Nat.succ k') = (k' + 1) := rfl
+      have hexp : Nat.succ k' - 1 = k' := by omega
+      have hB1 : ∑ u ∈ Finset.powersetCard k' s', ∏ i ∈ insert a u, τ i
+          = τ a * ∑ u ∈ Finset.powersetCard k' s', ∏ i ∈ u, τ i := by
+        rw [Finset.sum_congr rfl fun u hu => Finset.prod_insert fun h =>
+          ha ((Finset.mem_powersetCard.mp hu).1 h)]
+        exact (Finset.mul_sum _ _ _).symm
+      have hB2 : (Nat.succ k').factorial * (τ a * ∑ u ∈ Finset.powersetCard k' s', ∏ i ∈ u, τ i)
+          ≤ τ a * ((Nat.succ k' : ℕ) * (∑ i ∈ s', τ i) ^ k') := by
+        calc _ = τ a * ((Nat.succ k').factorial * ∑ u ∈ Finset.powersetCard k' s', ∏ i ∈ u, τ i) := by ring
+          _ = τ a * (((Nat.succ k' : ℕ) : ℝ) * (k'.factorial : ℝ)
+              * ∑ u ∈ Finset.powersetCard k' s', ∏ i ∈ u, τ i) := by
+            rw [hfac, Nat.cast_mul, ← hsc]
+          _ ≤ τ a * ((Nat.succ k' : ℕ) * (∑ i ∈ s', τ i) ^ k') := by
+            rw [mul_assoc]
+            exact mul_le_mul_of_nonneg_left
+              (mul_le_mul_of_nonneg_left (ih k') (Nat.cast_nonneg _)) (hτ a)
+      have hbin : (∑ i ∈ s', τ i) ^ (Nat.succ k')
+          + τ a * ((Nat.succ k' : ℕ) * (∑ i ∈ s', τ i) ^ k')
+          ≤ (τ a + ∑ i ∈ s', τ i) ^ (Nat.succ k') := by
+        rw [add_pow]
+        have hsub : (insert 0 (insert 1 ∅) : Finset ℕ) ⊆ Finset.range (Nat.succ k' + 1) := by
+          intro m hm
+          refine Finset.mem_range.mpr ?_
+          rcases Finset.mem_insert.mp hm with h | h
+          · omega
+          · rcases Finset.mem_insert.mp h with h | h
+            · omega
+            · exact absurd h (Finset.notMem_empty _)
+        have hnn : ∀ m ∈ Finset.range (Nat.succ k' + 1),
+            m ∉ (insert 0 (insert 1 ∅) : Finset ℕ) →
+            (0:ℝ) ≤ (τ a)^m * (∑ i ∈ s', τ i)^(Nat.succ k' - m) * (Nat.succ k').choose m := by
+          intro m _ _
+          exact mul_nonneg (mul_nonneg (pow_nonneg (hτ a) _)
+            (pow_nonneg (Finset.sum_nonneg fun i _ => hτ i) _)) (Nat.cast_nonneg _)
+        refine le_trans (le_of_eq ?_) (Finset.sum_le_sum_of_subset_of_nonneg hsub hnn)
+        rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_empty, add_zero]
+        simp only [pow_zero, pow_one, Nat.sub_zero, hexp, Nat.choose_zero_right,
+          Nat.choose_one_right, Nat.cast_one, one_mul, mul_one]
+        ring
+      rw [Finset.sum_insert ha, Finset.powersetCard_succ_insert ha,
+        Finset.sum_union hdj, Finset.sum_image hinj, hB1, mul_add]
+      exact le_trans (add_le_add (ih (Nat.succ k')) hB2) hbin
+
+omit [Fintype ι] in
+/-- **Elementary symmetric bound** (§18 per-range estimate `e_n ≤ τ^n/n!`):
+the weight-`k` subset sum of nonnegative band sums never exceeds `τ^k/k!`. -/
+theorem esymm_le [DecidableEq ι] {τ : ι → ℝ} (hτ : ∀ i, 0 ≤ τ i)
+    (s : Finset ι) (k : ℕ) :
+    ∑ u ∈ s.powersetCard k, ∏ i ∈ u, τ i
+      ≤ (∑ i ∈ s, τ i) ^ k / (k.factorial : ℝ) := by
+  rw [le_div_iff₀' (Nat.cast_pos.mpr (Nat.factorial_pos k))]
+  exact esymm_le_mul hτ s k
+
 end BoxSum
 
 end FlBand
