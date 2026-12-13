@@ -997,8 +997,13 @@ the missing decay:
 cascade bound are formalized.
 
 **Proof obligations (Lean):**
-1. Mertens-difference interval bound `Σ_{L<p≤U} 1/(p−1) ≤ ln(ln U/ln L) + C/ln U`
-   — from Chebyshev `π(x) ≤ Cx/ln x` (check mathlib `leanprover/lean4:v4.33.1`);
+1. Mertens-difference interval bound `Σ_{L<p≤U} 1/(p−1) ≤ C₀·(ln ln U − ln ln L) + C₀/ln U + 1/(L−1)`
+   with `C₀ = 2·log 4 + 1 ≈ 3.772` — from Chebyshev `π(x) ≤ C₀·x/log x`
+   (mathlib `Chebyshev.pi_le_log4_mul_div`; the planned `log 4 + 1` is not
+   obtainable from the explicit theorem).  Real-window form (§25):
+   `Σ 1/(p−1) ≤ C₀·log(1 + (W + log 2)/(bot·log z)) + C₀/(bot·log z)
+   + 1/(z^bot − 1)` — the `+ log 2` is window slack from `U = ⌊e^{c+W}⌋₊+1`
+   (`e^x + 1 ≤ 2e^x`); **CLOSED** (§24, §25, `Work/FlMertens.lean`);
 2. peel recursion for product measures (elementary induction);
 3. uniform bound on the count-vector box sum `Σ_v w_v` for `St > c, Sb < ulim`
    (the `e_q → 0` limit stabilizes the vector set; measured flat 2.2→2.8e-4);
@@ -1253,3 +1258,69 @@ is *not* obtainable — the explicit theorem gives `2·log 4`).  Budget check:
 * `abel_chain` takes its naturals explicitly: `rw [abel_chain L U hLU]`;
 * numeric literals in inequalities default to `ℕ` — anchor with `(1 : ℝ)`
   or a `Real.log` occurrence.
+
+## §25. Window Mertens bound GREEN: `sumInvPrimesSub_one_Ico_le` + `sumInvPrimes_window_le` (2026-12-13)
+
+**File:** `Work/FlMertens.lean` — zero errors, zero warnings.
+Commits: `114e9a0` (Step 3f), `2667e39` (Step 3g).
+
+**Step 3f** — `1/(p−1)` transfer (`sumInvPrimesSub_one_Ico_le`, RH-independent):
+
+    theorem sumInvPrimesSub_one_Ico_le (L U : ℕ) (hL : 16 ≤ L) (hLU : L < U) :
+        ∑ p ∈ (Ico L U).filter Nat.Prime, ((p : ℝ) - 1)⁻¹
+          ≤ (2 * Real.log 4 + 1) * (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))
+            + (2 * Real.log 4 + 1) / Real.log ↑U + 1 / (↑L - 1)
+
+Split `1/(p−1) = 1/p + 1/(p(p−1))` (`hsplit`, `field_simp`), bound the
+first half by Step 3e (`sumInvPrimes_Ico_le`, §24) via
+`Finset.sum_le_sum_of_subset_of_nonneg` + `Finset.filter_subset Nat.Prime
+(Ico L U)` (predicate is the FIRST explicit arg), telescope the remainder
+with `Finset.sum_Ico_sub` + `Finset.sum_neg_distrib` + a `show`/`rw` cast
+bridge into `1/(L−1)`.
+
+**Step 3g — real-window form** (`sumInvPrimes_window_le`): the analytic
+core of §20's `hB`.  For `1 < z`, `0 < bot`, `16 ≤ z^bot`, `0 ≤ W`:
+
+    ∑ p ∈ (range ⌊e^{c+W}⌋₊+1).filter (Prime ∧ z^bot ≤ p ∧ c ≤ log p ≤ c+W),
+ ((p:ℝ) - 1)⁻¹
+      ≤ C₀·log(1 + (W + log 2)/(bot·log z)) + C₀/(bot·log z) + 1/(z^bot − 1)
+
+Bridge: extract nat window `L = ⌈max (e^c, z^bot)⌉₊ ≤ p < U = ⌊e^{c+W}⌋₊+1`
+(nonempty case supplies a witness `p₀` with `e^c ≤ p₀`, `z^bot ≤ p₀`,
+`log p₀ ≤ c+W` ⇒ `c + W ≥ log 2`), subset the filtered sum into
+`(Ico L U).filter Nat.Prime` (`Finset.mem_filter`/`mem_Ico`/`mem_range`
++ `Nat.ceil_le.mpr`), apply 3f, then:
+
+* `log log U ≤ log(c + W + log 2)`: `↑U ≤ e^{c+W} + 1 ≤ 2·e^{c+W}`
+  (needs `1 ≤ e^{c+W}` from `2 ≤ p₀ ≤ e^{c+W}`), `log(e^x+1) ≤ log 2 + x`;
+* `log(max c (bot·log z)) ≤ log log L`: `Real.log_rpow`, `Real.log_exp`,
+  `Nat.le_ceil`, `Real.log_le_log`;
+* `log(c+W+log 2) − log(log m) ≤ log(1 + (W+log 2)/(bot·log z))` via
+  `Real.log_div` + `div_le_div_of_nonneg_left` + `Real.log_le_log`;
+* `C₀/log U ≤ C₀/(bot·log z)` and `1/(↑L−1) ≤ 1/(z^bot−1)` via
+  `div_le_div_of_nonneg_left`;
+* empty case: RHS ≥ 0 (`Real.log_nonneg`, `div_nonneg`, `Real.log_pos`).
+
+**Lean gotchas recorded (this step):**
+
+* binder type of a `∑ p ∈ s.filter (fun p => …)` must be pinned by
+  `fun p : ℕ =>` **before** writing `(p:ℝ)`/`Real.log p` — otherwise the
+  ascription unifies the binder with `ℝ` and `Finset.range … : Finset ℕ`
+  mismatches (`p.Prime` then fails with `Real.Prime`);
+* `Finset.nonempty_iff_ne_empty` : `.mpr` turns `s ≠ ∅` into `s.Nonempty`
+  (`.mp` is the wrong direction — it expects `Nonempty`);
+* `Nat.ceil_le.mpr` proves `⌈m⌉₊ ≤ n` from `m ≤ ↑n` (`.mp` goes the other
+  way and produces a double-ceiling subgoal `⌈⌈m⌉₊⌉₊ ≤ n`);
+* membership in `s.filter p` is not an `And` syntactically — use
+  `Finset.mem_filter.mp` before projecting;
+* `add_le_add (le_refl _) h : 1 + a ≤ 1 + b` (the `add_le_add_left`
+  orientation surprised: produced `a + 1 ≤ b + 1`);
+* `linarith` treats `x/y` as an opaque atom — supply `div_nonneg` facts;
+* implicit-arg elision in `Nat.floor_le (le_of_lt (Real.exp_pos _))` fails —
+  pin the argument: `Real.exp_pos (c + W)`.
+
+**Status:** §20 obligations 1 (Mertens-difference, real window) and the
+peel recursion + constraints (a)–(e) closed.  Remaining: band-model
+instantiation of `winMu_le`'s `hB` (from `sumInvPrimes_window_le` via
+`Finset.sum_image` + `Real.exp_log`), box-sum boundedness, `rest/V`
+convergence, `e_n ≤ τ^n/n!`, `A_k`, E-form assembly.
