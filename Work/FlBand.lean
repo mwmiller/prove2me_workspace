@@ -384,4 +384,74 @@ theorem esymm_le [DecidableEq ι] {τ : ι → ℝ} (hτ : ∀ i, 0 ≤ τ i)
 
 end BoxSum
 
+/-! ### The `A_k` count (Work/FlAttack.md §16–§17)
+
+`A_k` bounds the number of `k`-subsets of the sift primes whose product
+reaches the window floor `Y = D/q³`.  Reading such a subset off by the ranks
+of its members turns the count into a hockey-stick sum `∑ C(rank, k−1)`.
+The ranks `#{r ∈ s : r < m}` are strictly increasing in `m` and exhaust
+`range |s|`, so the sum collapses to `C(|s|, k+1)` **without ever sorting
+the ground set** — `sum_choose_card_filter_lt` below is the engine that both
+the raw count and its `Y`-filtered refinement (`C(N,k) − C(u₀,k)`) sit on. -/
+
+section ACount
+
+/-- **Hockey-stick over `range`.** `∑_{i < n} C(i, k) = C(n, k+1)`. -/
+theorem sum_range_choose_eq (n k : ℕ) :
+    ∑ i ∈ Finset.range n, i.choose k = n.choose (k + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih]
+    exact (Nat.add_comm (n.choose (k + 1)) (n.choose k)).trans
+      (Nat.choose_succ_succ' n k).symm
+
+/-- **Sorting-free hockey-stick.** Summing `choose` of the number of strictly
+smaller elements over a finset recovers the binomial coefficient of its
+cardinality:
+
+`∑ m ∈ s, C({r ∈ s : r < m}, k) = C(|s|, k+1)`.
+
+The map `m ↦ #{r ∈ s : r < m}` is strictly increasing on `s` (adding an
+element to the ground set strictly raises the count of everything above it)
+and lands in `range |s|`, hence is a bijection onto it; the sum is then the
+ordinary hockey-stick `∑_{i<|s|} C(i,k)`. -/
+theorem sum_choose_card_filter_lt (s : Finset ℕ) (k : ℕ) :
+    ∑ m ∈ s, ((s.filter (fun r => r < m)).card).choose k = s.card.choose (k + 1) := by
+  have hlt : ∀ m ∈ s, (s.filter (fun r => r < m)).card < s.card := by
+    intro m hm
+    apply Finset.card_lt_card
+    exact (Finset.ssubset_iff_of_subset (Finset.filter_subset _ _)).mpr ⟨m, hm, by simp⟩
+  have hstrict : ∀ m₁ m₂, m₁ ∈ s → m₂ ∈ s → m₁ < m₂ →
+      (s.filter (fun r => r < m₁)).card < (s.filter (fun r => r < m₂)).card := by
+    intro m₁ m₂ h₁ h₂ h
+    apply Finset.card_lt_card
+    refine (Finset.ssubset_iff_of_subset ?_).mpr ?_
+    · intro r hr
+      exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hr).1,
+        lt_trans (Finset.mem_filter.mp hr).2 h⟩
+    · exact ⟨m₁, Finset.mem_filter.mpr ⟨h₁, h⟩, by simp⟩
+  have hinj : Set.InjOn (fun m : ℕ => (s.filter (fun r => r < m)).card) s := by
+    intro m₁ h₁ m₂ h₂ heq
+    rcases Nat.lt_trichotomy m₁ m₂ with h | h | h
+    · exact absurd heq (ne_of_lt (hstrict m₁ m₂ h₁ h₂ h))
+    · exact h
+    · exact absurd heq.symm (ne_of_lt (hstrict m₂ m₁ h₂ h₁ h))
+  have hsub : (s.image fun m : ℕ => (s.filter (fun r => r < m)).card) ⊆ Finset.range s.card := by
+    intro i hi
+    obtain ⟨m, hm, rfl⟩ := Finset.mem_image.mp hi
+    exact Finset.mem_range.mpr (hlt m hm)
+  have hcard : (s.image fun m : ℕ => (s.filter (fun r => r < m)).card).card = s.card :=
+    Finset.card_image_of_injOn hinj
+  have heq : s.image (fun m : ℕ => (s.filter (fun r => r < m)).card) = Finset.range s.card :=
+    Finset.eq_of_subset_of_card_le hsub
+      (le_of_eq ((Finset.card_range s.card).trans hcard.symm))
+  calc ∑ m ∈ s, ((s.filter (fun r => r < m)).card).choose k
+      = ∑ i ∈ s.image (fun m : ℕ => (s.filter (fun r => r < m)).card), i.choose k :=
+        (Finset.sum_image (f := fun i : ℕ => i.choose k) hinj).symm
+    _ = ∑ i ∈ Finset.range s.card, i.choose k := by rw [heq]
+    _ = s.card.choose (k + 1) := sum_range_choose_eq _ _
+
+end ACount
+
 end FlBand
