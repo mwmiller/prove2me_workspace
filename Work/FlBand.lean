@@ -717,4 +717,94 @@ theorem esymm_windowed_gammaStar (q z k : ℕ) (Y : ℝ)
   esymm_windowed_prime_le_tau q z k Y (gammaStar z) hqz h16z hY
     (gammaStar_pos (lt_trans (by norm_num) hL)) (gammaStar_lt_one hL)
 
+/-! ### §18/§12: closing the `k`-sum of the per-`q` assembly `Ū(q)` -/
+
+/-- **Termwise shift of the exponential tail.**  Every summand of the assembly's
+`k`-sum obeys
+
+    T ^ (k₀ + j) / (k₀ + j)!  ≤  (T ^ k₀ / k₀!) · (T ^ j / j!)
+
+because `k₀! · j! ∣ (k₀ + j)!` and all factors are nonnegative.  The only
+content is the factorial divisibility `Nat.factorial_mul_factorial_dvd_factorial_add`. -/
+theorem pow_div_factorial_shift_le (T : ℝ) (hT : 0 ≤ T) (k₀ j : ℕ) :
+    T ^ (k₀ + j) / (k₀ + j).factorial
+      ≤ (T ^ k₀ / k₀.factorial) * (T ^ j / j.factorial) := by
+  have hd1 : 0 < ((k₀ + j).factorial : ℝ) := by positivity
+  have hd2 : 0 < ((k₀.factorial : ℝ) * (j.factorial : ℝ)) := by positivity
+  rw [div_mul_div_comm]
+  refine (div_le_div_iff₀ hd1 hd2).mpr ?_
+  rw [pow_add]
+  have hle : ((k₀.factorial : ℝ) * (j.factorial : ℝ)) ≤ ((k₀ + j).factorial : ℝ) := by
+    rw [← Nat.cast_mul]
+    exact Nat.cast_le.mpr
+      (Nat.le_of_dvd (Nat.factorial_pos _) (Nat.factorial_mul_factorial_dvd_factorial_add _ _))
+  exact mul_le_mul_of_nonneg_left hle (by positivity)
+
+/-- **The exponential series dominates its partial sums.** `∑_{j<n} T^j/j! ≤ e^T`
+for `T ≥ 0`, from `Real.summable_pow_div_factorial` and `Real.exp`'s series. -/
+theorem sum_pow_div_factorial_le (T : ℝ) (hT : 0 ≤ T) (n : ℕ) :
+    ∑ j ∈ Finset.range n, T ^ j / j.factorial ≤ Real.exp T := by
+  rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
+  exact Summable.sum_le_tsum _ (fun j _ => by positivity) (Real.summable_pow_div_factorial T)
+
+/-- **The `k`-sum of the per-`q` assembly.**  §12/§18 write the assembly as
+`Ū(q) = Σ_{k ≥ k₀} B_k` with `B_k = T^k/k!` (either closed-form candidate of
+§35: `T = T₀(q,z)` at `α = 0`, or `T = Y^(−γ*)·tauBound q z γ*` — note the
+latter factors as `T^k/k!` with `T = Y^(−γ*)·tauBound` only after pulling the
+`Y` power out; here `T` is whatever nonnegative base the candidate has).
+Truncating at any `n` terms and summing the shifted tail gives the closed form
+
+    Σ_{j < n} T^(k₀+j)/(k₀+j)!  ≤  T ^ k₀ · e^T / k₀!
+
+i.e. the whole `k ≥ k₀` tail is dominated by its *first* term times `e^T`.
+This is the elementary half of §12's FL-5 assembly: the `k`-sum closes, leaving
+only the `q`-sum (staircase, §12 items 2–3) and the budget asymptotics. -/
+theorem sum_pow_div_factorial_shift_le (T : ℝ) (hT : 0 ≤ T) (k₀ n : ℕ) :
+    ∑ j ∈ Finset.range n, T ^ (k₀ + j) / (k₀ + j).factorial
+      ≤ T ^ k₀ * Real.exp T / k₀.factorial := by
+  calc
+    ∑ j ∈ Finset.range n, T ^ (k₀ + j) / (k₀ + j).factorial
+        ≤ ∑ j ∈ Finset.range n, (T ^ k₀ / k₀.factorial) * (T ^ j / j.factorial) :=
+      Finset.sum_le_sum fun j _ =>
+        (pow_div_factorial_shift_le T hT k₀ j).trans (le_of_eq rfl)
+    _ = (T ^ k₀ / k₀.factorial) * ∑ j ∈ Finset.range n, T ^ j / j.factorial := by
+      rw [← Finset.mul_sum]
+    _ ≤ (T ^ k₀ / k₀.factorial) * Real.exp T :=
+      mul_le_mul_of_nonneg_left (sum_pow_div_factorial_le T hT n) (by positivity)
+    _ = T ^ k₀ * Real.exp T / k₀.factorial := by ring
+
+/-- **Interval form of the same `k`-sum**, matching the assembly's literal
+`Ū(q) = Σ_{k ≥ k₀}` truncated at `k₀ + n`. -/
+theorem sum_Ico_pow_div_factorial_le (T : ℝ) (hT : 0 ≤ T) (k₀ n : ℕ) :
+    ∑ k ∈ Finset.Ico k₀ (k₀ + n), T ^ k / k.factorial
+      ≤ T ^ k₀ * Real.exp T / k₀.factorial := by
+  rw [Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel_left]
+  exact sum_pow_div_factorial_shift_le T hT k₀ n
+
+
+/-- **A constant `k`-independent prefactor (the `Y^(−α)` of `esymm_windowed_le`)
+passes through the `k`-sum. -/
+theorem sum_Ico_const_mul_le (c T : ℝ) (hc : 0 ≤ c) (hT : 0 ≤ T) (k₀ n : ℕ) :
+    ∑ k ∈ Finset.Ico k₀ (k₀ + n), c * (T ^ k / k.factorial)
+      ≤ c * (T ^ k₀ * Real.exp T / k₀.factorial) := by
+  rw [← Finset.mul_sum]
+  exact mul_le_mul_of_nonneg_left (sum_Ico_pow_div_factorial_le T hT k₀ n) hc
+
+/-- **The assembly's `min`, summed.**  §28/§35 assemble `Ū(q)` from
+`min(B_k(0), B_k(γ*))`, each arm of the shape `c · T^k/k!` with a *constant*
+prefactor `c` (`c = 1` at `α = 0`, `c = Y^(−γ*)` at the γ* arm).  Both arms
+have closed-form `k`-sums, so the per-`k` `min` is dominated by the better of
+the two closed forms: **no optimisation survives into the bound.** -/
+theorem sum_Ico_min_two_le (c₁ c₂ T₁ T₂ : ℝ)
+    (hc₁ : 0 ≤ c₁) (hc₂ : 0 ≤ c₂) (hT₁ : 0 ≤ T₁) (hT₂ : 0 ≤ T₂) (k₀ n : ℕ) :
+    ∑ k ∈ Finset.Ico k₀ (k₀ + n),
+        min (c₁ * (T₁ ^ k / k.factorial)) (c₂ * (T₂ ^ k / k.factorial))
+      ≤ min (c₁ * (T₁ ^ k₀ * Real.exp T₁ / k₀.factorial))
+            (c₂ * (T₂ ^ k₀ * Real.exp T₂ / k₀.factorial)) := by
+  refine le_min ?_ ?_
+  · exact le_trans (Finset.sum_le_sum fun k _ => min_le_left _ _)
+      (sum_Ico_const_mul_le c₁ T₁ hc₁ hT₁ k₀ n)
+  · exact le_trans (Finset.sum_le_sum fun k _ => min_le_right _ _)
+      (sum_Ico_const_mul_le c₂ T₂ hc₂ hT₂ k₀ n)
+
 end FlBand

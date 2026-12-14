@@ -2190,3 +2190,64 @@ Nothing in either candidate depends on a grid.
 4. **budget asymptotics**: `≤ 0.1681` for all large `z`;
 5. E-form assembly (§20) — still optional; `levelTail_eq_Msum` makes the
    M-form sufficient.
+
+## §36. The `k`-sum closes: `Σ_{k ≥ k₀} B_k ≤ T^{k₀}·e^T/k₀!` (2026-12-14)
+
+§35 left obligation 1 as *"per-`q` assembly `Ū(q) = Σ_{k ≥ k₀} min(B_k(0),
+B_k(γ*))`, the cutoff `k₀ = ⌈5 − 3·ln q/ln z⌉, and the window `Y = D/q³`"*.
+The **analytic half of that `k`-sum is now closed in Lean** (`Work/FlBand.lean`,
+6 theorems, zero errors/warnings, olean rebuilt, `FlScratch`/`FlMertens`
+re-verified green).
+
+### What landed
+
+| theorem | statement |
+|---|---|
+| `pow_div_factorial_shift_le T hT k₀ j` | `T^(k₀+j)/(k₀+j)! ≤ (T^{k₀}/k₀!)·(T^j/j!)` — the only content is `k₀!·j! ∣ (k₀+j)!` (`Nat.factorial_mul_factorial_dvd_factorial_add`) |
+| `sum_pow_div_factorial_le T hT n` | `Σ_{j<n} T^j/j! ≤ e^T` — `Summable.sum_le_tsum` + `Real.summable_pow_div_factorial` + `Real.exp`'s series |
+| `sum_pow_div_factorial_shift_le T hT k₀ n` | `Σ_{j<n} T^(k₀+j)/(k₀+j)! ≤ T^{k₀}·e^T/k₀!` — **the tail is its first term times `e^T`** |
+| `sum_Ico_pow_div_factorial_le T hT k₀ n` | the interval form `Σ_{k ∈ [k₀, k₀+n)} T^k/k! ≤ T^{k₀}·e^T/k₀!` (via `Finset.sum_Ico_eq_sum_range`) |
+| `sum_Ico_const_mul_le c T hc hT k₀ n` | a `k`-independent prefactor `c ≥ 0` passes through — this is the `Y^(−α)` of `esymm_windowed_le` |
+| `sum_Ico_min_two_le c₁ c₂ T₁ T₂ … k₀ n` | `Σ_k min(c₁·T₁^k/k!, c₂·T₂^k/k!) ≤ min(c₁·T₁^{k₀}e^{T₁}/k₀!, c₂·T₂^{k₀}e^{T₂}/k₀!)` |
+
+The last one is the important structural statement: **the per-`k` `min` of §18/§35
+does not survive into the bound.**  Both arms of `B_k = min(B_k(0), B_k(γ*))`
+have constant-in-`k` prefactors and geometric-factorial summands, so summing the
+`min` is dominated by the better of two *closed forms*.  Nothing in the assembly
+needs a grid, an optimisation, or a per-`k` case split anymore — only a choice
+of which arm to use (§35 records that at reachable `z` the `α = 0` arm is the
+one the probe is actually on, and the γ* arm is the one that matters for
+`z > e^510`).
+
+### What remains on the density path
+
+1. ~~`k`-sum~~ ✅ §36 (this section);
+2. **cascade `C_k`** for `q < z^{1/3}` — count vectors, `cascade_lt`,
+   constraints (b)–(e) (`eb3ae7a`, `3d39f3c`), density factor (§20), peel
+   recursion `winMu_le` (`ebcad1f`, instantiated `b0d6465`);
+3. **staircase sum over `q`** — weights `ν(q)·P(q)` against `V`
+   (§12 FL-5 items 2–3: `P(q)/V ≤ c₂·ln z/ln q`, dyadic `α`-cells, prime
+   density `dq/(q ln q) → dα/α`);
+4. **`rest/V` convergence** (§20 obligation 4) — the `inadTail` half;
+5. **budget asymptotics** — turn the measured `bound/V = 0.088–0.112`
+   (flat/decreasing in `z`, budget `0.1681`, §33) into a proved `≤ 0.1681`
+   for all large `z`;
+6. **E-form assembly** (§3b) — still optional; `levelTail_eq_Msum` +
+   `V_eq_Msum_one` (`d23dc18`) make the M-form sufficient.
+
+### Gotchas recorded (additions)
+
+* **`div_le_div_iff` is gone; it is `div_le_div_iff₀ (hb : 0 < b) (hd : 0 < d)
+  : a / b ≤ c / d ↔ a * d ≤ c * b`** (`Mathlib/Algebra/Order/GroupWithZero/Basic.lean:1430`).
+  Because its RHS is `a * d ≤ c * b` and not `a/b * …`, you must first `rw
+  [div_mul_div_comm]` to turn a product-of-quotients into a single quotient.
+* **`Finset.sum_le_tsum` does not exist** — it is `Summable.sum_le_tsum s
+  (fun i hi => …) (hf)`, and the resulting `∑'` is over the `atTop`
+  `SummationFilter`, so pair it with `rw [Real.exp_eq_exp_ℝ,
+  NormedSpace.exp_eq_tsum_div]` to make `Real.exp x` and `∑' n, x^n/n!` line up.
+* `Nat.cast_pos`/`by positivity` discharges `0 < (n.factorial : ℝ)`; the bare
+  `Nat.factorial_pos n : 0 < n.factorial` has the wrong type.
+* `Finset.sum_Ico_eq_sum_range (f) (m n) : ∑ k ∈ Ico m n, f k = ∑ k ∈ range (n - m), f (m + k)`
+  plus `Nat.add_sub_cancel_left` is the clean way to move between the assembly's
+  `Σ_{k ≥ k₀}` and a `range`-indexed sum; `Finset.sum_Ico_add`/`_add'` shift the
+  *interval* instead and do not line up with `k₀ + n` on ℕ.
