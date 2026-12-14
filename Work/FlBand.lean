@@ -551,4 +551,103 @@ theorem esymm_windowed_le [DecidableEq ι] {sz w : ι → ℝ}
 
 end Tilt
 
+/-! ### §27.1 item 3 / §28 obligation 2: γ* substitution into `esymm_windowed_le` -/
+
+/-- **The assembly's `B_k`, in prime form.**  Instantiating `esymm_windowed_le`
+at sizes `sz p = p` and weights `w p = (p−1)⁻¹` over the prime level `[q, z)`
+turns the windowed tail into the band model's `B_k` with the tilt `α ≥ 0` left
+symbolic:
+
+    Σ_{u ⊆ primes, |u| = k, Y ≤ Π u} Π_{p ∈ u} 1/(p−1)
+      ≤ Y^(−α) · (Σ_{q ≤ p < z} p^α/(p−1))^k / k!  . -/
+theorem esymm_windowed_prime_le (q z k : ℕ) (Y α : ℝ)
+    (hY : 0 < Y) (hα : 0 ≤ α) :
+    ∑ u ∈ ((Finset.Ico q z).filter Nat.Prime).powersetCard k,
+        (if Y ≤ ∏ i ∈ u, ((i : ℝ)) then 1 else 0) * (∏ i ∈ u, (((i : ℝ)) - 1)⁻¹)
+      ≤ Y ^ (-α)
+          * (∑ p ∈ (Finset.Ico q z).filter Nat.Prime,
+              ((p : ℝ) ^ α * ((p : ℝ) - 1)⁻¹)) ^ k
+          / (k.factorial : ℝ) :=
+  esymm_windowed_le (sz := fun i : ℕ => ((i : ℝ)))
+    (w := fun i : ℕ => (((i : ℝ)) - 1)⁻¹)
+    ((Finset.Ico q z).filter Nat.Prime) Y α hY hα
+    (fun i _ => Nat.cast_nonneg i)
+    (fun i hi => by
+      have hpp : Nat.Prime i := (Finset.mem_filter.mp hi).2
+      have h2 : (2 : ℝ) ≤ (i : ℝ) := Nat.cast_le.mpr hpp.two_le
+      rw [inv_nonneg]
+      linarith)
+    k
+
+/-- Same, with the tilted sum written in the `p^α / (p−1)` form that `tau_le_any`
+states. -/
+theorem esymm_windowed_prime_le_div (q z k : ℕ) (Y α : ℝ)
+    (hY : 0 < Y) (hα : 0 ≤ α) :
+    ∑ u ∈ ((Finset.Ico q z).filter Nat.Prime).powersetCard k,
+        (if Y ≤ ∏ i ∈ u, ((i : ℝ)) then 1 else 0) * (∏ i ∈ u, (((i : ℝ)) - 1)⁻¹)
+      ≤ Y ^ (-α)
+          * (∑ p ∈ (Finset.Ico q z).filter Nat.Prime,
+              ((p : ℝ) ^ α / ((p : ℝ) - 1))) ^ k
+          / (k.factorial : ℝ) := by
+  refine le_trans (esymm_windowed_prime_le q z k Y α hY hα) ?_
+  have hsum :
+      ∑ p ∈ (Finset.Ico q z).filter Nat.Prime, ((p : ℝ) ^ α * ((p : ℝ) - 1)⁻¹)
+        = ∑ p ∈ (Finset.Ico q z).filter Nat.Prime, ((p : ℝ) ^ α / ((p : ℝ) - 1)) :=
+    Finset.sum_congr rfl fun p _ => (div_eq_mul_inv _ _).symm
+  rw [hsum]
+
+/-- **The `B_k` bound with the τ package substituted.**  This is the fully
+explicit form the assembly consumes: every ingredient on the right is either a
+closed-form constant (`log 4`, `JElem`, the finite small-prime sum) or `Y`,
+`k`, `q`, `z`, `α`. -/
+theorem esymm_windowed_prime_le_tau (q z k : ℕ) (Y α : ℝ)
+    (hqz : q < z) (h16z : 16 < z) (hY : 0 < Y)
+    (hα0 : 0 < α) (hα1 : α < 1) :
+    ∑ u ∈ ((Finset.Ico q z).filter Nat.Prime).powersetCard k,
+        (if Y ≤ ∏ i ∈ u, ((i : ℝ)) then 1 else 0) * (∏ i ∈ u, (((i : ℝ)) - 1)⁻¹)
+      ≤ Y ^ (-α) * (FlMertens.tauBound q z α) ^ k / (k.factorial : ℝ) := by
+  refine le_trans (esymm_windowed_prime_le_div q z k Y α hY hα0.le) ?_
+  have hτ :
+      ∑ p ∈ (Finset.Ico q z).filter Nat.Prime, ((p : ℝ) ^ α / ((p : ℝ) - 1))
+        ≤ FlMertens.tauBound q z α :=
+    FlMertens.tau_le_bound q z hqz h16z α hα0 hα1
+  have hn :
+      0 ≤ ∑ p ∈ (Finset.Ico q z).filter Nat.Prime, ((p : ℝ) ^ α / ((p : ℝ) - 1)) :=
+    Finset.sum_nonneg fun p hp => by
+      have hpp : Nat.Prime p := (Finset.mem_filter.mp hp).2
+      have h2 : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hpp.two_le
+      refine div_nonneg (Real.rpow_nonneg (Nat.cast_nonneg p) _) ?_
+      linarith
+  refine div_le_div_of_nonneg_right
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hn hτ k) (Real.rpow_nonneg hY.le _)) ?_
+  exact Nat.cast_nonneg _
+
+/-- §27.1's interior-optimum tilt for the smallest admissible divergent-band
+vector, `n = 51`: `t* = n / (0.1n − 5) = 510` and `γ*(z) = t* / ln z`.  Chosen
+explicitly as a function of `z` — no optimisation grid is needed or allowed. -/
+noncomputable def gammaStar (z : ℕ) : ℝ := 510 / Real.log z
+
+theorem gammaStar_pos {z : ℕ} (hz : 0 < Real.log (z : ℝ)) : 0 < gammaStar z := by
+  unfold gammaStar
+  exact div_pos (by norm_num) hz
+
+theorem gammaStar_lt_one {z : ℕ} (hz : (510 : ℝ) < Real.log (z : ℝ)) :
+    gammaStar z < 1 := by
+  unfold gammaStar
+  exact (div_lt_one₀ (lt_trans (by norm_num) hz)).mpr hz
+
+/-- **γ\* substitution.**  `esymm_windowed_prime_le_tau` instantiated at the
+closed-form tilt `γ*(z) = 510 / ln z`, valid once `ln z > 510`.  This is the
+§27.1 item-3 wiring: the assembly's divergent-band `B_k` term, with no
+`min` over a grid anywhere. -/
+theorem esymm_windowed_gammaStar (q z k : ℕ) (Y : ℝ)
+    (hqz : q < z) (h16z : 16 < z) (hY : 0 < Y)
+    (hL : (510 : ℝ) < Real.log (z : ℝ)) :
+    ∑ u ∈ ((Finset.Ico q z).filter Nat.Prime).powersetCard k,
+        (if Y ≤ ∏ i ∈ u, ((i : ℝ)) then 1 else 0) * (∏ i ∈ u, (((i : ℝ)) - 1)⁻¹)
+      ≤ Y ^ (-(gammaStar z)) * (FlMertens.tauBound q z (gammaStar z)) ^ k
+          / (k.factorial : ℝ) :=
+  esymm_windowed_prime_le_tau q z k Y (gammaStar z) hqz h16z hY
+    (gammaStar_pos (lt_trans (by norm_num) hL)) (gammaStar_lt_one hL)
+
 end FlBand

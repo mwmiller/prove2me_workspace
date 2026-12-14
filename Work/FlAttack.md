@@ -2078,3 +2078,74 @@ estimate.
 * `add_le_add (le_refl _) h` builds `a + c ≤ b + d`, so if the goal's right-hand
   side is grouped `(a + b) + c` the *first* argument must cover `a + b`, not `a`.
   State the theorem with the grouping you can prove (`a + (b + c)`).
+
+## §34. γ* substitution lands: `B_k` is now fully explicit in Lean (2026-12-14, `6855440`+)
+
+§27.1 item 3 / §28 obligation 2 is **closed**.  The chain from the tilt lemma
+to a closed-form `B_k` is now five theorems, zero errors/warnings, oleans
+rebuilt, `Work/FlScratch.lean` re-verified green.
+
+### What landed
+
+| file | theorem | statement |
+|---|---|---|
+| `FlMertens` | `tauBound q z γ` | the right-hand side of `tau_le_any`, as a *term* (so downstream code says "the bound", not a 12-line expression) |
+| `FlMertens` | `tau_le_bound` | `τ_γ(q,z) ≤ tauBound q z γ` for `16 < z`, `q < z`, `0 < γ < 1` |
+| `FlBand` | `esymm_windowed_prime_le` | windowed prime tail ≤ `Y^(−α)·(Σ p^α·(p−1)⁻¹)^k / k!` (`α ≥ 0`) |
+| `FlBand` | `esymm_windowed_prime_le_div` | same with the tilted sum in `p^α/(p−1)` form |
+| `FlBand` | `esymm_windowed_prime_le_tau` | same with `τ_α` replaced by `tauBound q z α` — **the assembly's `B_k`, fully explicit** |
+| `FlBand` | `gammaStar z := 510 / Real.log z` | §27.1's interior optimum at `n = 51`: `t* = n/(0.1n−5) = 510` |
+| `FlBand` | `gammaStar_pos`, `gammaStar_lt_one` | `0 < γ*` for `0 < ln z`; `γ* < 1` for `ln z > 510` |
+| `FlBand` | `esymm_windowed_gammaStar` | `B_k` at `α = γ*(z)` — **no optimisation grid anywhere** |
+
+So the §27.1 item-3 obligation reads, in Lean:
+
+    Σ_{u ⊆ primes in [q,z), |u| = k, Y ≤ Πu} Π_{p ∈ u} 1/(p−1)
+      ≤ Y^(−γ*(z)) · tauBound q z (γ*(z))^k / k!      (ln z > 510)
+
+with `gammaStar` a *definition*, not a `min` over a grid — exactly what §27.1
+demanded ("Lean picks γ* explicitly as a function of z — no grid").
+
+### Earlier in this session
+
+* **`levelTail_eq_Msum` / `V_eq_Msum_one`** (`FlScratch`, `d23dc18`): both
+  halves of `deficit_split` are `Msum`s at different levels — `levelTail` at
+  `D`, `V` at `1`.  `deficit_split` therefore becomes a comparison of two
+  `Msum`s, so `Msum_insert`/`Msum_erase`/`Msum_le_one`/`esym` act on the real
+  quantity.  New helpers: `chenNu_sifting` (at a sifted prime `ν q = 1/(q−1)`),
+  `V_eq_prod_one_sub`.
+* **`tau_le_any`** (`6855440`): §30 obligations 1–4 all green; the exact
+  small-prime split keeps the provable package within 0.08% of the reference
+  `τ` (§33).
+
+### Where the density pole now stands
+
+`lowerRosserDensity_ge` ⇐ `DensityDeficitBound h` ⇐
+
+1. ~~weighted Mertens `τ_γ`~~ ✅ §30/§33;
+2. ~~γ* substitution~~ ✅ §34 (this section);
+3. **`rest/V` convergence** (§20) — the `inadTail` half;
+4. **E-form assembly** (§20) — optional, M-form now suffices given
+   `levelTail_eq_Msum`;
+5. **budget asymptotics** — turn the measured `bound/V = 0.088–0.112`
+   (flat/decreasing in `z`, budget `0.1681`) into a proved `≤ 0.1681` for all
+   large `z`;
+6. the **cascade / constraints (b)–(e) / peel / band / box** plumbing that
+   turns items 3–5 into `DensityDeficitBound`.
+
+### Gotchas recorded (additions)
+
+* **Named implicit arguments are elaborated in syntactic order**, so
+  `esymm_windowed_le (sz := fun i => (i : ℝ)) ... s ...` infers `ι := ℝ` from
+  the lambda *before* `s : Finset ℕ` is seen — every later `Nat.Prime i` then
+  fails with "`i : ℝ`".  Fix: annotate the binder (`fun i : ℕ => …`) or pass
+  `s` first.
+* `div_lt_one₀ (hb : 0 < b) : a / b < 1 ↔ a < b` — the clean way to prove a
+  `c / log z < 1` bound without rearranging by hand.
+* `pow_le_pow_left₀ : 0 ≤ a → a ≤ b → ∀ n, a ^ n ≤ b ^ n` (the old
+  `pow_le_pow_left` is gone).
+* `Finset.sum_nonneg` + `inv_nonneg` do the nonnegativity side conditions of
+  `esymm_windowed_le` for `w p = (p−1)⁻¹`; you only need `2 ≤ p`, which comes
+  straight from `Nat.Prime.two_le` via `Finset.mem_filter`.
+* A `noncomputable def` unfolds by `delta` under `exact`, so
+  `theorem foo : … ≤ tauBound … := tau_le_any …` typechecks without `rw`.

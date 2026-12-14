@@ -1613,6 +1613,28 @@ theorem tau_le_any (q z : ℕ) (hqz : q < z) (h16z : 16 < z) (γ : ℝ)
     simp only [max_eq_left (not_lt.mp h), zero_add]
     exact tau_le q z (not_lt.mp h) hqz γ hγ0 hγ1
 
+/-- **The provable τ package, as a term.**  Exactly the right-hand side of
+`tau_le_any`, named so that downstream consumers (`Work/FlBand.lean`, §27.1
+obligation 3 / §28 obligation 2) can talk about "the bound" without repeating
+a 12-line expression.  `c = max q 16`, `low_q` is the exact finite small-prime
+sum (hence `0` for `q ≥ 16`), and the two remaining pieces are the θ-Abel
+`JElem` term and the corrected `primeTail_le` tail. -/
+noncomputable def tauBound (q z : ℕ) (γ : ℝ) : ℝ :=
+  (if q < 16 then
+      ∑ p ∈ (Finset.Ico q 16).filter Nat.Prime, ((p : ℝ)^γ / ((p : ℝ) - 1))
+    else (0 : ℝ))
+  + (Real.log 4 * (JElem (γ * Real.log ((max q 16 : ℕ) : ℝ))
+        (γ * Real.log (z:ℝ)) + ((max q 16 : ℕ) : ℝ)^γ / Real.log ((max q 16 : ℕ) : ℝ))
+    + (1 + ((((max q 16 : ℕ) : ℝ)) - 1)⁻¹)
+        * ((((max q 16 - 1 : ℕ) : ℝ))^(γ - 1) / (1 - γ)))
+
+/-- `tau_le_any`, phrased against `tauBound`. -/
+theorem tau_le_bound (q z : ℕ) (hqz : q < z) (h16z : 16 < z) (γ : ℝ)
+    (hγ0 : 0 < γ) (hγ1 : γ < 1) :
+    ∑ p ∈ (Finset.Ico q z).filter Nat.Prime, ((p : ℝ)^γ / ((p : ℝ) - 1))
+      ≤ tauBound q z γ :=
+  tau_le_any q z hqz h16z γ hγ0 hγ1
+
 end ThetaAbel
 
 end FlMertens
