@@ -2149,3 +2149,44 @@ demanded ("Lean picks γ* explicitly as a function of z — no grid").
   straight from `Nat.Prime.two_le` via `Finset.mem_filter`.
 * A `noncomputable def` unfolds by `delta` under `exact`, so
   `theorem foo : … ≤ tauBound … := tau_le_any …` typechecks without `rw`.
+
+## §35. The `B_k` candidates are both closed-form now: `min(B_k(0), B_k(γ*))` (2026-12-14, `dd78312`+)
+
+Two more `FlBand` lemmas finish the *bound-form* side of §28 obligation 2.
+
+| theorem | what it gives |
+|---|---|
+| `esymm_windowed_prime_le_of_tau (s) (Y α T)` | **generic `B_k`**: for *any* prime level `s` and *any* bound `T` on `Σ_{i ∈ s} i^α/(i−1)`, the windowed `k`-th tail is `Y^(−α)·T^k/k!`.  The band model instantiates `s := bandPrimes z bot top` and `T := tauBound ⌊z^bot⌋ (⌊z^top⌋₊+1) α` — a band is an `Ico` of primes, so `tau_le_bound` applies verbatim |
+| `esymm_windowed_prime_le_zero (q z k) Y` | `B_k` at **`α = 0`**: the tilt drops out (`Y^0 = 1`) and `T` is the plain Mertens difference, bounded by `FlMertens.sumInvPrimesSub_one_Ico_le` |
+
+So the assembly's `min` is now *two proved closed forms*:
+
+    B_k  =  min(  T₀(q,z)^k / k!  ,  Y^(−γ*(z)) · tauBound q z (γ*(z))^k / k!  )
+
+with `T₀ = (2·log 4 + 1)·(log log z − log log q) + (2·log 4 + 1)/log z + 1/(q−1)`
+(§12's FL-5 engine) and `γ*(z) = 510/log z` (§27.1's interior optimum).
+Nothing in either candidate depends on a grid.
+
+### Regime check on γ* (worth recording, it bounds where γ* is usable)
+
+* `γ*(z) < 1 ⟺ log z > 510 ⟺ z > e^510 ≈ 10^221`.  Below that `γ* ≥ 1` and
+  `tau_le_any`'s hypothesis `γ < 1` fails — the γ* arm of the `min` is only
+  available in the far `∀ᶠ` tail, which is all `DensityDeficitBound` needs.
+* The *divergent band* `(q⁹, z^0.1)` of §27.1 is non-empty only for
+  `z > q^90` (for `q = 3`: `z > 10^43`).  So the γ* arm is exactly the arm
+  that matters at `z > 10^221`, where both conditions hold.
+* Between `z = 10⁴ … 10⁷` (the measured range) the **`α = 0` arm is the one
+  the probe is actually using** for the non-cascade `rest` — consistent with
+  §12, whose FL-5 was `α = 0` throughout.
+
+### Remaining density obligations (unchanged, now sharper)
+
+1. **per-`q` assembly**: `Ū(q) = Σ_{k ≥ k₀} min(B_k(0), B_k(γ*))`, the cutoff
+   `k₀ = ⌈5 − 3·ln q/ln z⌉`, and the window `Y = D/q³`;
+2. **cascade `C_k`** for `q < z^{1/3}` — count vectors, `cascade_lt`,
+   constraints (b)–(e), density factor (§20);
+3. **staircase sum over `q`** with weights `ν(q)·P(q)` against `V`
+   (§12 FL-5 items 2–3: `P(q)/V ≤ c₂·ln z/ln q`, dyadic `α`-cells);
+4. **budget asymptotics**: `≤ 0.1681` for all large `z`;
+5. E-form assembly (§20) — still optional; `levelTail_eq_Msum` makes the
+   M-form sufficient.

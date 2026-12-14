@@ -622,6 +622,73 @@ theorem esymm_windowed_prime_le_tau (q z k : ℕ) (Y α : ℝ)
     (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hn hτ k) (Real.rpow_nonneg hY.le _)) ?_
   exact Nat.cast_nonneg _
 
+/-- **Generic `B_k` for an arbitrary prime level.**  `esymm_windowed_le` is
+already generic in the level `s`; this is the τ-substituted wrapper the band
+model needs, where `s` is *not* all of `[q, z)` but a band
+`z^bot ≤ p ≤ z^top`.  Any bound `T` on the tilted sum over `s` suffices —
+the band model supplies `T = tauBound ⌊z^bot⌋ (⌊z^top⌋₊+1) α`, which is a
+legitimate instance of `tau_le_bound` because a band is an `Ico` interval of
+primes. -/
+theorem esymm_windowed_prime_le_of_tau (s : Finset ℕ) (Y α T : ℝ)
+    (hY : 0 < Y) (hα : 0 ≤ α) (hs : ∀ i ∈ s, 2 ≤ i)
+    (hτ : ∑ i ∈ s, ((i : ℝ) ^ α / ((i : ℝ) - 1)) ≤ T) (k : ℕ) :
+    ∑ u ∈ s.powersetCard k,
+        (if Y ≤ ∏ i ∈ u, ((i : ℝ)) then 1 else 0) * (∏ i ∈ u, (((i : ℝ)) - 1)⁻¹)
+      ≤ Y ^ (-α) * T ^ k / (k.factorial : ℝ) := by
+  refine le_trans
+    (esymm_windowed_le (sz := fun i : ℕ => ((i : ℝ)))
+      (w := fun i : ℕ => (((i : ℝ)) - 1)⁻¹) s Y α hY hα
+      (fun i _ => Nat.cast_nonneg i)
+      (fun i hi => by
+        have h2 : (2 : ℝ) ≤ (i : ℝ) := Nat.cast_le.mpr (hs i hi)
+        rw [inv_nonneg]
+        linarith)
+      k) ?_
+  have hsum :
+      ∑ i ∈ s, ((i : ℝ) ^ α * ((i : ℝ) - 1)⁻¹)
+        = ∑ i ∈ s, ((i : ℝ) ^ α / ((i : ℝ) - 1)) :=
+    Finset.sum_congr rfl fun i _ => (div_eq_mul_inv _ _).symm
+  have hn : 0 ≤ ∑ i ∈ s, ((i : ℝ) ^ α / ((i : ℝ) - 1)) :=
+    Finset.sum_nonneg fun i hi => by
+      have h2 : (2 : ℝ) ≤ (i : ℝ) := Nat.cast_le.mpr (hs i hi)
+      exact div_nonneg (Real.rpow_nonneg (Nat.cast_nonneg i) _) (by linarith)
+  rw [hsum]
+  refine div_le_div_of_nonneg_right
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hn hτ k) (Real.rpow_nonneg hY.le _)) ?_
+  exact Nat.cast_nonneg _
+
+
+/-- **`B_k` at the untied tilt `α = 0`** — the §12 FL-5 form.  Here the tilt
+trades away entirely (`Y^0 = 1`) and what survives is the plain Mertens
+difference `T = Σ_{q ≤ p < z} 1/(p−1)`, bounded by
+`sumInvPrimesSub_one_Ico_le`.  Together with `esymm_windowed_gammaStar` this is
+the second candidate of the assembly's `min`: `B_k = min(B_k(0), B_k(γ*))`,
+both now closed-form and both proved. -/
+theorem esymm_windowed_prime_le_zero (q z k : ℕ) (Y : ℝ)
+    (hq16 : 16 ≤ q) (hqz : q < z) (hY : 0 < Y) :
+    ∑ u ∈ ((Finset.Ico q z).filter Nat.Prime).powersetCard k,
+        (if Y ≤ ∏ i ∈ u, ((i : ℝ)) then 1 else 0) * (∏ i ∈ u, (((i : ℝ)) - 1)⁻¹)
+      ≤ ((2 * Real.log 4 + 1) * (Real.log (Real.log (z:ℝ)) - Real.log (Real.log (q:ℝ)))
+            + (2 * Real.log 4 + 1) / Real.log (z:ℝ) + 1 / ((q:ℝ) - 1)) ^ k
+          / (k.factorial : ℝ) := by
+  set T := ((2 * Real.log 4 + 1) * (Real.log (Real.log (z:ℝ)) - Real.log (Real.log (q:ℝ)))
+      + (2 * Real.log 4 + 1) / Real.log (z:ℝ) + 1 / ((q:ℝ) - 1)) with hT
+  refine le_trans
+    (esymm_windowed_prime_le_of_tau ((Finset.Ico q z).filter Nat.Prime) Y (0 : ℝ) T
+      hY (by norm_num)
+      (fun i hi => Nat.Prime.two_le (Finset.mem_filter.mp hi).2)
+      ?_ k) ?_
+  · -- the tilted sum at α = 0 is the Mertens difference
+    have h1 :
+        ∑ i ∈ ((Finset.Ico q z).filter Nat.Prime),
+            ((i : ℝ) ^ (0:ℝ) / ((i : ℝ) - 1))
+          = ∑ i ∈ ((Finset.Ico q z).filter Nat.Prime), ((i : ℝ) - 1)⁻¹ :=
+      Finset.sum_congr rfl fun i _ => by simp
+    rw [h1]
+    exact FlMertens.sumInvPrimesSub_one_Ico_le q z hq16 hqz
+  · simp [hT]
+
+
 /-- §27.1's interior-optimum tilt for the smallest admissible divergent-band
 vector, `n = 51`: `t* = n / (0.1n − 5) = 510` and `γ*(z) = t* / ln z`.  Chosen
 explicitly as a function of `z` — no optimisation grid is needed or allowed. -/
