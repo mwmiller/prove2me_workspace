@@ -41,6 +41,23 @@ theorem V_eq_sum_moebius_nu (z h : ℕ) :
   exact ArithmeticFunction.IsMultiplicative.prodPrimeFactors_one_sub_of_squarefree
     (chenNu h) (chenNu_mult h) (Ps_squarefree z h)
 
+/-- At a sifted prime the Chen density is exactly `1/(q−1)`. -/
+theorem chenNu_sifting (z h q : ℕ) (hq : q ∈ siftingPrimes z h) :
+    chenNu h q = ((q - 1 : ℕ) : ℝ)⁻¹ := by
+  have hq' : q.Prime ∧ ¬ q ∣ h := (Finset.mem_filter.mp hq).2
+  rw [chenNu_prime h q hq'.1]
+  exact if_pos hq'
+
+/-- **`V` is the Euler product of `1 − ν q` over the sifted primes.**  (The
+divisor-sum form of the same fact is `V_eq_sum_moebius_nu`; this product form is
+what identifies `V` with the M-form base of the recursion, `V_eq_Msum_one`.) -/
+theorem V_eq_prod_one_sub (z h : ℕ) :
+    V z h = ∏ q ∈ siftingPrimes z h, (1 - chenNu h q) := by
+  rw [V]
+  refine Finset.prod_congr rfl fun q hq => ?_
+  exact congrArg (fun x : ℝ => 1 - x) (chenNu_sifting z h q hq).symm
+
+
 /-! ## 2. The Rosser level weight is truncated Möbius -/
 
 /-- **On divisors of a squarefree `P`, the level weight is Möbius truncated to the level
@@ -329,6 +346,62 @@ theorem Msum_le_one (ν : ℕ → ℝ) {Q : Finset ℕ} {Y : ℝ} (hY : Y ≤ 1)
     simpa using (Nat.cast_le (α := ℝ) |>.mpr h1n)
   rw [if_pos (le_trans hY h1)]
   exact (Finset.prod_neg ν).symm
+
+/-- **`V` *is* the M-form sum at level `1`.**  Since every sifted prime is at
+least `2`, every subset `t` has `t.prod id ≥ 1`, so the level condition
+`1 ≤ t.prod id` never cuts anything and `Msum ν Q 1 = ∏ q ∈ Q, (1 − ν q)` —
+which is `V z h`.  Together with `levelTail_eq_Msum` this puts *both* halves of
+`deficit_split` on the same object, so the whole density obligation is a
+comparison of two `Msum`s at different levels. -/
+theorem V_eq_Msum_one (z h : ℕ) :
+    V z h = Msum (fun d => chenNu h d) (siftingPrimes z h) 1 := by
+  rw [V_eq_prod_one_sub]
+  rw [@Msum_le_one (fun d => chenNu h d) (siftingPrimes z h) (1 : ℝ) (le_refl _)
+    (fun q hq => Nat.Prime.pos ((Finset.mem_filter.mp hq).2.1))]
+
+/-- **`levelTail` *is* the M-form sum.**  The signed level tail
+
+    levelTail z h D = ∑_{d ∣ Pₛ, D ≤ d} μ(d)·ν(d)
+
+reindexes across `sum_divisors_eq_sum_powerset` onto the powerset of
+`(Ps z h).primeFactors = siftingPrimes z h`, where `μ(∏ t) = (−1)^|t|`
+(`isMultiplicative_moebius` + `moebius_apply_prime` + `Finset.prod_const`) and
+`ν(∏ t) = ∏_{p ∈ t} ν p` (`chenNu_mult`) — i.e. it is exactly
+`Msum (fun d => chenNu h d) (siftingPrimes z h) D`.
+
+This is the bridge that lets the FL-1 recursion (`Msum_insert` / `Msum_erase`),
+the level-`1` base (`Msum_le_one`, now `V_eq_Msum_one`) and the FL-4
+elementary-symmetric tail act on the quantity that actually appears in
+`deficit_split`, rather than on an abstract copy of it. -/
+theorem levelTail_eq_Msum (z h D : ℕ) :
+    levelTail z h D = Msum (fun d => chenNu h d) (siftingPrimes z h) D := by
+  rw [levelTail, Msum, sum_divisors_eq_sum_powerset (Ps_squarefree z h)]
+  rw [← Ps_primeFactors]
+  refine Finset.sum_congr rfl fun t ht => ?_
+  have hsub : t ⊆ (Ps z h).primeFactors := Finset.mem_powerset.mp ht
+  have hν : chenNu h ((t.prod id : ℕ)) = ∏ p ∈ t, chenNu h p :=
+    ArithmeticFunction.IsMultiplicative.map_prod_of_subset_primeFactors
+      (chenNu_mult h) (Ps z h) t hsub
+  have hμ : ((ArithmeticFunction.moebius ((t.prod id : ℕ) : ℕ) : ℤ) : ℝ)
+      = (-1 : ℝ) ^ t.card := by
+    have h1 : ArithmeticFunction.moebius ((t.prod id : ℕ) : ℕ)
+        = ∏ p ∈ t, ArithmeticFunction.moebius p :=
+      ArithmeticFunction.IsMultiplicative.map_prod_of_subset_primeFactors
+        ArithmeticFunction.isMultiplicative_moebius (Ps z h) t hsub
+    rw [h1, Int.cast_prod]
+    rw [show ∏ p ∈ t, ((ArithmeticFunction.moebius p : ℤ) : ℝ)
+        = ∏ p ∈ t, (-(1:ℝ)) from
+      Finset.prod_congr rfl fun p hp => by
+        rw [ArithmeticFunction.moebius_apply_prime
+          (Nat.prime_of_mem_primeFactors (hsub hp))]
+        simp]
+    exact Finset.prod_const _
+  by_cases hD : D ≤ t.prod id
+  · have hD' : (↑D : ℝ) ≤ ((t.prod id : ℕ) : ℝ) := by exact_mod_cast hD
+    rw [if_pos hD, if_pos hD', hμ, hν]
+  · have hD' : ¬ ((↑D : ℝ) ≤ ((t.prod id : ℕ) : ℝ)) := fun h => hD (by exact_mod_cast h)
+    rw [if_neg hD, if_neg hD']
+
 
 /-! ## FL-4: elementary-symmetric sums
 
