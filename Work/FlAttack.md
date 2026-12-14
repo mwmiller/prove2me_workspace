@@ -1800,3 +1800,95 @@ tail, the `q<16` charge) has already been folded in and measured.
 Probe: `fl2T.py` (patch of `fl2noA.py`; `TAU_PROV=1 MODE=elem`), with
 `fl2R.py`/`fl2S.py` for the `FJ` sensitivity.  All formulas are quoted above,
 so §29–§30 are reproducible from this file alone.
+
+## §31. Obligation 2 (θ-Abel) **proved in Lean** — `FlMertens.thetaAbel` (2026-12-14)
+
+§30 obligation 2 is closed.  `Work/FlMertens.lean` gained a `section ThetaAbel`
+(namespaced `FlMertens`) with **zero errors and zero warnings**, and the olean
+was rebuilt; `Work/FlBand.lean` re-verifies.
+
+### What is now a theorem
+
+```lean
+theorem thetaAbel (q b : ℕ) (hq : 16 ≤ q) (hqb : q < b) (γ : ℝ) (_hγ0 : 0 ≤ γ)
+    (hγ1 : γ < 1) :
+    ∑ p ∈ (Finset.Ico q b).filter Nat.Prime, (p : ℝ)^(γ - 1) ≤
+      Real.log 4 * ((∫ t in (q : ℝ)..(b : ℝ), thetaAbelF γ t)
+        + (q : ℝ)^γ / Real.log (q : ℝ))
+```
+
+with `thetaAbelF γ t := t^(γ-1) / Real.log t`.  This is exactly Step 2 of §30,
+in the `t`-variable rather than the `u = γ·ln t` variable; the change of
+variables to `J(a,s)` is obligation 2b and is *not* yet done.
+
+Supporting declarations (all green):
+
+| name | statement |
+|---|---|
+| `primeLogWeight i` | `if Nat.Prime i then Real.log ↑i else 0` |
+| `sum_logPrime_range_eq_theta k` | `∑ j ∈ range k, primeLogWeight j = Chebyshev.theta ↑(k-1)` |
+| `thetaAbelF γ t` | `t^(γ-1) / Real.log t` |
+| `thetaAbelF_pos` | `1 < t → 0 < thetaAbelF γ t` |
+| `thetaAbelF_mul` | `1 < t → thetaAbelF γ t * t = t^γ / Real.log t` |
+| `thetaAbelF_antitone` | `1 < a → γ ≤ 1 → a ≤ b → thetaAbelF γ b ≤ thetaAbelF γ a` |
+| `thetaAbelF_continuousOn` | `1 < a → a ≤ c → ContinuousOn (thetaAbelF γ) (Icc a c)` |
+| `sum_Ico_diff` | `∑_{m ≤ i < n} (f i − f (i+1)) = f m − f n` |
+
+### Proof shape (and where the boundary term comes from)
+
+1. `Finset.sum_filter` turns the filtered sum into
+   `∑ i ∈ Ico q b, if Prime i then ↑i^(γ-1) else 0`, and `sum_congr` +
+   `by_cases` rewrites each summand as `thetaAbelF γ ↑i • primeLogWeight i`
+   (the `•` is deliberate: `Finset.sum_Ico_by_parts` is stated with `smul`).
+2. `Finset.sum_Ico_by_parts (f := fun i => thetaAbelF γ ↑i)
+   (g := primeLogWeight) hqb` — note it wants `m < n`, not `m ≤ n`.
+   `sum_logPrime_range_eq_theta` + `Nat.add_sub_cancel` then replace every
+   partial weight sum by `Chebyshev.theta ↑(k-1)`.
+3. **Boundary A** `F(↑(b−1))·θ(↑(b−1)) ≤ log 4·(F(↑(b−1))·↑(b−1))`:
+   `theta_le_log4_mul_x` + positivity of `F`.
+4. **Boundary B** `−F(↑q)·θ(↑(q−1)) ≤ 0`: dropped, `theta_nonneg`.
+5. **Interior, per `i`**: with `δ_i = F(↑i) − F(↑(i+1)) ≥ 0` (antitone),
+   `δ_i·θ(↑i) ≤ log 4·δ_i·↑i`, and the key estimate
+   ```
+   ↑i·δ_i = (F(↑i)·↑i − F(↑(i+1))·↑(i+1)) + F(↑(i+1))
+          ≤ (F(↑i)·↑i − F(↑(i+1))·↑(i+1)) + ∫_{↑i}^{↑(i+1)} F
+   ```
+   where the last `≤` is `intervalIntegral.integral_mono_on` against the
+   constant `F(↑(i+1))` (valid because `F` is antitone on the interval).
+6. **Sum**: `Finset.sum_le_sum` → `sum_neg_distrib` / `← mul_sum` /
+   `sum_add_distrib`; the `∑ (F(↑i)·↑i − F(↑(i+1))·↑(i+1))` telescopes by
+   `sum_Ico_diff` to `F(↑q)·↑q − F(↑(b−1))·↑(b−1)`, and
+   `intervalIntegral.sum_integral_adjacent_intervals_Ico` turns the sum of
+   integrals into `∫_q^{b−1}`.
+7. **Cancellation**: `F(↑(b−1))·↑(b−1)` from boundary A cancels *exactly*
+   against the telescoping remainder, leaving `log 4·(F(↑q)·↑q + ∫_q^{b−1} F)`.
+   Then `integral_add_adjacent_intervals` + `integral_nonneg` extends
+   `∫_q^{b−1} ≤ ∫_q^b`, and `thetaAbelF_mul` rewrites `F(↑q)·↑q` to
+   `↑q^γ / Real.log ↑q`.
+
+### Gotchas recorded (reusable)
+
+* `Finset.sum_filter` is oriented **filter-sum = if-sum** in this mathlib, so
+  `rw [Finset.sum_filter]` (forward) is what moves *off* the filter.
+* `Finset.mul_sum` is `a * ∑ f = ∑ (a * f)`; pulling a constant **out** of a
+  sum needs `rw [← Finset.mul_sum]`.
+* The `∫ x in a..b, body` notation swallows `+ body` (precedence 65 ≥ 60) but
+  **not** `≤ body` (50 < 60).  Parenthesise both sides of a `+` between two
+  interval integrals or the elaborator silently builds the wrong term and the
+  type error surfaces only at `linarith`.
+* mathlib's `sum_integral_adjacent_intervals_Ico` states its side condition
+  over **`Set.Ico`**, not `Finset.Ico` (that file has `open Set` and no
+  `open Finset`), so the `hint` lambda's `hk` must be destructed with
+  `Set.mem_Ico.mp`.
+* `intervalIntegral.integral_mono_on` takes `hab hf hg h` in that order;
+  `intervalIntegrable_const` is a *root-level* name, `intervalIntegral.*`
+  for the rest.
+
+### Remaining §30 obligations
+
+2b. change of variables `∫_q^b t^(γ-1)/log t dt = ∫_{γ ln q}^{γ ln b} e^u/u du`
+    for `0 < γ`, then `integral_exp_div_le_JElem` (already green, `8ad4c13`).
+3. tail `∑_{q<p<z} p^γ/(p(p−1)) ≤ q^(γ−1)/(1−γ)`.
+4. `q < 16` charge + `γ = 0` / `γ < 0` cases.
+5. substitute into `esymm_windowed_le` and take the `min` over `γ ∈ (0,1)` with
+   `γ* = n/((0.1n−5)·ln z)` as an explicit function of `z`.

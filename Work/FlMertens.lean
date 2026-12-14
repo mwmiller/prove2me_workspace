@@ -989,4 +989,289 @@ theorem integral_exp_div_le_JElem (a s : ℝ) (ha : 0 < a) (has : a ≤ s) :
 
 end JElem
 
+/-! ## §30 obligation 2: θ-Abel summation for the weighted Mertens bound
+
+The weighted-Mertens step needs the tilted prime sum
+
+    τ_γ(q,z) = ∑_{q < p < z} p^(γ-1)
+
+bounded by an explicit integral plus a boundary term.  `thetaAbel`
+provides exactly the shape the probe (`Work/FlAttack.md` §30) uses:
+
+    τ_γ(q,z) ≤ log 4 · (∫_q^z t^(γ-1)/log t dt  +  q^γ / log q)
+
+for `16 ≤ q < z` and `0 ≤ γ < 1`.  The proof is Abel summation
+(`Finset.sum_Ico_by_parts`) against Chebyshev's θ, with the boundary
+term `log 4 · q^γ/log q` produced by the telescoping estimate
+
+    i·(F i − F (i+1)) ≤ (F i·i − F (i+1)·(i+1)) + ∫_i^{i+1} F.
+-/
+
+section ThetaAbel
+
+open Set intervalIntegral MeasureTheory
+
+/-- The prime-log weight of the θ-Abel summation: `if p prime then log p else 0`. -/
+noncomputable def primeLogWeight (i : ℕ) : ℝ :=
+  if Nat.Prime i then Real.log (i : ℝ) else 0
+
+/-- Partial sums of `primeLogWeight` recover Chebyshev's `θ`. -/
+theorem sum_logPrime_range_eq_theta (k : ℕ) :
+    (∑ j ∈ range k, primeLogWeight j) = Chebyshev.theta ((k - 1 : ℕ) : ℝ) := by
+  unfold primeLogWeight Chebyshev.theta
+  simp only [Nat.floor_natCast]
+  rw [← Finset.sum_filter]
+  have hset : (range k).filter Nat.Prime = (Finset.Ioc 0 (k - 1)).filter Nat.Prime := by
+    apply Finset.ext
+    intro p
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ioc]
+    constructor
+    · rintro ⟨hlt, hp⟩
+      have h2 : 2 ≤ p := hp.two_le
+      exact ⟨⟨by omega, by omega⟩, hp⟩
+    · rintro ⟨⟨_, hle⟩, hp⟩
+      exact ⟨by omega, hp⟩
+  exact Finset.sum_congr hset (fun _ _ => rfl)
+
+/-- The θ-Abel weight `F t = t^(γ-1) / log t`. -/
+noncomputable def thetaAbelF (γ : ℝ) (t : ℝ) : ℝ := t ^ (γ - 1) / Real.log t
+
+theorem thetaAbelF_pos {γ : ℝ} {t : ℝ} (ht : 1 < t) : 0 < thetaAbelF γ t := by
+  unfold thetaAbelF
+  exact div_pos (Real.rpow_pos_of_pos (by linarith) _) (Real.log_pos ht)
+
+/-- `F t * t = t^γ / log t` — the boundary term of the Abel sum. -/
+theorem thetaAbelF_mul {γ : ℝ} {t : ℝ} (ht : 1 < t) :
+    thetaAbelF γ t * t = t ^ γ / Real.log t := by
+  unfold thetaAbelF
+  have hne : Real.log t ≠ 0 := (Real.log_pos ht).ne'
+  have hpos : 0 < t := by linarith
+  rw [Real.rpow_sub hpos γ 1, Real.rpow_one]
+  field_simp [hne, ne_of_gt hpos]
+
+/-- Telescoping: `∑_{m ≤ i < n} (f i - f (i+1)) = f m - f n`. -/
+theorem sum_Ico_diff (f : ℕ → ℝ) {m n : ℕ} (hmn : m ≤ n) :
+    ∑ i ∈ Finset.Ico m n, (f i - f (i + 1)) = f m - f n := by
+  refine Nat.le_induction ?_ (fun k hmk ih => ?_) n hmn
+  · simp
+  · rw [Finset.sum_Ico_succ_top hmk, ih]
+    ring
+
+/-- `thetaAbelF γ` is continuous on `Icc a c` whenever `1 < a ≤ c`. -/
+theorem thetaAbelF_continuousOn {γ : ℝ} {a c : ℝ} (ha : 1 < a) (_hac : a ≤ c) :
+    ContinuousOn (thetaAbelF γ) (Icc a c) := by
+  show ContinuousOn ((fun t : ℝ => t ^ (γ - 1)) / Real.log) (Icc a c)
+  refine ContinuousOn.div ?_ ?_ ?_
+  · refine ContinuousOn.rpow_const continuousOn_id fun t ht => Or.inl ?_
+    rcases Set.mem_Icc.mp ht with ⟨h1, _⟩
+    linarith
+  · refine Real.continuousOn_log.mono fun t ht => ?_
+    rcases Set.mem_Icc.mp ht with ⟨h1, _⟩
+    simp only [Set.mem_compl_singleton_iff]
+    linarith
+  · rintro t ht
+    rcases Set.mem_Icc.mp ht with ⟨h1, _⟩
+    exact (Real.log_pos (by linarith)).ne'
+
+/-- `F` is antitone on `[1, ∞)`. -/
+theorem thetaAbelF_antitone (γ : ℝ) {a b : ℝ} (ha : 1 < a) (hγ1 : γ ≤ 1) (hab : a ≤ b) :
+    thetaAbelF γ b ≤ thetaAbelF γ a := by
+  unfold thetaAbelF
+  have hla : 0 < Real.log a := Real.log_pos ha
+  have hlb : 0 < Real.log b := Real.log_pos (lt_of_lt_of_le ha hab)
+  have h1 : b ^ (γ - 1) ≤ a ^ (γ - 1) := by
+    have hneg : γ - 1 = -(1 - γ) := by ring
+    rw [hneg, Real.rpow_neg (by linarith : 0 ≤ b), Real.rpow_neg (by linarith : 0 ≤ a)]
+    exact (inv_le_inv₀ (Real.rpow_pos_of_pos (by linarith : 0 < b) _)
+      (Real.rpow_pos_of_pos (by linarith : 0 < a) _)).mpr
+      (Real.rpow_le_rpow (by linarith) hab (by linarith))
+  have h2 : Real.log a ≤ Real.log b := Real.log_le_log (by linarith) hab
+  rw [div_le_div_iff₀ hlb hla]
+  exact le_trans (mul_le_mul_of_nonneg_right h1 (Real.log_nonneg (by linarith)))
+    (mul_le_mul_of_nonneg_left h2 (Real.rpow_nonneg (by linarith) _))
+
+/-- **θ-Abel summation.** For `16 ≤ q < b` and `0 ≤ γ < 1`,
+`∑_{q < p < b} p^(γ-1) ≤ log 4 · (∫_q^b t^(γ-1)/log t dt + q^γ / log q)`. -/
+theorem thetaAbel (q b : ℕ) (hq : 16 ≤ q) (hqb : q < b) (γ : ℝ) (_hγ0 : 0 ≤ γ)
+    (hγ1 : γ < 1) :
+    ∑ p ∈ (Finset.Ico q b).filter Nat.Prime, (p : ℝ)^(γ - 1) ≤
+      Real.log 4 * ((∫ t in (q : ℝ)..(b : ℝ), thetaAbelF γ t)
+        + (q : ℝ)^γ / Real.log (q : ℝ)) := by
+  have hq1 : 1 < (q : ℝ) :=
+    by exact_mod_cast (lt_of_lt_of_le (by norm_num : (1 : ℕ) < (16 : ℕ)) hq)
+  have hL4 : 0 ≤ Real.log 4 := le_of_lt (Real.log_pos (by norm_num : (1 : ℝ) < 4))
+  -- Step 1: unfold the filter, then rewrite each summand as `F i • weight i`.
+  have hstep : ∑ p ∈ (Finset.Ico q b).filter Nat.Prime, (p : ℝ)^(γ - 1)
+      = ∑ i ∈ Finset.Ico q b, thetaAbelF γ (i : ℝ) • primeLogWeight i := by
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hi1 : 1 < (i : ℝ) :=
+      by exact_mod_cast (lt_of_lt_of_le (by norm_num : (1 : ℕ) < (16 : ℕ))
+        (le_trans hq (Finset.mem_Ico.mp hi).1))
+    by_cases hp : Nat.Prime i
+    · simp only [if_pos hp, primeLogWeight, smul_eq_mul]
+      show (i : ℝ)^(γ - 1) = ((i : ℝ)^(γ - 1) / Real.log (i : ℝ)) * Real.log (i : ℝ)
+      exact (div_mul_cancel₀ _ (Real.log_pos hi1).ne').symm
+    · simp only [if_neg hp, primeLogWeight, smul_eq_mul, mul_zero]
+  rw [hstep]
+  rw [Finset.sum_Ico_by_parts (f := fun i : ℕ => thetaAbelF γ (i : ℝ))
+        (g := primeLogWeight) hqb]
+  simp only [smul_eq_mul, sum_logPrime_range_eq_theta, Nat.add_sub_cancel]
+
+  -- Boundary term A.
+  have hbA : 1 < ((b - 1 : ℕ) : ℝ) := by
+    have : (1 : ℕ) < b - 1 := by omega
+    exact_mod_cast this
+  have hFb : 0 < thetaAbelF γ ((b - 1 : ℕ) : ℝ) := thetaAbelF_pos hbA
+  have hthb : Chebyshev.theta ((b - 1 : ℕ) : ℝ)
+      ≤ Real.log 4 * ((b - 1 : ℕ) : ℝ) :=
+    Chebyshev.theta_le_log4_mul_x (by positivity)
+  have hA : thetaAbelF γ ((b - 1 : ℕ) : ℝ) * Chebyshev.theta ((b - 1 : ℕ) : ℝ)
+      ≤ Real.log 4 * (thetaAbelF γ ((b - 1 : ℕ) : ℝ) * ((b - 1 : ℕ) : ℝ)) := by
+    calc thetaAbelF γ ((b - 1 : ℕ) : ℝ) * Chebyshev.theta ((b - 1 : ℕ) : ℝ)
+        ≤ thetaAbelF γ ((b - 1 : ℕ) : ℝ)
+ * (Real.log 4 * ((b - 1 : ℕ) : ℝ)) :=
+      mul_le_mul_of_nonneg_left hthb (le_of_lt hFb)
+      _ = Real.log 4 * (thetaAbelF γ ((b - 1 : ℕ) : ℝ) * ((b - 1 : ℕ) : ℝ)) := by ring
+
+  -- Boundary term B.
+  have hB : -(thetaAbelF γ (q : ℝ) * Chebyshev.theta ((q - 1 : ℕ) : ℝ)) ≤ 0 :=
+    neg_nonpos.mpr (mul_nonneg (le_of_lt (thetaAbelF_pos hq1)) (Chebyshev.theta_nonneg _))
+
+  -- Pointwise interior bound.
+  have hC : ∀ i ∈ Finset.Ico q (b - 1),
+      -((thetaAbelF γ ↑(i + 1) - thetaAbelF γ (i : ℝ)) * Chebyshev.theta (i : ℝ))
+        ≤ Real.log 4 * (thetaAbelF γ (i : ℝ) * (i : ℝ)
+            - thetaAbelF γ ↑(i + 1) * (↑(i + 1) : ℝ)
+            + ∫ x in (i : ℝ)..↑(i + 1), thetaAbelF γ x) := by
+    intro i hi
+    have hiq : q ≤ i := (Finset.mem_Ico.mp hi).1
+    have hi1 : 1 < (i : ℝ) :=
+      by exact_mod_cast (lt_of_lt_of_le (by norm_num : (1 : ℕ) < (16 : ℕ))
+        (le_trans hq hiq))
+    have hi2 : (i : ℝ) < ↑(i + 1) := by exact_mod_cast (by omega : i < i + 1)
+    have hcast : ((↑(i + 1) : ℝ) - (i : ℝ)) = 1 := by simp
+    have hcast2 : (↑(i + 1) : ℝ) = (i : ℝ) + 1 := by simp
+    have hθ : Chebyshev.theta (i : ℝ) ≤ Real.log 4 * (i : ℝ) :=
+      Chebyshev.theta_le_log4_mul_x (by positivity)
+    have hδ : 0 ≤ thetaAbelF γ (i : ℝ) - thetaAbelF γ ↑(i + 1) :=
+      sub_nonneg.mpr (thetaAbelF_antitone γ hi1 hγ1.le (le_of_lt hi2))
+    have hc : ContinuousOn (thetaAbelF γ) (Icc (i : ℝ) ↑(i + 1)) :=
+      thetaAbelF_continuousOn hi1 (le_of_lt hi2)
+    have hint : IntervalIntegrable (thetaAbelF γ) volume (i : ℝ) ↑(i + 1) :=
+      hc.intervalIntegrable_of_Icc (le_of_lt hi2)
+    have hkey : thetaAbelF γ ↑(i + 1) ≤ ∫ x in (i : ℝ)..↑(i + 1), thetaAbelF γ x := by
+      have hstep :
+          ∫ x in (i : ℝ)..↑(i + 1), (fun _ : ℝ => thetaAbelF γ ↑(i + 1)) x
+            ≤ ∫ x in (i : ℝ)..↑(i + 1), thetaAbelF γ x :=
+        intervalIntegral.integral_mono_on (le_of_lt hi2) intervalIntegrable_const hint
+          (fun x hx => thetaAbelF_antitone γ (lt_of_lt_of_le hi1 (Set.mem_Icc.mp hx).1)
+            hγ1.le (Set.mem_Icc.mp hx).2)
+      have hc0 : ∫ x in (i : ℝ)..↑(i + 1), (fun _ : ℝ => thetaAbelF γ ↑(i + 1)) x
+          = ((↑(i + 1) : ℝ) - (i : ℝ)) • thetaAbelF γ ↑(i + 1) :=
+        intervalIntegral.integral_const _
+      calc thetaAbelF γ ↑(i + 1)
+          = (1 : ℝ) • thetaAbelF γ ↑(i + 1) := (one_smul _ _).symm
+        _ = ((↑(i + 1) : ℝ) - (i : ℝ)) • thetaAbelF γ ↑(i + 1) := by rw [hcast]
+        _ ≤ ∫ x in (i : ℝ)..↑(i + 1), thetaAbelF γ x := by
+          rw [← hc0]
+          exact hstep
+    calc -((thetaAbelF γ ↑(i + 1) - thetaAbelF γ (i : ℝ)) * Chebyshev.theta (i : ℝ))
+        = (thetaAbelF γ (i : ℝ) - thetaAbelF γ ↑(i + 1)) * Chebyshev.theta (i : ℝ) := by ring
+      _ ≤ (thetaAbelF γ (i : ℝ) - thetaAbelF γ ↑(i + 1)) * (Real.log 4 * (i : ℝ)) :=
+        mul_le_mul_of_nonneg_left hθ hδ
+      _ = Real.log 4 * ((thetaAbelF γ (i : ℝ) - thetaAbelF γ ↑(i + 1)) * (i : ℝ)) := by ring
+      _ ≤ Real.log 4 * (thetaAbelF γ (i : ℝ) * (i : ℝ)
+            - thetaAbelF γ ↑(i + 1) * (↑(i + 1) : ℝ)
+            + ∫ x in (i : ℝ)..↑(i + 1), thetaAbelF γ x) := by
+        refine mul_le_mul_of_nonneg_left ?_ hL4
+        have hsplit : (thetaAbelF γ (i : ℝ) - thetaAbelF γ ↑(i + 1)) * (i : ℝ)
+            = thetaAbelF γ (i : ℝ) * (i : ℝ)
+              - thetaAbelF γ ↑(i + 1) * (↑(i + 1) : ℝ)
+              + thetaAbelF γ ↑(i + 1) := by
+          rw [hcast2]
+          ring
+        rw [hsplit]
+        linarith
+
+  -- Sum the interior bound.
+  have hsumA : ∑ i ∈ Finset.Ico q (b - 1),
+      -((thetaAbelF γ ↑(i + 1) - thetaAbelF γ (i : ℝ)) * Chebyshev.theta (i : ℝ))
+      ≤ ∑ i ∈ Finset.Ico q (b - 1),
+          Real.log 4 * (thetaAbelF γ (i : ℝ) * (i : ℝ)
+            - thetaAbelF γ ↑(i + 1) * (↑(i + 1) : ℝ)
+            + ∫ x in (i : ℝ)..↑(i + 1), thetaAbelF γ x) :=
+    Finset.sum_le_sum hC
+  rw [Finset.sum_neg_distrib, ← Finset.mul_sum, Finset.sum_add_distrib] at hsumA
+  have hS : ∑ i ∈ Finset.Ico q (b - 1),
+      (thetaAbelF γ (i : ℝ) * (i : ℝ) - thetaAbelF γ ↑(i + 1) * (↑(i + 1) : ℝ))
+      = thetaAbelF γ (q : ℝ) * (q : ℝ)
+        - thetaAbelF γ ((b - 1 : ℕ) : ℝ) * ((b - 1 : ℕ) : ℝ) :=
+    sum_Ico_diff (fun i : ℕ => thetaAbelF γ (i : ℝ) * (i : ℝ)) (by omega)
+  have hT : ∑ i ∈ Finset.Ico q (b - 1), ∫ x in (i : ℝ)..↑(i + 1), thetaAbelF γ x
+      = ∫ x in (q : ℝ)..((b - 1 : ℕ) : ℝ), thetaAbelF γ x :=
+    intervalIntegral.sum_integral_adjacent_intervals_Ico (by omega) fun k hk => by
+      have hkq : q ≤ k := (Set.mem_Ico.mp hk).1
+      refine (thetaAbelF_continuousOn
+        (by exact_mod_cast (lt_of_lt_of_le (by norm_num : (1 : ℕ) < (16 : ℕ))
+          (le_trans hq hkq)))
+        (by exact_mod_cast (Nat.le_succ k))).intervalIntegrable_of_Icc
+          (by exact_mod_cast (Nat.le_succ k))
+  rw [hS, hT] at hsumA
+
+  -- Extend the integral to `b`.
+  have hInt : ∫ x in (q : ℝ)..((b - 1 : ℕ) : ℝ), thetaAbelF γ x
+      ≤ ∫ t in (q : ℝ)..(b : ℝ), thetaAbelF γ t := by
+    have hqle : (q : ℝ) ≤ ((b - 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : q ≤ b - 1)
+    have hle2 : ((b - 1 : ℕ) : ℝ) ≤ (b : ℝ) := by exact_mod_cast (by omega : b - 1 ≤ b)
+    have h16 : (16 : ℕ) ≤ b - 1 := by omega
+    have hc1 : ContinuousOn (thetaAbelF γ) (Icc (q : ℝ) ((b - 1 : ℕ) : ℝ)) :=
+      thetaAbelF_continuousOn hq1 hqle
+    have hc2 : ContinuousOn (thetaAbelF γ) (Icc ((b - 1 : ℕ) : ℝ) (b : ℝ)) :=
+      thetaAbelF_continuousOn
+        (by exact_mod_cast (lt_of_lt_of_le (by norm_num : (1 : ℕ) < (16 : ℕ)) h16)) hle2
+    have hA1 : IntervalIntegrable (thetaAbelF γ) volume (q : ℝ) ((b - 1 : ℕ) : ℝ) :=
+      hc1.intervalIntegrable_of_Icc hqle
+    have hA2 : IntervalIntegrable (thetaAbelF γ) volume ((b - 1 : ℕ) : ℝ) (b : ℝ) :=
+      hc2.intervalIntegrable_of_Icc hle2
+    have hsplit : (∫ x in (q : ℝ)..((b - 1 : ℕ) : ℝ), thetaAbelF γ x)
+          + (∫ x in ((b - 1 : ℕ) : ℝ)..(b : ℝ), thetaAbelF γ x)
+        = ∫ x in (q : ℝ)..(b : ℝ), thetaAbelF γ x :=
+      intervalIntegral.integral_add_adjacent_intervals hA1 hA2
+    have hnn : 0 ≤ ∫ x in ((b - 1 : ℕ) : ℝ)..(b : ℝ), thetaAbelF γ x :=
+      intervalIntegral.integral_nonneg hle2 fun u hu =>
+        le_of_lt (thetaAbelF_pos (lt_of_lt_of_le
+          (by have : (1 : ℕ) < b - 1 := by omega
+              exact_mod_cast this) (Set.mem_Icc.mp hu).1))
+    linarith
+
+  -- Collapse the boundary term against the telescoping sum.
+  have hprod : Real.log 4 * (thetaAbelF γ ((b - 1 : ℕ) : ℝ) * ((b - 1 : ℕ) : ℝ))
+      + Real.log 4 * (thetaAbelF γ (q : ℝ) * (q : ℝ)
+          - thetaAbelF γ ((b - 1 : ℕ) : ℝ) * ((b - 1 : ℕ) : ℝ)
+          + ∫ x in (q : ℝ)..((b - 1 : ℕ) : ℝ), thetaAbelF γ x)
+      = Real.log 4 * (thetaAbelF γ (q : ℝ) * (q : ℝ)
+          + ∫ x in (q : ℝ)..((b - 1 : ℕ) : ℝ), thetaAbelF γ x) := by
+    ring
+  have hstep1 : thetaAbelF γ ((b - 1 : ℕ) : ℝ) * Chebyshev.theta ((b - 1 : ℕ) : ℝ)
+      - thetaAbelF γ (q : ℝ) * Chebyshev.theta ((q - 1 : ℕ) : ℝ)
+      - ∑ i ∈ Finset.Ico q (b - 1),
+          (thetaAbelF γ ↑(i + 1) - thetaAbelF γ (i : ℝ)) * Chebyshev.theta (i : ℝ)
+      ≤ Real.log 4 * (thetaAbelF γ (q : ℝ) * (q : ℝ)
+          + ∫ x in (q : ℝ)..((b - 1 : ℕ) : ℝ), thetaAbelF γ x) := by
+    rw [← hprod]
+    linarith [hA, hB, hsumA]
+
+  -- Convert the boundary term to `q^γ / log q`.
+  have hfinal : Real.log 4 * (thetaAbelF γ (q : ℝ) * (q : ℝ)
+        + ∫ x in (q : ℝ)..((b - 1 : ℕ) : ℝ), thetaAbelF γ x)
+      ≤ Real.log 4 * ((∫ t in (q : ℝ)..(b : ℝ), thetaAbelF γ t)
+        + (q : ℝ)^γ / Real.log (q : ℝ)) := by
+    rw [← thetaAbelF_mul (γ := γ) hq1]
+    refine mul_le_mul_of_nonneg_left ?_ hL4
+    linarith [hInt]
+  linarith [hstep1, hfinal]
+
+end ThetaAbel
+
 end FlMertens
