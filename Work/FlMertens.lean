@@ -1497,6 +1497,46 @@ theorem primeTail_le (q b : ℕ) (hq : 16 ≤ q) (hqb : q < b) (γ : ℝ) (hγ1 
   rw [← hconv]
   exact hstep
 
+/-- §30 obligation 4a: the τ package for `q ≥ 16`, `γ ∈ (0, 1)`.
+
+`τ_γ(q,z) = ∑_{q≤p<z} p^γ/(p-1)` splits as `∑ p^(γ-1) + ∑ p^(γ-1)/(p-1)`,
+i.e. the θ-Abel term (obligations 2 + 2b) plus the convergent tail
+(obligation 3). -/
+theorem tau_le (q z : ℕ) (hq : 16 ≤ q) (hqz : q < z) (γ : ℝ)
+    (hγ0 : 0 < γ) (hγ1 : γ < 1) :
+    ∑ p ∈ (Finset.Ico q z).filter Nat.Prime, ((p : ℝ)^γ / ((p : ℝ) - 1))
+      ≤ Real.log 4 * (JElem (γ * Real.log (q : ℝ)) (γ * Real.log (z : ℝ))
+          + (q : ℝ)^γ / Real.log (q : ℝ))
+        + (1 + ((q : ℝ) - 1)⁻¹) * (((q - 1 : ℕ) : ℝ)^(γ - 1) / (1 - γ)) := by
+  have hs : ∀ p ∈ (Finset.Ico q z).filter Nat.Prime,
+      ((p : ℝ)^γ / ((p : ℝ) - 1))
+        = ((p : ℝ)^(γ - 1)) + ((p : ℝ)^(γ - 1) / ((p : ℝ) - 1)) := by
+    intro p hp
+    have hpI : p ∈ Finset.Ico q z := (Finset.mem_filter.mp hp).1
+    have hpq : q ≤ p := (Finset.mem_Ico.mp hpI).1
+    have hp0 : (0 : ℝ) < (p : ℝ) := by
+      exact_mod_cast (lt_of_lt_of_le (by norm_num : (0:ℕ) < 16) (le_trans hq hpq))
+    have hpR : (0 : ℝ) < (p : ℝ) - 1 := by
+      have h : (2 : ℝ) ≤ (p : ℝ) :=
+        by exact_mod_cast le_trans (by norm_num : (2:ℕ) ≤ 16) (le_trans hq hpq)
+      linarith
+    have hmul : (p : ℝ)^γ = (p : ℝ)^(γ - 1) * (p : ℝ) := by
+      have h := Real.rpow_add_one hp0.ne' (γ - 1)
+      rwa [show (γ - 1) + 1 = γ from by ring] at h
+    rw [hmul]
+    field_simp [hpR.ne']
+    ring
+  have hsum :
+      ∑ p ∈ (Finset.Ico q z).filter Nat.Prime, ((p : ℝ)^γ / ((p : ℝ) - 1))
+        = ∑ p ∈ (Finset.Ico q z).filter Nat.Prime, ((p : ℝ)^(γ - 1))
+          + ∑ p ∈ (Finset.Ico q z).filter Nat.Prime,
+              ((p : ℝ)^(γ - 1) / ((p : ℝ) - 1)) := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl hs
+  rw [hsum]
+  exact add_le_add (thetaAbel_JElem q z hq hqz γ hγ0 hγ1)
+    (primeTail_le q z hq hqz γ hγ1)
+
 end ThetaAbel
 
 end FlMertens
