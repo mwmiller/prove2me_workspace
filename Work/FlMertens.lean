@@ -1537,6 +1537,82 @@ theorem tau_le (q z : ℕ) (hq : 16 ≤ q) (hqz : q < z) (γ : ℝ)
   exact add_le_add (thetaAbel_JElem q z hq hqz γ hγ0 hγ1)
     (primeTail_le q z hq hqz γ hγ1)
 
+/-- Split a prime-filtered sum over `Ico q z` at an intermediate point `m`. -/
+theorem sum_prime_Ico_split (f : ℕ → ℝ) (q m z : ℕ) (hqm : q ≤ m) (hmz : m ≤ z) :
+    ∑ p ∈ (Finset.Ico q z).filter Nat.Prime, f p
+      = ∑ p ∈ (Finset.Ico q m).filter Nat.Prime, f p
+      + ∑ p ∈ (Finset.Ico m z).filter Nat.Prime, f p := by
+  have hdj : Disjoint ((Finset.Ico q m).filter Nat.Prime)
+      ((Finset.Ico m z).filter Nat.Prime) := by
+    rw [Finset.disjoint_left]
+    intro x hx hy
+    exact (Finset.disjoint_left.mp (Finset.Ico_disjoint_Ico_consecutive q m z)
+      (Finset.mem_filter.mp hx).1 (Finset.mem_filter.mp hy).1)
+  have hu : (Finset.Ico q z).filter Nat.Prime
+      = ((Finset.Ico q m).filter Nat.Prime) ∪ ((Finset.Ico m z).filter Nat.Prime) := by
+    rw [← Finset.filter_union, Finset.Ico_union_Ico_eq_Ico hqm hmz]
+  rw [hu, Finset.sum_union hdj]
+
+/-- §30 obligation 4b: the `q < 16` charge.
+
+`thetaAbel_JElem` and `primeTail_le` (hence `tau_le`) both start at `16`, so a
+level below `16` pays for its finitely many small primes explicitly — an exact
+finite sum, no loss — and the rest is `tau_le` at the cutoff `16`. -/
+theorem tau_le_low (q z : ℕ) (hq16 : q < 16) (h16z : 16 < z) (γ : ℝ)
+    (hγ0 : 0 < γ) (hγ1 : γ < 1) :
+    ∑ p ∈ (Finset.Ico q z).filter Nat.Prime, ((p : ℝ)^γ / ((p : ℝ) - 1))
+      ≤ (∑ p ∈ (Finset.Ico q 16).filter Nat.Prime, ((p : ℝ)^γ / ((p : ℝ) - 1)))
+        + (Real.log 4 * (JElem (γ * Real.log (16:ℝ)) (γ * Real.log (z:ℝ))
+            + (16:ℝ)^γ / Real.log (16:ℝ))
+          + (1 + ((16:ℝ) - 1)⁻¹) * (((16 - 1 : ℕ) : ℝ)^(γ - 1) / (1 - γ))) := by
+  have hdj : Disjoint ((Finset.Ico q 16).filter Nat.Prime)
+      ((Finset.Ico 16 z).filter Nat.Prime) := by
+    rw [Finset.disjoint_left]
+    intro x hx hy
+    exact (Finset.disjoint_left.mp (Finset.Ico_disjoint_Ico_consecutive q 16 z)
+      (Finset.mem_filter.mp hx).1 (Finset.mem_filter.mp hy).1)
+  have hu : (Finset.Ico q z).filter Nat.Prime
+      = ((Finset.Ico q 16).filter Nat.Prime) ∪ ((Finset.Ico 16 z).filter Nat.Prime) := by
+    rw [← Finset.filter_union, Finset.Ico_union_Ico_eq_Ico (le_of_lt hq16) (le_of_lt h16z)]
+  rw [hu, Finset.sum_union hdj]
+  exact add_le_add (le_refl _)
+    (tau_le 16 z (by norm_num) h16z γ hγ0 hγ1)
+
+/-- **The τ package, one entry point.**  For every level `q < z` and every tilt
+`γ ∈ (0, 1)`,
+
+    ∑_{q ≤ p < z} p^γ/(p−1)  ≤  low_q  +  log 4 · (JElem(γ log c, γ log z) + c^γ/log c)
+                                    +  (1 + 1/(c−1)) · (c−1)^(γ−1)/(1−γ)
+
+with `c = max q 16` and `low_q = ∑_{q ≤ p < 16} p^γ/(p−1)` (exactly `0` when
+`q ≥ 16`).  This is `tau_le` for `q ≥ 16` and `tau_le_low` below `16`, chosen by
+`by_cases`; the assembly (`Work/FlBand.lean`, §27.1 obligation 3) instantiates
+`γ = γ*(z)` and needs only this lemma.
+
+**Measured cost of the whole provable package** (`/tmp/fl2T4.py`,
+`TAU_PROV=1 MODE=elem`, exact finite low sum + `primeTail_le` tail): `bound/V`
+= 1.1236e-1 / 1.0166e-1 / 9.5450e-2 / 9.0419e-2 / 8.7696e-2 at
+z = 10⁴ / 10⁵ / 10⁶ / 3·10⁶ / 10⁷ against a budget of `0.1681` — within 0.08%
+of the reference `τ`, i.e. *far* inside the §28 sensitivity cliff
+(`FJ_max ≈ 1.44`). -/
+theorem tau_le_any (q z : ℕ) (hqz : q < z) (h16z : 16 < z) (γ : ℝ)
+    (hγ0 : 0 < γ) (hγ1 : γ < 1) :
+    ∑ p ∈ (Finset.Ico q z).filter Nat.Prime, ((p : ℝ)^γ / ((p : ℝ) - 1))
+      ≤ (if q < 16 then
+            ∑ p ∈ (Finset.Ico q 16).filter Nat.Prime, ((p : ℝ)^γ / ((p : ℝ) - 1))
+          else (0 : ℝ))
+        + (Real.log 4 * (JElem (γ * Real.log ((max q 16 : ℕ) : ℝ))
+              (γ * Real.log (z:ℝ)) + ((max q 16 : ℕ) : ℝ)^γ / Real.log ((max q 16 : ℕ) : ℝ))
+          + (1 + ((((max q 16 : ℕ) : ℝ)) - 1)⁻¹)
+              * ((((max q 16 - 1 : ℕ) : ℝ))^(γ - 1) / (1 - γ))) := by
+  by_cases h : q < 16
+  · rw [if_pos h]
+    simp only [max_eq_right (le_of_lt h)]
+    exact tau_le_low q z h h16z γ hγ0 hγ1
+  · rw [if_neg h]
+    simp only [max_eq_left (not_lt.mp h), zero_add]
+    exact tau_le q z (not_lt.mp h) hqz γ hγ0 hγ1
+
 end ThetaAbel
 
 end FlMertens

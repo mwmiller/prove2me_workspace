@@ -2000,3 +2000,81 @@ Proof skeleton:
    `τ = ∑ p^(γ−1) + tail`.
 5. substitute into `esymm_windowed_le` and take the `min` over `γ ∈ (0,1)` with
    `γ* = n/((0.1n−5)·ln z)` as an explicit function of `z`.
+
+## §33. The provable τ package is COMPLETE (§30 obligations 4a + 4b) and costs ≤0.08% (2026-12-14, `d3b5820`+)
+
+`Work/FlMertens.lean` `section ThetaAbel` now carries the whole weighted-Mertens
+bound that `esymm_windowed_le` needs.  Four theorems, zero errors/warnings, olean
+rebuilt, `Work/FlBand.lean` re-verified green.
+
+### What landed
+
+| theorem | statement |
+|---|---|
+| `primeTail_le` | `∑_{16≤p<b} p^(γ−1)/(p−1) ≤ (1 + 1/(q−1))·(q−1)^(γ−1)/(1−γ)` (obligation 3, `d554f85`) |
+| `tau_le` | `τ_γ(q,z) ≤ log 4·(JElem(γ log q, γ log z) + q^γ/log q) + tail(q)` for `16 ≤ q`, `0<γ<1` (4a, `d3b5820`) |
+| `sum_prime_Ico_split` | `∑_{q≤p<z} = ∑_{q≤p<m} + ∑_{m≤p<z}` for a prime filter (elementary) |
+| `tau_le_low` | the `q < 16` charge: split at `16`, pay the finitely many small primes **exactly** (no loss), then `tau_le` at `16` |
+| `tau_le_any` | **one entry point**: `c = max q 16`, `low_q = (if q < 16 then ∑_{q≤p<16} … else 0)`, everything else in `c` |
+
+`tau_le` is a two-liner from the two §30 halves:
+
+    p^γ/(p−1) = p^(γ−1) + p^(γ−1)/(p−1)        (Real.rpow_add_one + field_simp/ring)
+    ⇒  add_le_add (thetaAbel_JElem …) (primeTail_le …)
+
+`tau_le_low` hinges on one elementary lemma: `Finset.Ico_union_Ico_eq_Ico`
+plus `Finset.filter_union` gives the filter-level union
+`(Ico q z).filter Prime = (Ico q 16).filter Prime ∪ (Ico 16 z).filter Prime`,
+and `Finset.Ico_disjoint_Ico_consecutive q 16 z` supplies the disjointness
+(proving `Finset.Disjoint` of filters needs `Finset.disjoint_left` in *both*
+directions: `.mpr` to open the goal, `.mp h hx hy` to close it — the binder
+`⦃a⦄` is strict implicit, so **do not** pass the element explicitly).
+
+### Measured cost of the exact package (`/tmp/fl2T4.py`)
+
+`fl2T4.py` is `fl2T3.py` with the `PROV` branch replaced by *literally what
+Lean now proves*: exact finite low sum over `{2,3,5,7,11,13} ∩ [q,16)`,
+`JElem` at `a = γ·max(ln q, ln 16)`, boundary `e^a / max(ln q, ln 16)`, and
+`tail(c) = (1 + 1/(c−1))·(c−1)^(γ−1)/(1−γ)` with `c = max(q,16)`
+(`TAU_PROV=1 MODE=elem`):
+
+| z | 10⁴ | 10⁵ | 10⁶ | 3·10⁶ | 10⁷ |
+|---|---|---|---|---|---|
+| exact-`τ` Lean package | 1.1236e-1 | 1.0166e-1 | 9.5450e-2 | 9.0419e-2 | 8.7696e-2 |
+| §32 (fl2T3) | 1.1227e-1 | 1.0164e-1 | 9.5446e-2 | 9.0418e-2 | 8.7695e-2 |
+| exact `τ` control | 4.28e-3 | 5.09e-3 | 5.43e-3 | 5.59e-3 | — |
+
+max delta vs §32 **0.08%**; budget `0.1681` met with 1.5–1.9× headroom and
+*flat/decreasing* in `z`.  Against the §28 sensitivity cliff (`FJ_max ≈ 1.44`,
+i.e. the provable `τ` may exceed the true `τ` by at most ≈1.4×) the provable
+package sits at ≈1.36× — it fits, and the `q < 16` split costs almost nothing
+because the small primes are charged *exactly* rather than by a coarse `π ≤ 6`
+estimate.
+
+### §30 obligations: status
+
+1. ✅ `JElem` / `integral_exp_div_le_JElem` (`8ad4c13`)
+2. ✅ `thetaAbel` (`d62adc9`)
+2b. ✅ `thetaAbel_comp`, `thetaAbel_JElem` (`eda00f8`)
+3. ✅ `primeTail_le` + the §30(∗) correction (`d554f85`)
+4. ✅ `tau_le`, `tau_le_low`, `tau_le_any` (`d3b5820` + this commit)
+5. ⬜ **γ\* substitution** into `esymm_windowed_le` (`Work/FlBand.lean:511`),
+   taking the `min` over `γ ∈ (0,1)` at `γ*(z) = n/((0.1n−5)·ln z)` — §27.1
+   item 3.  This is where `tau_le_any` gets consumed.
+
+### Gotchas recorded (additions)
+
+* `Finset.disjoint_left : Disjoint s t ↔ ∀ ⦃a⦄, a ∈ s → a ∉ t` — the binder is
+  **strict implicit**; `Finset.disjoint_left.mp h x hx hy` is a type error, write
+  `.mp h hx hy`.
+* `Finset.Disjoint` does **not** exist — `Disjoint` is the root `Order.Disjoint`
+  (Finset gets it through `instDisjoint`).
+* `max_eq_left : b ≤ a → max a b = a`, `max_eq_right : a ≤ b → max a b = b` —
+  the hypothesis is on the *other* argument than the name suggests; getting it
+  backwards yields `simp made no progress` rather than a type error.
+* `le_of_not_lt` is gone; use `not_lt.mp : ¬(a < b) → b ≤ a`.
+* `if c then x else 0` rewrites to `0 + x` after `if_neg` — add `zero_add` to
+  the same `simp only`.
+* `add_le_add (le_refl _) h` builds `a + c ≤ b + d`, so if the goal's right-hand
+  side is grouped `(a + b) + c` the *first* argument must cover `a + b`, not `a`.
+  State the theorem with the grouping you can prove (`a + (b + c)`).
