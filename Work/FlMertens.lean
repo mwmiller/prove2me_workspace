@@ -1272,6 +1272,110 @@ theorem thetaAbel (q b : ℕ) (hq : 16 ≤ q) (hqb : q < b) (γ : ℝ) (_hγ0 : 
     linarith [hInt]
   linarith [hstep1, hfinal]
 
+
+open Set intervalIntegral MeasureTheory
+
+/-- Change of variables `u = γ·log t` in the θ-Abel integral:
+`∫_q^b t^(γ-1)/log t dt = ∫_{γ log q}^{γ log b} exp u / u du` for `0 < γ`, `16 ≤ q < b`. -/
+theorem thetaAbel_comp (q b : ℕ) (hq : 16 ≤ q) (hqb : q < b) (γ : ℝ) (hγ : 0 < γ) :
+    ∫ t in (q : ℝ)..(b : ℝ), thetaAbelF γ t
+      = ∫ u in (γ * Real.log (q : ℝ))..(γ * Real.log (b : ℝ)), Real.exp u / u := by
+  have hq1 : 1 < (q : ℝ) :=
+    by exact_mod_cast (lt_of_lt_of_le (by norm_num : (1 : ℕ) < (16 : ℕ)) hq)
+  have hqb1 : (q : ℝ) < (b : ℝ) := by exact_mod_cast hqb
+  have hge : ∀ x ∈ uIcc (q : ℝ) (b : ℝ), (q : ℝ) ≤ x := by
+    rintro x hx
+    rcases Set.mem_uIcc.mp hx with h | h
+    · exact h.1
+    · exact le_trans (le_of_lt hqb1) h.1
+  have hx0 : ∀ x ∈ uIcc (q : ℝ) (b : ℝ), 0 < x := fun x hx =>
+    lt_of_lt_of_le (zero_lt_one.trans hq1) (hge x hx)
+  -- `t ↦ γ * log t` has derivative `γ / t`.
+  have hder : ∀ x ∈ uIcc (q : ℝ) (b : ℝ),
+      HasDerivAt (fun t : ℝ => γ * Real.log t) (γ / x) x := by
+    rintro x hx
+    have h1 : HasDerivAt (fun t : ℝ => Real.log t) x⁻¹ x :=
+      Real.hasDerivAt_log (ne_of_gt (hx0 x hx))
+    have h2 : HasDerivAt (fun t : ℝ => γ * Real.log t) (γ * x⁻¹) x :=
+      HasDerivAt.const_mul γ h1
+    simpa [div_eq_mul_inv] using h2
+  have hf'c : ContinuousOn (fun x : ℝ => γ / x) (uIcc (q : ℝ) (b : ℝ)) := by
+    show ContinuousOn ((fun _ : ℝ => γ) / id) _
+    refine ContinuousOn.div continuousOn_const continuousOn_id ?_
+    rintro x hx
+    exact ne_of_gt (hx0 x hx)
+  -- the outer integrand `u ↦ exp u / u` is continuous off the origin, and the
+  -- image of `[q, b]` under `t ↦ γ * log t` stays strictly positive.
+  have hgc : ContinuousOn (fun u : ℝ => Real.exp u / u)
+      ((fun t : ℝ => γ * Real.log t) '' Set.uIcc (q : ℝ) (b : ℝ)) := by
+    have hI : ContinuousOn (fun u : ℝ => Real.exp u / u) (Set.Ioi (0:ℝ)) := by
+      show ContinuousOn (Real.exp / id) _
+      refine ContinuousOn.div Real.continuousOn_exp continuousOn_id ?_
+      rintro u hu
+      exact ne_of_gt hu
+    refine hI.mono ?_
+    rw [Set.image_subset_iff]
+    rintro x hx
+    exact mul_pos hγ (Real.log_pos (by linarith [hge x hx, hq1]))
+  -- pointwise identification of the integrand
+  have hpoint : ∀ x ∈ uIcc (q : ℝ) (b : ℝ),
+      thetaAbelF γ x = (fun u : ℝ => Real.exp u / u) (γ * Real.log x) * (γ / x) := by
+    rintro x hx
+    have hx0' : 0 < x := hx0 x hx
+    have hne : Real.log x ≠ 0 := (Real.log_pos (by linarith [hge x hx, hq1])).ne'
+    have hne2 : γ ≠ 0 := ne_of_gt hγ
+    show (x ^ (γ - 1) / Real.log x) =
+      (Real.exp (γ * Real.log x) / (γ * Real.log x)) * (γ / x)
+    rw [show γ * Real.log x = Real.log x * γ from mul_comm _ _]
+    rw [← Real.rpow_def_of_pos hx0' γ]
+    rw [Real.rpow_sub hx0' γ 1, Real.rpow_one]
+    field_simp [hne, hne2, ne_of_gt hx0']
+  have hstep : ∫ x in (q : ℝ)..(b : ℝ), thetaAbelF γ x
+      = ∫ x in (q : ℝ)..(b : ℝ),
+          (fun u : ℝ => Real.exp u / u) (γ * Real.log x) * (γ / x) :=
+    intervalIntegral.integral_congr fun x hx => hpoint x hx
+  have hconv : ∫ x in (q : ℝ)..(b : ℝ),
+        (fun u : ℝ => Real.exp u / u) (γ * Real.log x) * (γ / x)
+      = ∫ u in (γ * Real.log (q : ℝ))..(γ * Real.log (b : ℝ)), Real.exp u / u :=
+    intervalIntegral.integral_comp_mul_deriv' hder hf'c hgc
+  calc ∫ t in (q : ℝ)..(b : ℝ), thetaAbelF γ t
+        = ∫ x in (q : ℝ)..(b : ℝ),
+            (fun u : ℝ => Real.exp u / u) (γ * Real.log x) * (γ / x) := hstep
+      _ = ∫ u in (γ * Real.log (q : ℝ))..(γ * Real.log (b : ℝ)), Real.exp u / u := hconv
+
+/-- §30 Step 2, in `JElem` form: `Σ_{q<p<b} p^(γ-1) ≤ log 4·(J_elem + q^γ/log q)`. -/
+theorem thetaAbel_JElem (q b : ℕ) (hq : 16 ≤ q) (hqb : q < b) (γ : ℝ)
+    (hγ0 : 0 < γ) (hγ1 : γ < 1) :
+    ∑ p ∈ (Finset.Ico q b).filter Nat.Prime, (p : ℝ)^(γ - 1) ≤
+      Real.log 4 * (JElem (γ * Real.log (q : ℝ)) (γ * Real.log (b : ℝ))
+        + (q : ℝ)^γ / Real.log (q : ℝ)) := by
+  have hq1 : 1 < (q : ℝ) :=
+    by exact_mod_cast (lt_of_lt_of_le (by norm_num : (1 : ℕ) < (16 : ℕ)) hq)
+  have ha : 0 < γ * Real.log (q : ℝ) := mul_pos hγ0 (Real.log_pos hq1)
+  have has : γ * Real.log (q : ℝ) ≤ γ * Real.log (b : ℝ) :=
+    mul_le_mul_of_nonneg_left
+      (Real.log_le_log (by linarith) (by exact_mod_cast (le_of_lt hqb))) (le_of_lt hγ0)
+  have hJ : ∫ u in (γ * Real.log (q : ℝ))..(γ * Real.log (b : ℝ)), Real.exp u / u
+      ≤ JElem (γ * Real.log (q : ℝ)) (γ * Real.log (b : ℝ)) :=
+    integral_exp_div_le_JElem _ _ ha has
+  have hA : ∑ p ∈ (Finset.Ico q b).filter Nat.Prime, (p : ℝ)^(γ - 1)
+      ≤ Real.log 4 * ((∫ t in (q : ℝ)..(b : ℝ), thetaAbelF γ t)
+        + (q : ℝ)^γ / Real.log (q : ℝ)) :=
+    thetaAbel q b hq hqb γ (le_of_lt hγ0) hγ1
+  rw [thetaAbel_comp q b hq hqb γ hγ0] at hA
+  have hL4 : 0 ≤ Real.log 4 := le_of_lt (Real.log_pos (by norm_num : (1 : ℝ) < 4))
+  have hmid : (∫ u in (γ * Real.log (q : ℝ))..(γ * Real.log (b : ℝ)), Real.exp u / u)
+        + (q : ℝ)^γ / Real.log (q : ℝ)
+      ≤ JElem (γ * Real.log (q : ℝ)) (γ * Real.log (b : ℝ))
+        + (q : ℝ)^γ / Real.log (q : ℝ) := by
+    linarith [hJ]
+  have hfinal : Real.log 4 * ((∫ u in (γ * Real.log (q : ℝ))..(γ * Real.log (b : ℝ)),
+        Real.exp u / u) + (q : ℝ)^γ / Real.log (q : ℝ))
+      ≤ Real.log 4 * (JElem (γ * Real.log (q : ℝ)) (γ * Real.log (b : ℝ))
+        + (q : ℝ)^γ / Real.log (q : ℝ)) :=
+    mul_le_mul_of_nonneg_left hmid hL4
+  linarith [hA, hfinal]
+
 end ThetaAbel
 
 end FlMertens
