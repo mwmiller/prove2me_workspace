@@ -1886,9 +1886,117 @@ Supporting declarations (all green):
 
 ### Remaining §30 obligations
 
-2b. change of variables `∫_q^b t^(γ-1)/log t dt = ∫_{γ ln q}^{γ ln b} e^u/u du`
-    for `0 < γ`, then `integral_exp_div_le_JElem` (already green, `8ad4c13`).
-3. tail `∑_{q<p<z} p^γ/(p(p−1)) ≤ q^(γ−1)/(1−γ)`.
+2b. ✅ DONE `eda00f8` — `thetaAbel_comp` + `thetaAbel_JElem` (see §32).
+3. ✅ DONE — `primeTail_le` (see §32); note the §30(∗) correction: the honest
+   tail is `∑ p^(γ−1)/(p−1)`, bounded by `(1 + 1/(q−1))·(q−1)^(γ−1)/(1−γ)`.
 4. `q < 16` charge + `γ = 0` / `γ < 0` cases.
+5. substitute into `esymm_windowed_le` and take the `min` over `γ ∈ (0,1)` with
+   `γ* = n/((0.1n−5)·ln z)` as an explicit function of `z`.
+
+## §32. §30 obligations 2b + 3 **proved in Lean** — change of variables and the convergent tail (2026-12-14)
+
+Two of the three remaining §30 obligations are now closed in `Work/FlMertens.lean`
+(`section ThetaAbel`), zero errors/warnings, olean rebuilt, `Work/FlBand.lean`
+re-verified green.
+
+### Obligation 2b — change of variables (`eda00f8`)
+
+* `thetaAbel_comp (q b) (16 ≤ q) (q < b) (γ) (0 < γ)`:
+  `∫ t in ↑q..↑b, thetaAbelF γ t = ∫ u in (γ*log ↑q)..(γ*log ↑b), exp u / u`.
+  Proof: `intervalIntegral.integral_congr` on the pointwise identity
+  (`← Real.rpow_def_of_pos` + `Real.rpow_sub` + `field_simp`), then
+  `intervalIntegral.integral_comp_mul_deriv'` with `Real.hasDerivAt_log` +
+  `HasDerivAt.const_mul`, `ContinuousOn.div` for `γ/x`, and the image side
+  condition via `ContinuousOn.mono` + `Set.image_subset_iff` into `Set.Ioi 0`.
+* `thetaAbel_JElem (q b) (16 ≤ q) (q < b) (γ) (0 < γ) (γ < 1)`:
+  `∑ p ∈ (Ico q b).filter Prime, p^(γ-1) ≤ log 4 * (JElem (γ*log ↑q) (γ*log ↑b) + ↑q^γ / log ↑q)`
+  — `thetaAbel` + `thetaAbel_comp` + `integral_exp_div_le_JElem`.
+
+### §30(∗) correction — the *literal* step-1 inequality was wrong
+
+The §30 doc stated `p^γ/(p(p−1)) ≤ p^(γ−2)`. **False**: `p(p−1) < p²`, so the
+left side is *larger*. The correct identity is
+
+    p^γ/(p−1) − p^(γ−1) = p^(γ−1)/(p−1) = p^γ/(p(p−1))  >  p^(γ−2).
+
+So the honest tail is `∑_{q≤p<b} p^(γ−1)/(p−1)`, not `∑ p^(γ−2)`.
+
+**Measured cost of the honest tail ≈ 0.** Patched probe `/tmp/fl2T3.py`
+(`TAU_PROV=1 MODE=elem`), `bound/V`:
+
+| z | 10⁴ | 10⁵ | 10⁶ | 3·10⁶ | 10⁷ |
+|---|---|---|---|---|---|
+| corrected | 1.1227e-1 | 1.0164e-1 | 9.5446e-2 | 9.0418e-2 | 8.7695e-2 |
+| original  | 1.1220e-1 | 1.0163e-1 | 9.5443e-2 | 9.0417e-2 | 8.7695e-2 |
+
+max delta **0.06%**, budget 0.1681 still met with 1.5–1.9× headroom, flat in `z`.
+(`validate` violations = 0.) The τ package therefore keeps the sensitivity-cliff
+constraint from §28: `FJ_max ≈ 1.44`, so the provable τ must be sharp to ≈1.4× —
+and it is.
+
+### Obligation 3 — `primeTail_le` (this commit)
+
+```
+primeTail_le (q b : ℕ) (hq : 16 ≤ q) (hqb : q < b) (γ : ℝ) (hγ1 : γ < 1) :
+    ∑ p ∈ (Finset.Ico q b).filter Nat.Prime, ((p : ℝ)^(γ - 1) / ((p : ℝ) - 1))
+      ≤ (1 + ((q : ℝ) - 1)⁻¹) * (((q - 1 : ℕ) : ℝ)^(γ - 1) / (1 - γ))
+```
+
+Proof skeleton:
+
+1. **Pointwise.** For prime `p ∈ Ico q b`, `p ≥ 17` so `↑p > 0`, `↑p − 1 > 0`.
+   `↑p^(γ−1) = ↑p^(γ−2)·↑p` (`Real.rpow_add_one`), and
+   `↑p/(↑p−1) ≤ ↑q/(↑q−1)` reduces to `↑q ≤ ↑p` after `ring_nf` (the product
+   `↑p·↑q` cancels). Clearing `(↑p−1)·(↑q−1) > 0` with `div_le_div_iff₀`.
+2. **Subset.** `Finset.sum_le_sum` over the filter, `← Finset.mul_sum` to pull
+   out `↑q/(↑q−1)`, then `Finset.sum_le_sum_of_subset_of_nonneg` +
+   `Finset.filter_subset` to reach the unfiltered `∑_{n ∈ Ico q b} ↑n^(γ−2)`.
+3. **Reindex.** `rw [Finset.sum_Ico_add' (fun x => ↑x^(γ−2)) (q−1) (b−1) 1]`
+   turns `∑_{i ∈ [q−1,b−1)} ↑(i+1)^(γ−2)` into `∑_{n ∈ [q,b)} ↑n^(γ−2)`;
+   two `simp only [show (k−1)+1 = k from by omega]` close it. (Works with `rw`
+   even though `f (x+c)` vs `↑(x+1)^(γ−2)` differ by β — passing `f` explicitly
+   makes the pattern first-order.)
+4. **Integral test.** `AntitoneOn.sum_le_integral_Ico (a := q−1) (b := b−1)`
+   on `AntitoneOn (fun t => t^(γ−2)) (Icc ↑(q−1) ↑(b−1))` (from
+   `Real.antitoneOn_rpow_Ioi_of_exponent_nonpos (γ−2 ≤ 0)` mono `Icc ⊆ Ioi 0`).
+5. **Evaluate.** `intervalIntegrable_rpow` with `0 ∉ uIcc` (not
+   `intervalIntegrable_rpow'`, which wants `−1 < r` and we have `γ−2 < −1`);
+   antiderivative `−t^(γ−1)/(1−γ)` via `HasDerivAt.neg` + `div_const`, then
+   `integral_eq_sub_of_hasDerivAt`, `field_simp; ring`; finally
+   `div_le_div_iff₀ hpos hpos` + `mul_le_mul_of_nonneg_right` with `0 ≤ ↑(b−1)^(γ−1)`.
+6. **Prefactor.** `hconv : ↑q/(↑q−1) = 1 + (↑q−1)⁻¹` from
+   `(↑q−1)·(1 + (↑q−1)⁻¹) = ↑q` (`mul_add, mul_one, mul_inv_cancel₀`).
+
+### Gotchas recorded (additions)
+
+* **Prefix `-` binds looser than `/`** in this mathlib: `-a / b` elaborates to
+  `-(a / b)`.  To get `(-a) / b` you must group the negation *and* rely on the
+  surrounding expression; the reliable fix is to state the identity as an `=`
+  goal and close it with `field_simp [hne]; ring` instead of trying `sub_div`
+  on it (`sub_div` here is `(a − b) / c = a / c − b / c`, i.e. it rewrites the
+  *quotient-of-difference*, so `rw [← sub_div]` is the direction that moves off
+  `a/c − b/c`).
+* `LT.lt.ne : a < b → a ≠ b`, `LT.lt.ne' : a < b → b ≠ a`.  `Real.rpow_add_one`,
+  `div_eq_iff`, `mul_inv_cancel₀` all want `x ≠ 0`, i.e. `.ne'` on a `0 < x`
+  hypothesis.
+* `mul_inv_cancel₀ (h : a ≠ 0) : a * a⁻¹ = 1` takes the *hypothesis* first
+  (root `mul_inv_cancel` is the group one and takes the element).
+* `mul_le_mul_of_nonneg_left (b ≤ c) (0 ≤ a) : a * b ≤ a * c` puts `a` on the
+  **left**; for `(A − B) * c ≤ A * c` use `mul_le_mul_of_nonneg_right`.
+* `Set.mem_Icc` is ambiguous against `Finset.mem_Icc` — qualify it.
+* `x ∈ Set.Ioi 0` is not syntactically `0 < x` for `linarith`; use
+  `lt_of_lt_of_le hq1pos hx.1` or `Set.mem_Ioi`.
+* `Finset.Ico` on `ℕ` unfolds to `List.Mem p (List.range' q (b − q))`, so
+  `hpI.1` on a membership proof is an invalid projection — go through
+  `Finset.mem_Ico.mp`.
+* `rw [Finset.sum_Ico_add' f a b c]` needs `f` **explicit**; with `f` a
+  metavariable the higher-order pattern `?f (x + ?c)` does not match.
+
+### Remaining §30 obligations
+
+4. `q < 16` charge (`lowq = log4·6·e^((γ−1)·max(ln q,ln 16))/(1−γ)`), `γ = 0`
+   case (`2(L0+0.3)`), `γ < 0` case (`q^γ·2(L0+0.3)`); reconcile
+   `∑ p^(γ−1)` (what `thetaAbel` bounds) against `τ = ∑ p^γ/(p−1)` via
+   `τ = ∑ p^(γ−1) + tail`.
 5. substitute into `esymm_windowed_le` and take the `min` over `γ ∈ (0,1)` with
    `γ* = n/((0.1n−5)·ln z)` as an explicit function of `z`.

@@ -1376,6 +1376,127 @@ theorem thetaAbel_JElem (q b : ℕ) (hq : 16 ≤ q) (hqb : q < b) (γ : ℝ)
     mul_le_mul_of_nonneg_left hmid hL4
   linarith [hA, hfinal]
 
+/-- §30 obligation 3: the convergent tail of the tilted prime sum.
+
+For `16 ≤ q < b` and `γ < 1`,
+
+    ∑_{q ≤ p < b, p prime} p^(γ-1)/(p-1)  ≤  (1 + 1/(q-1)) · (q-1)^(γ-1)/(1-γ).
+
+The pointwise step is `p/(p-1) ≤ q/(q-1)` for `q ≤ p` (⟺ `q ≤ p` after clearing
+positive denominators), which leaves `∑ p^(γ-2)`; the integral test on the
+antitone `t ↦ t^(γ-2)` bounds that by `∫_{q-1}^{∞} t^(γ-2) dt =
+(q-1)^(γ-1)/(1-γ)`.  This is the `τ`-tail that closes the weighted-Mertens
+package: the measured cost of this (honest) tail versus the unshifted probe is
+≈0.06%, well inside the ≈1.4× sharpness budget of `§28`. -/
+theorem primeTail_le (q b : ℕ) (hq : 16 ≤ q) (hqb : q < b) (γ : ℝ) (hγ1 : γ < 1) :
+    ∑ p ∈ (Finset.Ico q b).filter Nat.Prime, ((p : ℝ)^(γ - 1) / ((p : ℝ) - 1))
+      ≤ (1 + ((q : ℝ) - 1)⁻¹) * (((q - 1 : ℕ) : ℝ)^(γ - 1) / (1 - γ)) := by
+  -- cast / positivity bookkeeping
+  have hqle : q - 1 ≤ b - 1 := by omega
+  have hqR : 0 < ((q : ℝ) - 1) := by
+    have h : (16 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
+    linarith
+  have hqfac : 0 < ((q : ℝ) / ((q : ℝ) - 1)) :=
+    div_pos (by exact_mod_cast (by omega : (0:ℕ) < q)) hqR
+  have hq1pos : 0 < ((q - 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : (0 : ℕ) < q - 1)
+  have hpos : 0 < 1 - γ := by linarith
+  have hxpos : ∀ x ∈ uIcc ((q - 1 : ℕ) : ℝ) ((b - 1 : ℕ) : ℝ), 0 < x := by
+    rintro x hx
+    rw [uIcc_of_le (by exact_mod_cast hqle : ((q - 1 : ℕ) : ℝ) ≤ ((b - 1 : ℕ) : ℝ))] at hx
+    linarith [hx.1, hq1pos]
+  -- antiderivative of t^(γ-2) is -t^(γ-1)/(1-γ)
+  have hderiv : ∀ x ∈ uIcc ((q - 1 : ℕ) : ℝ) ((b - 1 : ℕ) : ℝ),
+      HasDerivAt (fun t : ℝ => (-(t ^ (γ - 1))) / (1 - γ)) (x ^ (γ - 2)) x := by
+    rintro x hx
+    have hx0 : 0 < x := hxpos x hx
+    have hne : (1 : ℝ) - γ ≠ 0 := by linarith
+    have hd : HasDerivAt (fun t : ℝ => t ^ (γ - 1)) ((γ - 1) * x ^ (γ - 2)) x := by
+      have h := Real.hasDerivAt_rpow_const (x := x) (p := γ - 1) (Or.inl (ne_of_gt hx0))
+      rwa [show (γ : ℝ) - 1 - 1 = γ - 2 from by ring] at h
+    have h2 : HasDerivAt (fun t : ℝ => (-(t ^ (γ - 1))) / (1 - γ))
+        (-((γ - 1) * x ^ (γ - 2)) / (1 - γ)) x := (hd.neg).div_const (1 - γ)
+    have heq : -((γ - 1) * x ^ (γ - 2)) / (1 - γ) = x ^ (γ - 2) := by
+      rw [div_eq_iff hne]
+      ring
+    rwa [heq] at h2
+  have hint : IntervalIntegrable (fun t : ℝ => t ^ (γ - 2)) volume
+      ((q - 1 : ℕ) : ℝ) ((b - 1 : ℕ) : ℝ) := by
+    apply intervalIntegrable_rpow
+    right
+    intro h
+    rw [uIcc_of_le (by exact_mod_cast hqle : ((q - 1 : ℕ) : ℝ) ≤ ((b - 1 : ℕ) : ℝ))] at h
+    simp only [Set.mem_Icc] at h
+    linarith [hq1pos, h.1]
+  have hI : ∫ x in ((q - 1 : ℕ) : ℝ)..((b - 1 : ℕ) : ℝ), (x : ℝ) ^ (γ - 2)
+      = (((q - 1 : ℕ) : ℝ) ^ (γ - 1) - ((b - 1 : ℕ) : ℝ) ^ (γ - 1)) / (1 - γ) := by
+    rw [integral_eq_sub_of_hasDerivAt hderiv hint]
+    field_simp [show (1 : ℝ) - γ ≠ 0 from by linarith]
+    ring
+  have hB : 0 ≤ ((b - 1 : ℕ) : ℝ) ^ (γ - 1) := by positivity
+  have hIle : ∫ x in ((q - 1 : ℕ) : ℝ)..((b - 1 : ℕ) : ℝ), (x : ℝ) ^ (γ - 2)
+      ≤ ((q - 1 : ℕ) : ℝ) ^ (γ - 1) / (1 - γ) := by
+    rw [hI, div_le_div_iff₀ hpos hpos]
+    exact mul_le_mul_of_nonneg_right (by linarith [hB]) (le_of_lt hpos)
+  -- antitone integrand on [q-1, b-1]
+  have hanti : AntitoneOn (fun t : ℝ => t ^ (γ - 2))
+      (Set.Icc ((q - 1 : ℕ) : ℝ) ((b - 1 : ℕ) : ℝ)) := by
+    have hsub : Set.Icc ((q - 1 : ℕ) : ℝ) ((b - 1 : ℕ) : ℝ) ⊆ Set.Ioi (0 : ℝ) := by
+      rintro x hx
+      exact lt_of_lt_of_le hq1pos hx.1
+    exact (Real.antitoneOn_rpow_Ioi_of_exponent_nonpos (by linarith : γ - 2 ≤ 0)).mono hsub
+  -- reindex: ∑_{n ∈ [q,b)} = ∑_{i ∈ [q-1,b-1)} f(i+1)
+  have hsum : ∑ n ∈ Finset.Ico q b, ((n : ℝ) ^ (γ - 2))
+      = ∑ i ∈ Finset.Ico (q - 1) (b - 1), (((i + 1 : ℕ) : ℝ) ^ (γ - 2)) := by
+    symm
+    rw [Finset.sum_Ico_add' (fun x : ℕ => (x : ℝ) ^ (γ - 2)) (q - 1) (b - 1) 1]
+    simp only [show (q - 1 : ℕ) + 1 = q from by omega,
+      show (b - 1 : ℕ) + 1 = b from by omega]
+  have hnat : ∑ n ∈ Finset.Ico q b, ((n : ℝ) ^ (γ - 2))
+      ≤ ((q - 1 : ℕ) : ℝ) ^ (γ - 1) / (1 - γ) := by
+    rw [hsum]
+    exact le_trans
+      (AntitoneOn.sum_le_integral_Ico (a := q - 1) (b := b - 1) hqle hanti) hIle
+  -- pointwise bound on primes
+  have hpt : ∀ p ∈ (Finset.Ico q b).filter Nat.Prime,
+      ((p : ℝ)^(γ - 1) / ((p : ℝ) - 1))
+        ≤ ((q : ℝ) / ((q : ℝ) - 1)) * ((p : ℝ)^(γ - 2)) := by
+    intro p hp
+    have hpI : p ∈ Finset.Ico q b := (Finset.mem_filter.mp hp).1
+    have hpq : q ≤ p := (Finset.mem_Ico.mp hpI).1
+    have hpqR : (q : ℝ) ≤ (p : ℝ) := by exact_mod_cast hpq
+    have hp0 : (0 : ℝ) < (p : ℝ) := by
+      exact_mod_cast (lt_of_lt_of_le (by norm_num : (0:ℕ) < 16) (le_trans hq hpq))
+    have hpR : (0 : ℝ) < (p : ℝ) - 1 := by linarith
+    have hw : (0 : ℝ) < (p : ℝ) ^ (γ - 2) := Real.rpow_pos_of_pos hp0 _
+    have hlt : (p : ℝ) * ((q : ℝ) - 1) ≤ (q : ℝ) * ((p : ℝ) - 1) := by
+      ring_nf
+      linarith [hpqR]
+    have h1 : (p : ℝ) ^ (γ - 1) = (p : ℝ) ^ (γ - 2) * (p : ℝ) := by
+      rw [show (γ : ℝ) - 1 = (γ - 2) + 1 from by ring, Real.rpow_add_one hp0.ne' (γ - 2)]
+    rw [h1, mul_comm ((q : ℝ) / ((q : ℝ) - 1)) ((p : ℝ) ^ (γ - 2)), mul_div,
+      div_le_div_iff₀ hpR hqR]
+    -- goal: (w * ↑p) * (↑q - 1) ≤ (w * ↑q) * (↑p - 1)
+    have h := mul_le_mul_of_nonneg_left hlt (le_of_lt hw)
+    rwa [← mul_assoc, ← mul_assoc] at h
+  -- assemble
+  have hstep : ∑ p ∈ (Finset.Ico q b).filter Nat.Prime, ((p : ℝ)^(γ - 1) / ((p : ℝ) - 1))
+      ≤ ((q : ℝ) / ((q : ℝ) - 1)) * (((q - 1 : ℕ) : ℝ)^(γ - 1) / (1 - γ)) := by
+    refine le_trans (Finset.sum_le_sum hpt) ?_
+    rw [← Finset.mul_sum]
+    refine mul_le_mul_of_nonneg_left ?_ (le_of_lt hqfac)
+    exact le_trans
+      (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+        (fun i _ _ => Real.rpow_nonneg (by positivity) _))
+      hnat
+  have hconv : ((q : ℝ) / ((q : ℝ) - 1)) = 1 + ((q : ℝ) - 1)⁻¹ := by
+    have hR : ((q : ℝ) - 1) * (1 + ((q : ℝ) - 1)⁻¹) = (q : ℝ) := by
+      rw [mul_add, mul_one, mul_inv_cancel₀ hqR.ne']
+      ring
+    rw [div_eq_iff hqR.ne', mul_comm]
+    exact hR.symm
+  rw [← hconv]
+  exact hstep
+
 end ThetaAbel
 
 end FlMertens
