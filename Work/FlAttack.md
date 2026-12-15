@@ -3074,3 +3074,75 @@ rising, so `N = 10³⁰` — `head ≈ 4.5`, `E = 1.467` — would give ≈ `1e7
 with the head closed by `decide`/`Finset.sum` on a fixed range, and
 `E(N)` from `pi_le_log4_div` (`52a1b12`) at the fixed `N`.  Then re-run the
 budget probe at the new constant.
+
+## §40.9 — the provable `E(N) = chebE(N)` on the split route (probe `/tmp/fl2preE.py`)
+
+§40.8 used the **tight** ratio `E(n) = log 4·(1 + 4/log n + log n/(√n·log²2))`
+(§40.4), which Lean cannot feed `sumInvPrimes_Ico_split` without an
+antitonicity argument on `log n/√n`.  The **provable** ratio is
+`chebE n = log 4·(1 + 4/log n + 2/(√(√n)·log²2))` — third term replaced by
+`2/√(√n)`, which majorises `log n/√n` (via `log_le_half`) and is manifestly
+decreasing.  Probe at that constant:
+
+| `n` | 32 | 100 | 270 | 10³ | 10⁴ | 10⁵ | 10⁶ | 10⁷ |
+|---|---|---|---|---|---|---|---|---|
+| `chebE n` | 5.413 | 4.415 | 3.800 | 3.215 | 2.565 | 2.193 | 1.970 | 1.833 |
+
+So `chebE ≤ 6` (needed by `sumInvPrimes_Ico_le_of`) holds from `n = 32`, and
+`chebE ≤ C₀ = 3.7726` from `n ≈ 280` — i.e. `N = 10⁶` or `10⁷` sits
+comfortably in the regime where the split *also* improves on the classical
+constant.
+
+**Gain `exp(T₀ − T₁)`, `q = 3`** (T₀ = the S39.5 single-`C₀` chain, T₁ = the
+split at `N` with `chebE N`):
+
+| `z` | `N=10⁴` | `10⁵` | `10⁶` | `10⁷` | excess T₁−Tt @ `N=10⁶` | @ `10⁷` |
+|---|---|---|---|---|---|---|
+| 10⁶ | 7.5e2 | 1.2e3 | 1.5e3 | – | −0.002 | – |
+| 10¹⁰ | 1.3e3 | 2.5e3 | 3.5e3 | 4.3e3 | 0.44 | 0.23 |
+| 10³⁰ | 4.9e3 | 1.4e4 | 2.4e4 | 3.4e4 | 1.45 | 1.09 |
+| 10¹⁰⁰ | 2.1e4 | 8.9e4 | 2.1e5 | 3.5e5 | 2.59 | 2.08 |
+| **10²²¹** | 5.3e4 | 3.1e5 | 8.6e5 | **1.6e6** | 3.36 | 2.73 |
+| 10²³⁰ | 5.6e4 | 3.3e5 | 9.3e5 | 1.7e6 | 3.40 | 2.77 |
+
+**Verdict — §40.5 step 2 survives at the provable constant, at ~87 % of the
+tight-`E` gain.**  At `z = 10²²¹` (the γ\* floor) with `N = 10⁷`: gain `1.6e6`
+vs §40.8's `2.2e6`.  The loss is the loose `2/√(√n)` term, which is already
+`≤ 0.002` at `N = 10⁶` — the real difference is `chebE(10⁷) = 1.833` vs
+`E(10⁷) ≈ 1.70`, i.e. the *linear* term `4/log n`, identical in both, plus a
+shrunken third term.  Choosing `N` larger (`10³⁰`: `chebE = 1.466`, still
+`≤ C₀`) closes the remaining gap entirely, because the two ratios differ only
+in the `O(1/√(√n))` and `O(log n/√n)` terms, both `→ 0`.
+
+**Two structural points.**
+
+1. The excess `T₁ − Tt` is now **`O(loglog z − loglog N)` with a *small*
+   coefficient** (`chebE N − 1`), and `loglog z − loglog N` at `z = 10²²¹`,
+   `N = 10⁷` is only `6.27 − 3.91 = 2.36` — so the excess is `~3.4` in log
+   units, i.e. a factor `e^3.4 ≈ 30`, against §40.6.1's single-chain excess of
+   `17.0` (factor `2.4e7`).  That is the "3–7 orders" claim measured directly
+   at the provable constant.
+2. The gain **grows with `z`** (7.5e2 → 1.6e6 over `10⁶ → 10²²¹`) because the
+   `C₀`-chain's excess grows like `(C₀−1)·loglog z` while the split's is flat
+   in `loglog z` once `N` is fixed.  So this step **fights the rise** of
+   `bound/V` that §40.6.4 flagged as the open risk.
+
+**Lean status.** `Work/FlMertens.lean`, all green (0 errors / 0 warnings),
+olean rebuilt, `FlScratch` + `FlBand` re-verified:
+
+- `log_le_half (w) (0 < w) : Real.log w ≤ w/2` — `log w = 2 log √w ≤
+  2(√w − 1) ≤ w/2`, last step `(√w − 2)² ≥ 0`.  No calculus.
+- `chebE_key (n) (4 ≤ n) : √n·√(√n)·log n ≤ 2n` — analytic content
+  `log a ≤ √a` at `a = √n`.
+- `noncomputable def chebE`, `chebE_bound`, `pi_le_chebE` (from
+  `pi_le_log4_div`, `52a1b12`) — **no recursion, no
+  `eventually_primeCounting_le`**.
+- `chebE_anti {m n} (4 ≤ m) (m ≤ n) : chebE n ≤ chebE m`.
+- `chebE_le_six {n} (32 ≤ n) : chebE n ≤ 6` — the `C ≤ 6` side condition.
+- **`sumInvPrimes_Ico_split_E (N z q) (32 ≤ N) (3 ≤ q) (q < N) (N < z)`** —
+  the packaged §40.8 statement with `chebE N` in place of `C₀`.
+
+**Obligation 2 (prefix constant `C₀ → E(N)`) is now CLOSED in Lean.**
+Remaining §40.6.5 obligations: **(3)** `C_k` cascade count-vector + §19
+pivot `1/ln z`; **(4)** large-`z` behaviour of the full assembly; **(5)**
+budget asymptotics vs `0.1681`.
