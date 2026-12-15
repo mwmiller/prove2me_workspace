@@ -625,6 +625,109 @@ theorem sumInvPrimesSub_one_Ico_le (L U : ℕ) (hL : 16 ≤ L) (hLU : L < U) :
           + (2 * Real.log 4 + 1) / Real.log ↑U) + 1 / (↑L - 1) :=
         add_le_add_right htail' _
 
+/-! ### The quadratic remainder's telescoping tail
+
+`sumInvPrimesSub_one_Ico_le` bounds the *linear* part `Σ 1/(p−1)` of
+`−log ∏(1 − 1/(p−1))`.  The *quadratic* part `Σ 1/(p−1)²` is handled here:
+`inv_sq_le` majorises each summand by the telescoping difference
+`1/(p−2) − 1/(p−1)`, and `inv_sq_sum_le` sums it over **any** finite set of
+integers `≥ q`, giving the closed form `1/(q−2)`.  Together these are what
+turn a bound on `Σ 1/(p−1)` into a bound on the *product*
+`∏_{q ≤ p < z} (1 − 1/(p−1))` — i.e. into the tail ratio `P(q)/V` of the
+FL-5 staircase (§12 item 2).  (Mirrors `tail_sum_aux` in `Work/ChenMertens.lean`,
+which is the `q = 29` specialisation and is not importable here: `FlMertens`
+stays a leaf so it can become a mathlib PR.)
+-/
+
+/-- `1/(p−1)² ≤ 1/(p−2) − 1/(p−1)` for `p ≥ 3`. -/
+theorem inv_sq_le {p : ℕ} (hp : 3 ≤ p) :
+    (((p - 1 : ℕ) : ℝ) ^ 2)⁻¹ ≤ ((p - 2 : ℕ) : ℝ)⁻¹ - ((p - 1 : ℕ) : ℝ)⁻¹ := by
+  have h1 : ((p - 1 : ℕ) : ℝ) ≠ 0 := by exact_mod_cast (by omega : p - 1 ≠ 0)
+  have h2 : ((p - 2 : ℕ) : ℝ) ≠ 0 := by exact_mod_cast (by omega : p - 2 ≠ 0)
+  have hpow : (((p - 1 : ℕ) : ℝ) ^ 2) = ((p - 1 : ℕ) : ℝ) * ((p - 1 : ℕ) : ℝ) := by ring
+  rw [hpow, inv_sub_inv h2 h1]
+  have hsub : ((p - 1 : ℕ) : ℝ) - ((p - 2 : ℕ) : ℝ) = 1 := by
+    rw [← Nat.cast_sub (by omega : p - 2 ≤ p - 1)]
+    exact_mod_cast (by omega : (p - 1) - (p - 2) = 1)
+  rw [hsub]
+  simp only [one_div]
+  have hlt1 : (0:ℝ) < ((p - 1 : ℕ) : ℝ) := by
+    have : (0:ℕ) < p - 1 := by omega
+    exact_mod_cast this
+  have hlt2 : (0:ℝ) < ((p - 2 : ℕ) : ℝ) := by
+    have : (0:ℕ) < p - 2 := by omega
+    exact_mod_cast this
+  exact (inv_le_inv₀ (mul_pos hlt1 hlt1) (mul_pos hlt2 hlt1)).mpr
+    (mul_le_mul (by exact_mod_cast (by omega : p - 2 ≤ p - 1)) le_rfl
+      (le_of_lt hlt1) (le_of_lt hlt1))
+
+/-- **Telescoping tail.**  Any finite set of integers `≥ q ≥ 3` contributes at
+most `1/(q−2)` to `Σ 1/(p−1)²`: each summand is majorised by the telescoping
+difference `1/(p−2) − 1/(p−1)`, and the distinct `p − 1` run over distinct
+integers `≥ q − 1`. -/
+theorem inv_sq_sum_le (t : Finset ℕ) (q : ℕ) (hq : 3 ≤ q) (ht : ∀ p ∈ t, q ≤ p) :
+    ∑ p ∈ t, (((p - 1 : ℕ) : ℝ) ^ 2)⁻¹ ≤ ((q - 2 : ℕ) : ℝ)⁻¹ := by
+  by_cases hne : t.Nonempty
+  · have hM : q ≤ t.max' hne := ht _ (Finset.max'_mem t hne)
+    have hsub : t ⊆ Finset.Ico q (t.max' hne + 1) := by
+      intro p hp
+      rw [Finset.mem_Ico]
+      exact ⟨ht p hp, Nat.lt_succ_of_le (Finset.le_max' t p hp)⟩
+    have step1 : ∀ p ∈ t, (((p - 1 : ℕ) : ℝ) ^ 2)⁻¹
+        ≤ ((p - 2 : ℕ) : ℝ)⁻¹ - ((p - 1 : ℕ) : ℝ)⁻¹ :=
+      fun p hp => inv_sq_le (le_trans hq (ht p hp))
+    have hstep : ∀ p ∈ t, ((p - 1 : ℕ) : ℝ)⁻¹ = (((p + 1) - 2 : ℕ) : ℝ)⁻¹ := by
+      intro p hp
+      rw [show (p - 1 : ℕ) = (p + 1) - 2 from by omega]
+    have hsum1 : ∑ p ∈ t, (((p - 1 : ℕ) : ℝ) ^ 2)⁻¹
+        ≤ ∑ p ∈ t, (((p - 2 : ℕ) : ℝ)⁻¹ - ((p - 1 : ℕ) : ℝ)⁻¹) :=
+      Finset.sum_le_sum step1
+    have hsum2 : ∑ p ∈ t, (((p - 2 : ℕ) : ℝ)⁻¹ - ((p - 1 : ℕ) : ℝ)⁻¹)
+        = ∑ p ∈ t, (((p - 2 : ℕ) : ℝ)⁻¹ - (((p + 1) - 2 : ℕ) : ℝ)⁻¹) := by
+      refine Finset.sum_congr rfl fun p hp => ?_
+      rw [hstep p hp]
+    have hnn : ∀ k ∈ Finset.Ico q (t.max' hne + 1),
+        0 ≤ (((k - 2 : ℕ) : ℝ)⁻¹ - (((k + 1) - 2 : ℕ) : ℝ)⁻¹) := by
+      intro k hk
+      have hkq : q ≤ k := (Finset.mem_Ico.mp hk).1
+      have hk3 : (3:ℕ) ≤ k := le_trans hq hkq
+      have h1 : (0:ℝ) < ((k - 2 : ℕ) : ℝ) := by
+        have : (0:ℕ) < k - 2 := by omega
+        exact_mod_cast this
+      have h2 : (0:ℝ) < (((k + 1) - 2 : ℕ) : ℝ) := by
+        have : (0:ℕ) < k + 1 - 2 := by omega
+        exact_mod_cast this
+      have hle : ((k + 1) - 2 : ℕ) ≤ (k - 2 : ℕ) + 1 := by omega
+      have hle2 : ((k - 2 : ℕ) : ℝ) ≤ (((k + 1) - 2 : ℕ) : ℝ) := by
+        exact_mod_cast (by omega : (k - 2 : ℕ) ≤ k + 1 - 2)
+      have hge : (((k + 1) - 2 : ℕ) : ℝ)⁻¹ ≤ ((k - 2 : ℕ) : ℝ)⁻¹ :=
+        (inv_le_inv₀ h2 h1).mpr hle2
+      linarith
+    have hsum3 : ∑ p ∈ t, (((p - 2 : ℕ) : ℝ)⁻¹ - (((p + 1) - 2 : ℕ) : ℝ)⁻¹)
+        ≤ ∑ k ∈ Finset.Ico q (t.max' hne + 1),
+            (((k - 2 : ℕ) : ℝ)⁻¹ - (((k + 1) - 2 : ℕ) : ℝ)⁻¹) :=
+      Finset.sum_le_sum_of_subset_of_nonneg hsub fun k hk _ => hnn k hk
+    have hsum4 : ∑ k ∈ Finset.Ico q (t.max' hne + 1),
+            (((k - 2 : ℕ) : ℝ)⁻¹ - (((k + 1) - 2 : ℕ) : ℝ)⁻¹)
+        = ((q - 2 : ℕ) : ℝ)⁻¹ - ((((t.max' hne + 1) - 2 : ℕ) : ℝ)⁻¹) := by
+      have h := Finset.sum_Ico_sub (fun i : ℕ => ((i - 2 : ℕ) : ℝ)⁻¹)
+        (m := q) (n := t.max' hne + 1) (by omega)
+      have hneg : ∀ k ∈ Finset.Ico q (t.max' hne + 1),
+          (((k - 2 : ℕ) : ℝ)⁻¹ - (((k + 1) - 2 : ℕ) : ℝ)⁻¹)
+            = -((((k + 1) - 2 : ℕ) : ℝ)⁻¹ - ((k - 2 : ℕ) : ℝ)⁻¹) :=
+        fun _ _ => by ring
+      rw [Finset.sum_congr rfl hneg, Finset.sum_neg_distrib, h]
+      ring
+    have hfin : ((q - 2 : ℕ) : ℝ)⁻¹ - ((((t.max' hne + 1) - 2 : ℕ) : ℝ)⁻¹)
+        ≤ ((q - 2 : ℕ) : ℝ)⁻¹ := by
+      have hnn2 : (0:ℝ) ≤ ((((t.max' hne + 1) - 2 : ℕ) : ℝ)⁻¹) :=
+        inv_nonneg.mpr (Nat.cast_nonneg _)
+      linarith
+    linarith
+  · have heq : t = ∅ := Finset.not_nonempty_iff_eq_empty.mp hne
+    rw [heq]; simp
+
+
 /-! ### Step 3g: real-window Mertens bound (the `hB` analytic core) -/
 
 /-- **Real-window Mertens bound** (§20 level bound `hB`): primes `p` with

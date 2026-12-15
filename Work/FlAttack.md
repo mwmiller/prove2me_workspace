@@ -2251,3 +2251,126 @@ one the probe is actually on, and the γ* arm is the one that matters for
   plus `Nat.add_sub_cancel_left` is the clean way to move between the assembly's
   `Σ_{k ≥ k₀}` and a `range`-indexed sum; `Finset.sum_Ico_add`/`_add'` shift the
   *interval* instead and do not line up with `k₀ + n` on ℕ.
+
+## §37. §12 item 2 solved *in principle*: the tail ratio only needs `π ≤ (log 4+ε)·t/log t`, and `log 4` is affordable (2026-12-14)
+
+**Setup (orientation, now exact).**  For `h = 2` the sieve weights are
+`ν_p = 1/(p−1)`, so with `V = ∏_{3≤p<z}(1−ν_p)` and the prefix
+`P(q) = ∏_{3≤p<q}(1−ν_p)` we have the *clean identity*
+
+```
+P(q)/V  =  mertensM(q) / mertensM(z)  =  ∏_{q ≤ p < z} (1 − 1/(p−1))⁻¹
+ln(P(q)/V)  =  ∑_{q ≤ p < z} −ln(1 − 1/(p−1)).
+```
+
+(`mertensM x = ∏_{2<p<x}(1−1/(p−1))` in `Work/ChenMertens.lean:55`, and
+`mertensM_eq` already factorises it as `2·C·P`.)  An earlier reading with a
+suffix/`mertensM` inverse was wrong and is abandoned.
+
+**Exact decomposition.**  With `u = 1/(p−1)` and `−ln(1−u) = u + r`, `r ≥ 0`,
+
+```
+r ≤ u²/(2(1−u)) = 1/(2(p−1)(p−2))            (since 1/k ≤ 1/2 for k ≥ 2)
+∑_{q≤p<z} 1/(p−1)  =  ∑_{q≤p<z} 1/p  +  ∑_{q≤p<z} 1/(p(p−1))
+∑_{q≤p<z} 1/(p(p−1))  ≤  ∑_{n≥q} 1/(n(n−1))  =  1/(q−1)
+∑_{q≤p<z} r  ≤  (1/2)∑_{n≥q−1} 1/(n(n−1))    =  1/(2(q−2))
+```
+
+so everything except `∑_{q≤p<z} 1/p` is an **elementary telescoping bound**
+(the `inv_sq_sum_le` shape just landed in `Work/FlMertens.lean`).
+
+**The one analytic input needed is a *difference* form of Mertens' first
+theorem:**
+
+```
+(∗)   ∑_{q ≤ p < z} 1/p  ≤  E·(log log z − log log q)  +  E/log z ,   E = log 4 + ε.
+```
+
+This is **available**: mathlib has `eventually_primeCounting_le`
+(`Mathlib/NumberTheory/Chebyshev.lean:800`, `∀ᶠ x, π ⌊x⌋ ≤ (log 4+ε)·x/log x`)
+and `theta_le_log4_mul_x`.  Abel/summation-by-parts on `a_n = 1{n prime}`,
+`b_n = 1/n` gives
+
+```
+∑_{q≤p<z} 1/p = π(z)/z + ∫_q^z π(t)/t² dt  ≤  E/log z + E·(log log z − log log q),
+```
+
+and the discarded boundary term `−π(q−1)/q` can even be *kept* (mathlib
+`pi_ge` gives `π(q−1) ≥ ((q−1)·log 2 − log q)/log(q−1)`, coefficient
+`log 2 = 0.693`), which buys a further `−0.693/log q`.
+
+**Measured budget (this is the decisive table).**  Probe `/tmp/fl2T9.py`
+(one `fl2T4.bound` call per `z`, budget `0.1681`) sweeps the provable shape
+
+```
+ln(P(q)/V)  ≤  E·(ln ln z − ln ln q) + K + 1/(q−1) + 1/(2(q−2))   (q ≥ 16)
+```
+
+and reports the largest tolerable `K = Kmax(E, z)`:
+
+| `E`        | `z=10⁴` | `z=10⁵` | `z=10⁶` | `z=10⁷` |
+|-----------:|--------:|--------:|--------:|--------:|
+| 1.000 (truth) | 0.353 | 0.481 | 0.559 | 0.654 |
+| 1.100      | 0.268   | 0.395   | 0.472   | 0.566   |
+| 1.300      | 0.098   | 0.222   | 0.297   | 0.391   |
+| **1.3863 = log 4** | **0.024** | **0.147** | **0.220** | **0.315** |
+| 1.500      | −0.075  | 0.047   | 0.119   | 0.214   |
+| 2.000      | −0.513  | −0.398  | −0.331  | −0.236  |
+| 3.7726     | −2.130  | −2.036  | −1.994  | −1.914  |
+
+**Verdict.**  The provable `K` is just `E/log z` (plus the `q`-terms already
+folded in), i.e. `0.150 / 0.120 / 0.100 / 0.086` at
+`z = 10⁴/10⁵/10⁶/10⁷` for `E = log 4`.  Against the table:
+
+* `z = 10⁴`: `0.150 > 0.024` — **fails**;
+* `z ≥ 10⁵`: `0.120 ≤ 0.147`, `0.100 ≤ 0.220`, `0.086 ≤ 0.315` — **passes**, with the
+  margin *growing* (`Kmax` rises ≈ `+0.09/decade`, `E/log z` falls);
+* keeping the `−π(q−1)/q` boundary term adds `−0.693/log q` and widens the margin
+  further.
+
+Since the target is `∀ᶠ z in atTop`, a threshold `z₀ ≈ 10⁵–10⁶` is perfectly
+acceptable.  **§12 item 2 is therefore reachable with *only* mathlib's
+existing `log 4` Chebyshev bound — no sharpened Mertens constant, no
+`sumInvPrimes_le` overhaul.**
+
+**Routes now DEAD (recorded so they are not retried).**
+
+1. *Lower-Mertens routes.*  Anything needing `S(x) ≥ log log x + c`
+   (or `mertensProduct ≥ c/log x` with `c` near `e^{−γ}`) requires
+   `π(t) ≥ (1−δ)t/log t`; mathlib only has coefficient `log 2 = 0.693`
+   (`pi_ge`, `theta_ge'`, `psi_ge`), which makes `S(x) − log log x → −∞`.
+2. *Harmonic/primorial route* `A(q) ≥ H_{⌊q−1⌋}` (with `A(x)=∏_{p<x}(1−1/p)⁻¹`):
+   it discards the full Euler–Mascheroni `0.577` and yields
+   `K = sumInvPrimes_le + R ≥ 1.103 + 0.193 = 1.30` even in the best case.
+3. *`mertensM` lower/upper sandwich*: `mertensM(q) ≤ 1.332/log q` over
+   `mertensM(z) ≥ 0.28715/log z` gives `c = 4.64`, `K = 1.535` — fails; and
+   closing it needs `mertensProduct_low`'s `0.2243359375` pushed to `≈0.5`,
+   which is exactly the `sumInvPrimes_le = 1.103` lever (truth `0.2615`,
+   proof structure `≈0.94`).
+4. *Coefficient sweep*: `E = 3.7726` (what `sumInvPrimes_Ico_le` /
+   `sumInvPrimesSub_one_Ico_le`'s `2·log 4 + 1` would give) is hopeless
+   (`Kmax ≈ −2`); the Chebyshev-`π` route must be run at `E = log 4 + ε`
+   directly, not through those lemmas.
+
+**Obligations this unlocks (FL-5 items 2–3).**
+
+1. `∑_{q≤p<z} 1/(p(p−1)) ≤ 1/(q−1)` and `∑_{q≤p<z} r_p ≤ 1/(2(q−2))`
+   — telescoping, same shape as `inv_sq_sum_le`.
+2. `−ln(1−u) − u ≤ u²/(2(1−u))` for `0 ≤ u < 1`.
+3. **(∗)** the Mertens-difference lemma above, from `eventually_primeCounting_le`
+   (+ optional `pi_ge` boundary).
+4. `P(q)/V = mertensM(q)/mertensM(z)` as a Lean identity.
+5. The `q < N₀` split (where `eventually_primeCounting_le` has not kicked in):
+   writing `∑_{q≤p<z} = ∑_{q≤p<N₀} + ∑_{N₀≤p<z}` and noting
+   `g(q) := [S(N₀)−S(q)] − E·[log log N₀ − log log q]` is **increasing** in `q`
+   with `g(N₀) = 0` (because `S′(x) = (log log x)′ = 1/(x log x)` and `E > 1`),
+   so `g(q) ≤ 0` for `q < N₀` — the split costs nothing.
+6. Then the staircase `Σ_q ν(q)Ū(q)P(q)` with `P(q)/V` bounded by (∗), and the
+   budget asymptotics `≤ 0.1681` for `z ≥ z₀`.
+
+**Probe fixes recorded.**  `fl2T5.py` had a double division (`P_i/V` then `/V`
+again, an extra `1/V ≈ 32×`); `fl2T7.py` inherited it and has been fixed —
+`P(q)/V` is already normalised, so `bound_at` must return `tot`, not `tot/V`.
+Sanity check: `K → −∞` reproduces the `q < 16`-only contribution
+(`1.57e-2` at `z=10⁴`), and `E = 1, K = 0` reproduces `fl2T4`'s exact
+`1.1236e-1` to within `1.6%` (`1.1424e-1`).
