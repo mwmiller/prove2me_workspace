@@ -2816,3 +2816,142 @@ Two practical notes:
 
 *Still dead, re-confirmed:* closing obligation 6 from `B_k` alone, at any
 value of `E`.
+
+---
+
+## §40.6  B_k re-measured in log space: the divergence is structural
+
+### 40.6.0  Step 1 LANDED — `FlMertens.pi_le_log4_div` (`52a1b12`)
+
+    4 ≤ n  →  π n ≤ log 4 · ( n/log n + 4n/log²n + √n/log²2 )
+
+i.e. `π n ≤ E(n)·n/log n` with `E(n) = log 4·(1 + 4/log n + log n/(√n·log²2))`
+`→ log 4 = 1.3863`, `2.73×` sharper than `cheb_pi`'s `2·log 4 + 1 = 3.7726`
+and `≤ 3.7726` for every `n ≥ 127`.  Chain, no recursion and no
+`eventually_primeCounting_le`:
+
+* `Chebyshev.primeCounting_eq_theta_div_log_add_integral`
+* `Chebyshev.theta_le_log4_mul_x`
+* `integral_one_div_log_sq_le_explicit` — re-proved locally (mathlib's copy
+  is `private`), plus a general `integral_1_div_log_sq_le`.
+
+Four new declarations in the leaf: `integral_1_div_log_sq_le`,
+`integral_one_div_log_sq_le_explicit`, `integral_theta_div_log_sq_le`,
+`pi_le_log4_div`.  0 errors / 0 warnings, olean rebuilt, `FlScratch` and
+`FlBand` re-verified green against the changed leaf.
+
+### 40.6.1  CORRECTION to §40.5 step 2: `C := E(L)` helps only for `L ≥ 127`
+
+`E` is **decreasing**, so `π n ≤ E(L)·n/log n` on `[L, U)` is *pinned by the
+low end*: the constant you get is `E(L)`, not `E(U)`.  And
+
+    E(16) = 5.386  >  3.7726 = C₀ ,    E(100) = 3.919 ,    E(127) ≈ 3.771
+
+so the literal substitution `C := E(max(q,16))` of §40.5 step 2 makes the
+**dominant `q < 127` summands worse, not better** — the single biggest term
+is `q = 3`, `L = 16`.  Harvesting the gain requires splitting at some
+`N ≥ 127`:
+
+    Σ_{q≤p<z} 1/p = Σ_{q≤p<N} 1/p + Σ_{N≤p<z} 1/p
+                  ≤ head(q,N) + E(N)·(loglog z − loglog N) + E(N)/log z
+
+and the head then needs its own constant on `[q, N)`.
+
+**Irreducible loss of this route.**  Every such chain is fed by
+`theta_le_log4_mul_x`, so the coefficient per unit of
+`(loglog z − loglog q)` can never go below `log 4 = 1.386` while the truth
+is `1`.  The unavoidable inflation is
+
+    exp( (log 4 − 1)·(loglog z − loglog q) )  ≈  11   at z = 10²²¹, q = 3.
+
+So step 2 is worth at most ~one order of magnitude, never the 14 of §40.
+
+### 40.6.2  New probe: log-space staircase with exact τ
+
+Rebuilt as `/tmp/fl2StairL.py` (**lost in a `/tmp` wipe at the 2026-12-15
+server restart**; semantics recorded here so it can be re-derived):
+
+* every accumulation is a `logsumexp` / max-shifted Simpson — the earlier
+  `fl2StairX` underflowed (`Ū ~ 1e-320` at `z = 10²³⁰` collapsed the head to
+  `0.0000e+00` while the tail integral, computed from a different rounding,
+  stayed at `1.4e2`);
+* τ is **exact**, including the primes above the sieve limit `P = 2·10⁶`:
+
+      τ_γ(q,z) = Σ_{q≤p<min(z,P)} p^γ/(p−1) + ∫_{ln P}^{ln z} e^{γw}/((1−e^{−w})·w) dw
+
+  (the analytic tail fixes a silent truncation that understated τ by
+  `lnln z − lnln P = 3.14` at `z = 10²³⁰`);
+* validated by reproducing `fl2StairA` to 4 digits: `9.7953e-01` / `3.6570e+00`
+  at `z = 10³` / `10⁶`.
+
+**Total staircase vs budget `0.1681`:**
+
+| z | τ provable, C₀=3.7726 | τ provable, C₀=1 | τ exact, C₀=3.7726 | τ exact, C₀=1 |
+|---|---|---|---|---|
+| 10⁶   | 4.86e3 | 3.66e0 | 3.73e2 | 3.12e-1 |
+| 10¹⁰  | —      | 1.18e1 | 3.68e3 | 8.03e-1 |
+| 10³⁰  | —      | 1.94e2 | 6.18e5 | 6.85e0 |
+| 10²³⁰ | 1.13e12 | 3.91e4 | 1.07e10 | **4.30e2** |
+
+Even the idealised limit — *every* constant at truth **and** exact τ — fails,
+and the total **grows with z**: `0.31 → 0.80 → 6.9 → 430` over
+`10⁶ → 10²³⁰` (crossing the budget between `10⁶` and `10¹⁰`).
+
+Tightening τ buys at most ~3 orders (`1.13e12 → 1.07e10` at `10²³⁰` with
+`C₀` fixed; `3.91e4 → 4.30e2` with `C₀ = 1`); it never changes the sign.
+
+### 40.6.3  Why it must diverge (structural reading)
+
+For cascade `q` the tilted arm exploits the window and gives
+`B_k ~ c_k/(ln z)^k`, but two other factors fight it:
+
+* the prefix factor `exp(Tpre(q,z)) ~ (ln z)^{C₀}/ln q` **grows**;
+* the `α = 0` arm of `min` gives `Ū ~ e^{T₀} ~ loglog z`, also growing.
+
+Summed over `q`, the staircase behaves like
+
+    Σ_q ν(q)·Ū(q)·e^{Tpre(q)}  ≳  (ln z)^{C₀} · Σ_q 1/(q·ln q)
+                                ~  (ln z)^{C₀} · loglog z   →  ∞
+
+for **every** `C₀ > 0`, `C₀ = 1` included.  Changing a constant changes the
+base of the exponent, never its sign.  This is a heuristic reading of the
+measurement, not a proof — but it agrees with all four columns of §40.6.2.
+
+⇒ **§40.3 confirmed and sharpened: obligation 6 cannot be closed from `B_k`
+alone at any constant.  `C_k` is load-bearing.**
+
+### 40.6.4  The live model: full assembly `min(A_k, B_k, C_k)`
+
+`fl2cas2` (§18/§19 design — two-sided γ, z-band split, cascade count-vector,
+also lost in the wipe) run this session with **provable** constants:
+
+| z | bound/V | casc part | rest part |
+|---|---|---|---|
+| 10³  | 2.73e-3 | 8.72e-4 | 1.86e-3 |
+| 10⁴  | 3.50e-3 | 1.39e-3 | 2.11e-3 |
+| 10⁶  | 5.09e-3 | 2.56e-3 | 2.53e-3 |
+| 10⁷  | 5.59e-3 | 3.00e-3 | 2.59e-3 |
+
+budget `0.1681` → **PASS with 30× headroom at every measured `z`** (and its
+`validate` mode confirms `Ū ≥ O` exactly at `z = 100, 150, 200`).
+
+**Open risk (obligation 6, quantitative).**  `bound/V` is still *rising*
+across the measured range — per-decade increments `0.77, 0.78, 0.84, 0.47`
+`×10⁻³`.  The `∀ᶠ` regime needs `z > e^510 ≈ 10²²¹` (the `γ*` arm, §35),
+where `loglog z = 6.27` against `2.78` at `10⁷`.  Extrapolating the observed
+`≈ (loglog z)^2.3` gives `≈ 3.7e-2` at `10²²¹` — still 4.5× under budget —
+but that is an extrapolation, not a theorem, and the exponent is fitted from
+four points.
+
+### 40.6.5  Obligations after §40.6
+
+| # | item | status |
+|---|------|--------|
+| 1 | sharp Chebyshev `pi_le_log4_div` | **DONE** `52a1b12` |
+| 2 | prefix constant `C₀ → E(N)` via a split at `N ≥ 127` | **CORRECTED** (§40.6.1); needed, but bounded gain ≤ 11× |
+| 3 | `C_k` cascade count-vector + §19 pivot `1/ln z` | **THE WORK** |
+| 4 | large-`z` behaviour of the full assembly (measure or prove convergence) | **OPEN** §40.6.4 |
+| 5 | budget asymptotics vs `0.1681` | blocked on 3 + 4 |
+
+*Still dead, re-confirmed a third time:* closing obligation 6 from `B_k`
+alone — now at *exact* τ and *truth* prefix constants.
