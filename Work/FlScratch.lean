@@ -1512,4 +1512,135 @@ theorem log_siftingPrefix_div_V_le (z h q : ℕ) (hq : 3 ≤ q) (hqz : q < z)
       FlMertens.sumInvPrimes_Ico_le_qz q z hq hqz h16
     exact add_le_add (add_le_add hS le_rfl) le_rfl
 
+/-! ## 13. FL-2a: the E-form pairing recursion (FlAttack §3b, §9)
+
+`deficit_split` writes the deficit `V − Σ λ ν` as a signed sum over *dead*
+subsets of the sifted level: `levelTail` collects the subsets whose product has
+already reached `D`, `inadTail` the ones that fail Rosser's admissibility test.
+Both are pieces of one sum over the powerset,
+
+    E_Q := ∑_{t ⊆ Q, t dead} (−1)^|t| · ν(t),
+
+and peeling primes off `Q` in increasing order turns it into the pairing
+recursion of plan §3b
+
+    E_{insert q Q} = (1 − ν q) · E_Q − ν q · B(q),
+
+which is the object the assembly staircase `Σ_i ν(q_i)·Ū(q_i)·P(q_i)` bounds.
+Everything in this section is finite Finset algebra — no Mertens, no Chebyshev,
+no asymptotics — which is exactly why plan §5 files it under node FL-1 in
+E-form rather than under the analytic half.
+
+Two facts carry the recursion:
+
+* deadness is **upward closed** under inserting a new minimum
+  (`deadSet_insert`): the product only grows, and admissibility passes *down*
+  (`lowerRosserAdmissibleSet_of_insert`);
+* the signed weight is **multiplicative up to a sign** on insertion
+  (`deadWt_insert`): `(−1)^|insert q t| = −(−1)^|t|`.
+-/
+
+/-- A subset `t` of the sifted level is **dead** at level `D`: either its
+product has already reached the level, or it fails Rosser's admissibility test.
+The two clauses are exactly the two summands of `deficit_split`. -/
+def deadSet (D : ℕ) (t : Finset ℕ) : Prop :=
+  D ≤ t.prod id ∨ ¬ LowerRosserAdmissibleSet D t
+
+/-- The signed weight `(−1)^|t| · ∏_{p ∈ t} ν p` of a subset — the summand of
+the E-form deficit. -/
+def deadWt (ν : ℕ → ℝ) (t : Finset ℕ) : ℝ :=
+  (-1 : ℝ) ^ t.card * ∏ p ∈ t, ν p
+
+/-- **The E-form deficit.**  Signed mass of the dead subsets of the level `Q`.
+For `Q = siftingPrimes z h` and `ν = chenNu h` this is `levelTail + inadTail`
+of `deficit_split` (bridge: `Esum_eq_deficit`). -/
+noncomputable def Esum (ν : ℕ → ℝ) (D : ℕ) (Q : Finset ℕ) : ℝ :=
+  ∑ t ∈ Q.powerset, if deadSet D t then deadWt ν t else 0
+
+/-- **The raw band of `q`** (`B_raw(q)` of plan §3b): the signed contribution of
+the subsets `t ⊆ Q` that are dead *after* the new minimum `q` is inserted.
+`bandRaw_eq` peels off the ones that were already dead, leaving the live band
+`B(q)` that §9 turns into the nonnegative odd band `O(q)`. -/
+noncomputable def bandRaw (ν : ℕ → ℝ) (D q : ℕ) (Q : Finset ℕ) : ℝ :=
+  ∑ t ∈ Q.powerset, if deadSet D (insert q t) then deadWt ν t else 0
+
+/-- The empty subset carries weight `1`. -/
+@[simp] theorem deadWt_empty (ν : ℕ → ℝ) : deadWt ν ∅ = 1 := by
+  show (-1 : ℝ) ^ (∅ : Finset ℕ).card * ∏ p ∈ (∅ : Finset ℕ), ν p = 1
+  simp
+
+/-- Inserting a new element flips the sign exactly once. -/
+theorem deadWt_insert {ν : ℕ → ℝ} {q : ℕ} {t : Finset ℕ} (hq : q ∉ t) :
+    deadWt ν (insert q t) = -ν q * deadWt ν t := by
+  show (-1 : ℝ) ^ (insert q t).card * ∏ p ∈ insert q t, ν p
+      = -ν q * ((-1 : ℝ) ^ t.card * ∏ p ∈ t, ν p)
+  rw [Finset.card_insert_of_notMem hq, Finset.prod_insert hq, pow_succ]
+  ring
+
+/-- **Deadness is upward closed** under inserting a new minimum: the product only
+grows, and admissibility passes *down* (`lowerRosserAdmissibleSet_of_insert`), so
+a live set stays dead once the minimum is added.  This is what lets the raw band
+split into `Esum + bandLive`. -/
+theorem deadSet_insert {D q : ℕ} {t : Finset ℕ} (hqt : q ∉ t)
+    (hq1 : 1 ≤ q) (hqmin : ∀ p ∈ t, q ≤ p) (h : deadSet D t) :
+    deadSet D (insert q t) := by
+  rcases h with h | h
+  · refine Or.inl (le_trans h ?_)
+    rw [Finset.prod_insert hqt]
+    have hle : (1:ℕ) * t.prod id ≤ q * t.prod id := Nat.mul_le_mul hq1 le_rfl
+    rwa [Nat.one_mul] at hle
+  · exact Or.inr (fun hA => h (lowerRosserAdmissibleSet_of_insert hqt hqmin hA))
+
+/-- **Base of the recursion**: the empty subset is live at every level `D ≥ 2`. -/
+theorem Esum_empty (ν : ℕ → ℝ) {D : ℕ} (hD : 2 ≤ D) : Esum ν D ∅ = 0 := by
+  show ∑ t ∈ (∅ : Finset ℕ).powerset, (if deadSet D t then deadWt ν t else 0) = 0
+  rw [Finset.powerset_empty, Finset.sum_singleton]
+  have hnd : ¬ deadSet D (∅ : Finset ℕ) := fun h =>
+    h.elim
+      (fun hle => by
+        rw [Finset.prod_empty] at hle
+        linarith)
+      (fun hA => hA (fun p hp _ => absurd hp (by simp)))
+  simp [hnd]
+
+/-- **The pairing recursion (raw form), plan §3b (R).**  Splitting the dead
+subsets of `insert q Q` on membership of `q` gives
+
+    E_{insert q Q}  =  E_Q − ν q · B_raw(q),
+
+with `B_raw` summand-by-summand the subsets that die when `q` is inserted.
+No sign, prime or admissibility hypothesis is used — only the powerset
+decomposition `(insert q Q).powerset = Q.powerset ∪ Q.powerset.image (insert q)`
+and `deadWt_insert`. -/
+theorem Esum_insert (ν : ℕ → ℝ) {D q : ℕ} {Q : Finset ℕ} (hqt : q ∉ Q) :
+    Esum ν D (insert q Q) = Esum ν D Q - ν q * bandRaw ν D q Q := by
+  show ∑ t ∈ (insert q Q).powerset, (if deadSet D t then deadWt ν t else 0)
+      = (∑ t ∈ Q.powerset, (if deadSet D t then deadWt ν t else 0))
+        - ν q * ∑ t ∈ Q.powerset, (if deadSet D (insert q t) then deadWt ν t else 0)
+  have hdj : Disjoint (Q.powerset : Finset (Finset ℕ))
+      (Q.powerset.image (insert q)) :=
+    Finset.disjoint_left.mpr fun t ht₁ ht₂ =>
+      let ⟨u, _, hut⟩ := Finset.mem_image.mp ht₂
+      hqt (Finset.mem_powerset.mp ht₁ (hut ▸ Finset.mem_insert_self q u))
+  have hinj : Set.InjOn (insert q) (Q.powerset : Set (Finset ℕ)) := by
+    intro t₁ h₁ t₂ h₂ heq
+    have hq₁ : q ∉ t₁ := fun h => hqt (Finset.mem_powerset.mp h₁ h)
+    have hq₂ : q ∉ t₂ := fun h => hqt (Finset.mem_powerset.mp h₂ h)
+    calc t₁ = (insert q t₁).erase q := (Finset.erase_insert hq₁).symm
+      _ = (insert q t₂).erase q := by rw [heq]
+      _ = t₂ := Finset.erase_insert hq₂
+  rw [Finset.powerset_insert, Finset.sum_union hdj, Finset.sum_image hinj]
+  have h2 : (∑ t ∈ Q.powerset,
+        (if deadSet D (insert q t) then deadWt ν (insert q t) else 0 : ℝ))
+      = -(ν q) * ∑ t ∈ Q.powerset, (if deadSet D (insert q t) then deadWt ν t else 0) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun t ht => ?_
+    have hqT : q ∉ t := fun h => hqt (Finset.mem_powerset.mp ht h)
+    by_cases hB : deadSet D (insert q t)
+    · simp only [if_pos hB, deadWt_insert hqT]
+    · simp only [if_neg hB]
+      ring
+  rw [h2]
+  ring
+
 end FlScratch
