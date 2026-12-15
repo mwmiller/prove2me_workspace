@@ -1643,4 +1643,168 @@ theorem Esum_insert (ν : ℕ → ℝ) {D q : ℕ} {Q : Finset ℕ} (hqt : q ∉
   rw [h2]
   ring
 
+/-! ## 14. FL-2b: the staircase — unrolled pairing recursion (FlAttack §3b, §9)
+
+Section 13 gave the recursion `E_{insert q Q} = E_Q − ν(q)·B_raw(q)` for an
+arbitrary `q ∉ Q`.  The reduction of `B_raw` to the *live* band needs deadness
+to be upward closed, i.e. `q ≤ p` for every `p ∈ Q` — so the recursion is run
+by peeling the primes of `Q` in **increasing** order.  Unrolling then gives
+the assembly staircase of plan §9
+
+    E_Q = − ∑_{q ∈ Q} ν(q) · B(q) · ∏_{r < q} (1 − ν(r)),
+
+where `B(q) = bandLive q (Q.filter (q < ·))` is the live band of `q` over the
+primes of `Q` **above** it.  Together with `deficit_split` in E-form this is
+the FL-2 bridge: `levelTail + inadTail = E_Q` and the staircase is exactly
+what the band model of §17–§20 bounds by `Ū`.
+
+The *sign* structure `B(q) = −O(q)` with `O(q) ≥ 0` (plan §9) is node FL-2
+proper and is **not** proved here.  Everything below is finite Finset algebra.
+-/
+
+/-- **The live band of `q`** (`B(q)` of plan §3b): the signed mass of the
+subsets `t ⊆ Q` that are live before `q` is inserted and dead after. -/
+noncomputable def bandLive (ν : ℕ → ℝ) (D q : ℕ) (Q : Finset ℕ) : ℝ :=
+  ∑ t ∈ Q.powerset, if ¬ deadSet D t ∧ deadSet D (insert q t) then deadWt ν t else 0
+
+/-- **`B_raw = E_Q + B(q)`.**  Splitting the raw band on `deadSet D t` uses
+deadness only in one direction: a dead `t` stays dead under `insert q`
+(`deadSet_insert`), so `[dead (insert q t)] = [dead t] + [live t ∧ dead (insert q t)]`
+summand by summand.  This is the step of plan §3b that needs `q = min`. -/
+theorem bandRaw_eq (ν : ℕ → ℝ) {D q : ℕ} {Q : Finset ℕ}
+    (hqt : q ∉ Q) (hq1 : 1 ≤ q) (hqmin : ∀ p ∈ Q, q ≤ p) :
+    bandRaw ν D q Q = Esum ν D Q + bandLive ν D q Q := by
+  show ∑ t ∈ Q.powerset, (if deadSet D (insert q t) then deadWt ν t else 0)
+    = (∑ t ∈ Q.powerset, (if deadSet D t then deadWt ν t else 0))
+      + ∑ t ∈ Q.powerset,
+        (if ¬ deadSet D t ∧ deadSet D (insert q t) then deadWt ν t else 0)
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun t ht => ?_
+  have hqT : q ∉ t := fun h => hqt (Finset.mem_powerset.mp ht h)
+  have hqt' : ∀ p ∈ t, q ≤ p := fun p hp => hqmin p (Finset.mem_powerset.mp ht hp)
+  by_cases hB : deadSet D t
+  · have hA : deadSet D (insert q t) := deadSet_insert hqT hq1 hqt' hB
+    have h3 : ¬ (¬ deadSet D t ∧ deadSet D (insert q t)) := fun hh => hh.1 hB
+    simp only [if_pos hB, if_pos hA, if_neg h3]
+    ring
+  · by_cases hA : deadSet D (insert q t)
+    · have h3 : ¬ deadSet D t ∧ deadSet D (insert q t) := ⟨hB, hA⟩
+      simp only [if_neg hB, if_pos hA, if_pos h3]
+      ring
+    · have h3 : ¬ (¬ deadSet D t ∧ deadSet D (insert q t)) := fun hh => hA hh.2
+      simp only [if_neg hB, if_neg hA, if_neg h3]
+      ring
+
+/-- **The pairing recursion in live-band form, plan §3b (R):**
+
+    E_{insert q Q} = (1 − ν q) · E_Q − ν q · B(q),
+
+valid whenever `q` sits below every prime of `Q` (so `B_raw` splits). -/
+theorem Esum_insert_min (ν : ℕ → ℝ) {D q : ℕ} {Q : Finset ℕ}
+    (hqt : q ∉ Q) (hq1 : 1 ≤ q) (hqmin : ∀ p ∈ Q, q ≤ p) :
+    Esum ν D (insert q Q) = (1 - ν q) * Esum ν D Q - ν q * bandLive ν D q Q := by
+  rw [Esum_insert ν hqt, bandRaw_eq ν hqt hq1 hqmin]
+  ring
+
+/-- **The assembly staircase** (plan §3b unrolled, §9):
+
+    E_Q = − ∑_{q ∈ Q} ν(q) · B(q) · ∏_{r < q} (1 − ν(r)),
+
+with `B(q)` taken over the primes of `Q` above `q`. -/
+noncomputable def stair (ν : ℕ → ℝ) (D : ℕ) (Q : Finset ℕ) : ℝ :=
+  -(∑ q ∈ Q, ν q * bandLive ν D q (Q.filter (fun r => q < r))
+      * ∏ r ∈ Q.filter (fun r => r < q), (1 - ν r))
+
+/-- **Peeling the minimum multiplies every remaining summand by `(1 − ν m)`.**
+Since `m` is below all of `Q`, it is *not* counted in any `∏_{r < q}` of a
+`q ∈ Q` — except that it *is*, because `m < q`; hence the factor appears
+exactly once per term, and the term of `m` itself has empty prefix product and
+band over all of `Q`. -/
+theorem stair_insert (ν : ℕ → ℝ) (D m : ℕ) (Q : Finset ℕ)
+    (hm : m ∉ Q) (hmin : ∀ r ∈ Q, m ≤ r) :
+    stair ν D (insert m Q) = (1 - ν m) * stair ν D Q - ν m * bandLive ν D m Q := by
+  show -(∑ q ∈ insert m Q,
+        ν q * bandLive ν D q ((insert m Q).filter (fun r => q < r))
+          * ∏ r ∈ (insert m Q).filter (fun r => r < q), (1 - ν r))
+      = (1 - ν m) * (-(∑ q ∈ Q,
+        ν q * bandLive ν D q (Q.filter (fun r => q < r))
+          * ∏ r ∈ Q.filter (fun r => r < q), (1 - ν r)))
+        - ν m * bandLive ν D m Q
+  have hfm : (insert m Q).filter (fun r => m < r) = Q := by
+    rw [Finset.filter_insert]
+    simp only [lt_self_iff_false, if_false]
+    exact Finset.filter_eq_self.mpr fun r hr =>
+      lt_of_le_of_ne (hmin r hr) (fun he => hm (he ▸ hr))
+  have hpre : (insert m Q).filter (fun r => r < m) = (∅ : Finset ℕ) := by
+    rw [Finset.filter_insert]
+    simp only [lt_self_iff_false, if_false]
+    exact Finset.filter_false_of_mem fun r hr hlt =>
+      (Nat.not_lt.mpr (hmin r hr)) hlt
+  have hins : ∀ q ∈ Q, (insert m Q).filter (fun r => q < r)
+      = Q.filter (fun r => q < r) := fun q hq => by
+    rw [Finset.filter_insert]
+    simp only [if_neg (Nat.not_lt.mpr (hmin q hq))]
+  have hins2 : ∀ q ∈ Q, (insert m Q).filter (fun r => r < q)
+      = insert m (Q.filter (fun r => r < q)) := fun q hq => by
+    rw [Finset.filter_insert]
+    simp only [if_pos (lt_of_le_of_ne (hmin q hq) (fun he => hm (he ▸ hq)))]
+  have ha : ν m * bandLive ν D m ((insert m Q).filter (fun r => m < r))
+      * ∏ r ∈ (insert m Q).filter (fun r => r < m), (1 - ν r)
+      = ν m * bandLive ν D m Q * 1 := by
+    rw [hfm, hpre, Finset.prod_empty]
+  have hsm : ∀ q ∈ Q,
+        ν q * bandLive ν D q ((insert m Q).filter (fun r => q < r))
+          * ∏ r ∈ (insert m Q).filter (fun r => r < q), (1 - ν r)
+      = (1 - ν m) * (ν q * bandLive ν D q (Q.filter (fun r => q < r))
+          * ∏ r ∈ Q.filter (fun r => r < q), (1 - ν r)) := fun q hq => by
+    rw [hins q hq, hins2 q hq]
+    rw [Finset.prod_insert fun h => hm (Finset.mem_filter.mp h).1]
+    ring
+  have hS1 : (∑ q ∈ Q,
+        ν q * bandLive ν D q ((insert m Q).filter (fun r => q < r))
+          * ∏ r ∈ (insert m Q).filter (fun r => r < q), (1 - ν r))
+      = (∑ q ∈ Q, (1 - ν m) * (ν q * bandLive ν D q (Q.filter (fun r => q < r))
+          * ∏ r ∈ Q.filter (fun r => r < q), (1 - ν r))) :=
+    Finset.sum_congr rfl fun q hq => hsm q hq
+  have hS2 : (∑ q ∈ Q, (1 - ν m) * (ν q * bandLive ν D q (Q.filter (fun r => q < r))
+          * ∏ r ∈ Q.filter (fun r => r < q), (1 - ν r)))
+      = (1 - ν m) * (∑ q ∈ Q,
+        ν q * bandLive ν D q (Q.filter (fun r => q < r))
+          * ∏ r ∈ Q.filter (fun r => r < q), (1 - ν r)) :=
+    (Finset.mul_sum Q (fun q =>
+      ν q * bandLive ν D q (Q.filter (fun r => q < r))
+        * ∏ r ∈ Q.filter (fun r => r < q), (1 - ν r)) (1 - ν m)).symm
+  rw [Finset.sum_insert hm]
+  rw [ha, hS1, hS2]
+  ring
+
+/-- **The staircase is exactly the E-form deficit.**  Peeling every prime of
+`Q` in increasing order (strong induction on `Q`) unrolls
+`Esum_insert_min` into plan §3b's closed form. -/
+theorem Esum_eq_stair (ν : ℕ → ℝ) {D : ℕ} (hD : 2 ≤ D) (Q : Finset ℕ)
+    (hq1 : ∀ q ∈ Q, 1 ≤ q) : Esum ν D Q = stair ν D Q := by
+  revert hq1
+  refine Finset.strongInduction
+    (p := fun X => ∀ hq1 : ∀ q ∈ X, 1 ≤ q, Esum ν D X = stair ν D X) ?_ Q
+  intro Q ih hq1
+  by_cases hne : Q.Nonempty
+  · have hmem : Q.min' hne ∈ Q := Q.min'_mem hne
+    have hmle : ∀ r ∈ Q, Q.min' hne ≤ r := fun r hr => Q.min'_le r hr
+    have h1 : 1 ≤ Q.min' hne := hq1 _ hmem
+    have hQ : Q = insert (Q.min' hne) (Q.erase (Q.min' hne)) :=
+      (Finset.insert_erase hmem).symm
+    have hne0 : Q.min' hne ∉ Q.erase (Q.min' hne) :=
+      fun h => (Finset.mem_erase.mp h).1 rfl
+    have hrec := Esum_insert_min (D := D) ν hne0 h1 fun r hr =>
+      hmle r (Finset.mem_erase.mp hr).2
+    have hih := ih (Q.erase (Q.min' hne)) (Finset.erase_ssubset hmem)
+      (fun r hr => hq1 r (Finset.mem_erase.mp hr).2)
+    rw [hQ, hrec, hih]
+    exact (stair_insert ν D (Q.min' hne) (Q.erase (Q.min' hne)) hne0
+      fun r hr => hmle r (Finset.mem_erase.mp hr).2).symm
+  · have hQ : Q = ∅ :=
+      Finset.eq_empty_iff_forall_notMem.2 fun r hr => hne ⟨r, hr⟩
+    rw [hQ, Esum_empty ν hD, stair, Finset.sum_empty]
+    ring
+
 end FlScratch

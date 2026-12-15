@@ -190,14 +190,20 @@ signed control** — budget the work accordingly.
 - [x] FL-1 recursion identity, **M-form** (Lean, `Work/FlScratch.lean`:
       `Msum`, `sum_neg_mul`, `Msum_insert`, `Msum_erase`,
       `sum_powerset_neg_prod`, `Msum_le_one`) — green, no sorries
-- [ ] FL-1 E-form (§3b) — optional; M-form suffices for the assembly
+- [x] FL-1 E-form (§3b) — recursion + staircase (Lean, `Work/FlScratch.lean`
+      §13–§14: `deadSet`, `deadWt`, `Esum`, `bandRaw`, `bandLive`, `stair`,
+      `Esum_insert`, `bandRaw_eq`, `Esum_insert_min`, `stair_insert`,
+      `Esum_eq_stair`) — green, no sorries; see §41
 - [x] FL-4 symmetric-sum bound (Lean, `Work/FlScratch.lean`: `esym`,
       `esym_insert`, `esym_fact_le` (per degree `j! · e_j(Q) ≤ t^j`,
       induction on the level), `esym_le_div` (`e_j ≤ t^j / j!`),
       `esym_tail_le` (tail `e_{≥k} ≤ ∑_{k ≤ j < |Q|+1} t^j / j!`)) — green,
       no sorries; finite range captures all nonzero degrees, the infinite
       tail `∑_{j≥k} t^j/j!` follows in FL-5
-- [ ] FL-2 sign lemma — **numerical status: literal claim unsupported, see §8**
+- [ ] FL-2 sign lemma — **numerical status: literal claim unsupported, see §8**;
+      recursion half landed (Lean §13–§14, `Esum_insert_min` / `stair` /
+      `Esum_eq_stair`, see §41), sign half (`B(q) = −O(q)` with `O(q) ≥ 0`,
+      parity/threshold structure, `M′(q) ≥ 0`) still open
 - [ ] FL-5 assembly
 
 ## 8. Numerical verification of the E-form machinery (2026-12-10, `/tmp/fl2num2.py`)
@@ -3146,3 +3152,105 @@ olean rebuilt, `FlScratch` + `FlBand` re-verified:
 Remaining §40.6.5 obligations: **(3)** `C_k` cascade count-vector + §19
 pivot `1/ln z`; **(4)** large-`z` behaviour of the full assembly; **(5)**
 budget asymptotics vs `0.1681`.
+
+## 41. FL-2 staircase bridge — the combinatorial half (§3b, §9) LANDED
+
+**Why now.**  §40–§40.9 closed the *analytic* half of obligation 6 (prefix
+constant `C₀ → chebE N`, `d26dadc` + `e7d9734` + `d89b1ed`), but the node-7
+target statement is `levelTail z h D + inadTail z h D ≤ staircase` and **no
+Lean theorem connected the two**.  `deficit_split` (`Work/FlScratch.lean:107`)
+writes the deficit as a signed sum over *dead* subsets of `(Ps z h).divisors`;
+the assembly `Σ_i ν(q_i)·Ū(q_i)·P(q_i)` of §9 is the unrolled *pairing
+recursion* over the powerset of `siftingPrimes z h`.  Section 13–14 of
+`FlScratch.lean` now builds that bridge's combinatorial half.
+
+### 41.1 What was proved (`f65276e` §13, this commit §14)
+
+All of it is **finite Finset algebra** — no Mertens, no Chebyshev, no
+asymptotics — i.e. node FL-1 in E-form, exactly as §3b/§5 say.
+
+| lemma | statement |
+|---|---|
+| `deadSet D t` | `D ≤ t.prod ∨ ¬ LowerRosserAdmissibleSet D t` (the two clauses of `deficit_split`) |
+| `deadWt ν t` | `(−1)^|t| · ∏_{p∈t} ν p` |
+| `Esum ν D Q` | `∑_{t ⊆ Q, dead} deadWt ν t` |
+| `bandRaw ν D q Q` | `∑_{t ⊆ Q, dead (insert q t)} deadWt ν t` |
+| `deadWt_empty` / `deadWt_insert` | `deadWt ∅ = 1`; `q ∉ t → deadWt (insert q t) = −ν q · deadWt t` (sign flip) |
+| `deadSet_insert` | `q ∉ t`, `1 ≤ q`, `∀p∈t, q≤p`, `dead t → dead (insert q t)` (product grows; admissibility passes *down*) |
+| `Esum_empty` | `2 ≤ D → Esum ν D ∅ = 0` |
+| **`Esum_insert`** | `q ∉ Q → Esum (insert q Q) = Esum Q − ν q · bandRaw q Q` — powerset split + `Disjoint`/`InjOn` on `insert q` |
+| `bandLive ν D q Q` | `∑_{t ⊆ Q, live, dead (insert q t)} deadWt ν t` — the `B(q)` of §3b |
+| **`bandRaw_eq`** | `q ∉ Q`, `1 ≤ q`, `∀p∈Q, q≤p → bandRaw q Q = Esum Q + bandLive q Q` |
+| **`Esum_insert_min`** | same hyps → `Esum (insert q Q) = (1 − ν q)·Esum Q − ν q·bandLive q Q` — **plan §3b (R)** |
+| `stair ν D Q` | `−∑_{q∈Q} ν q · bandLive q (Q.filter (q<·)) · ∏_{r<q} (1 − ν r)` |
+| **`stair_insert`** | `m ∉ Q`, `∀r∈Q, m≤r → stair (insert m Q) = (1 − ν m)·stair Q − ν m·bandLive m Q` |
+| **`Esum_eq_stair`** | `2 ≤ D`, `∀q∈Q, 1≤q → Esum ν D Q = stair ν D Q` (strong induction on `Q`, peeling `min'`) |
+
+### 41.2 The three facts that made it work
+
+1. **`B_raw` splits only under upward closure.**  `[dead (insert q t)] =
+   [dead t] + [live t ∧ dead (insert q t)]` holds *summand-wise* exactly when
+   `dead t → dead (insert q t)`, which needs `1 ≤ q` (product monotone) and
+   `q = min` (admissibility passes down).  This is why §3b says "only `q =
+   min` reduces `B_raw` to the live-only `B(q)`" — and why `Esum_insert` (no
+   hypotheses) and `Esum_insert_min` (min hypotheses) are *both* in the file.
+
+2. **The min-peel multiplies every remaining summand by `(1 − ν m)` exactly
+   once.**  For `q ∈ Q` with `m = min Q`: `m < q` (since `m ∉ Q`, `m ≤ q`), so
+   * `bandLive` sits over `(insert m Q).filter (q < ·) = Q.filter (q < ·)`
+     (`m` is dropped: `¬(q < m)`), and
+   * the prefix product is `(insert m Q).filter (· < q) = insert m (Q.filter (· < q))`
+     (`m` *is* added), contributing exactly one factor `(1 − ν m)`.
+   The `m`-term itself has band `= Q` and empty prefix product.  Hence
+   `stair (insert m Q) = (1 − ν m)·stair Q − ν m·bandLive m Q`, which is
+   literally `Esum_insert_min` unrolled.
+
+3. **`Finset.strongInduction` with the motive
+   `fun X => ∀ hq1 : ∀ q ∈ X, 1 ≤ q, …`.**  `Finset.induction_on` inserts an
+   *arbitrary* element, which breaks step 2; `min'`-peeling needs "remove the
+   minimum", i.e. strong induction (equivalently `erase_ssubset` on
+   `Q.min' hne`).  `hq1` must be generalized because `H` is proved for all
+   `s`, not only subsets of the outer `Q`.
+
+### 41.3 Lean traps hit (all fresh)
+
+- **`Finset.not_mem_empty` does not exist** — use `fun h => absurd h (by simp)`.
+- **`if` swallows `=` in `show`**: `show ∑ t ∈ s, if P t then a t else b t = 0`
+  parses the `0` as the `if`'s else-branch.  **Parenthesise the `if`.**
+- **`simp only [if_neg (fun hh => …)]` fails with "Invalid projection: Type of
+  `hh` is not known"** — `if_neg`'s condition metavariable is not yet assigned
+  when the lambda elaborates.  Hoist into a typed `have h3 : ¬ (…) := fun hh => …`.
+- Same for `if_pos ⟨hB, hA⟩` → "Invalid `⟨…⟩` notation".
+- **`Finset.mul_sum (s : Finset ι) (f : ι → R) (a : R)`** — order is
+  **`(s) (f) (a)`**, not `(a) (s) (f)`; writing `(1 - ν m) Q fun q => …`
+  gives `∑ i ∈ 1 - ν m, …`.
+- **`dsimp only` after `rw [Finset.sum_insert]` errors "made no progress"** —
+  `rw` already beta-reduces the instantiated summand.
+- `Finset.min'_le (x) (H2 : x ∈ s) : s.min' ⟨x, H2⟩ ≤ x` states the
+  nonempty-proof *literally as `⟨x, H2⟩`*; against `s.min' hne` it still
+  typechecks by **proof irrelevance** (`s.Nonempty` is a Prop).
+- `Finset.filter_insert (a) (s) : (insert a s).filter p = if p a then … else …`
+  with `p` implicit — after `rw`, `simp only [lt_self_iff_false, if_false]`
+  clears the `m < m` case; `simp only` beta-reduces `(fun r => q < r) m`
+  before matching `if_neg`, `rw [if_neg …]` would not.
+- `Finset.filter_false_of_mem (h : ∀ x ∈ s, ¬p x) : s.filter p = ∅`.
+- `Finset.eq_empty_iff_forall_notMem`, `Finset.erase_ssubset`,
+  `Finset.insert_erase`, `Finset.mem_erase.mp`.
+
+### 41.4 What is still open on the FL-2 node
+
+- **`Esum_eq_deficit`** — the *divisor ↔ subset* bijection: `Esum (chenNu h)
+  D (siftingPrimes z h)` must equal `levelTail z h D + inadTail z h D`, i.e.
+  `(Ps z h).divisors ↔ powerset (siftingPrimes z h)` via `∏`, with
+  `μ(d) = (−1)^|t|` (`Ps` squarefree) and `chenNu h (t.prod) = ∏ chenNu h p`
+  (`chenNu_mult` + `chenNu_eq_prod` are already in `ChenSieve.lean`).  Needed
+  to feed `deficit_split` into `Esum_eq_stair`.
+- **FL-2 sign proper**: `B(q) = bandLive q (…) = −O(q)` with `O(q) ≥ 0`, plus
+  the parity/threshold structure `|t| odd → t∪q dead ⟺ ∏t ≥ D/q³`,
+  `|t| even → ∏t ≥ D/q` and `M′(q) ≥ 0`.  §9's `even_adm_band_empty` is
+  already proved (`535`), which kills the even part of the *band*; the signed
+  tail `T_q(D/q³)` still needs control.
+- **The `Ū` bound on `O(q)`** — this is where §17–§20 (`cascade_lt`, peel,
+  band model, §20 density factor) plug in.
+- Then **`Σ_i ν(q_i)·Ū(q_i)·P(q_i) ≤ 0.1681·V`** (obligation 6), which
+  §40.6.5(3)+(4)+(5) already track.
