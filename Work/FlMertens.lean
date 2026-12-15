@@ -302,6 +302,133 @@ theorem pi_le_log4_div (n : ℕ) (hn : 4 ≤ n) :
   refine le_trans (add_le_add hdiv (integral_theta_div_log_sq_le hx)) ?_
   rw [hsum]
 
+/-! ## Step 2d: the LOWER Mertens difference (the missing half)
+
+`cheb_pi` / `sumInvPrimes_Ico_le*` bound `Σ 1/p` from **above**.  §20's
+density (anti-concentration) factor — the mechanism that makes the cascade
+`C_k` decay like `1/ln z`, and therefore the one thing standing between the
+assembly and the `0.1681` budget — needs the band mass from **below**:
+
+    factor_v = min_ℓ ln(1 + w/bot_ℓ) / S_ℓ
+
+only bites (`< 1`) when `S_ℓ` is bounded below by a multiple of the band's own
+width.  mathlib supplies exactly the mirror image of `cheb_pi`:
+
+    `Chebyshev.pi_ge : (n·log 2 − log (n+1)) / log n ≤ π n`
+
+which answers §19's open question (i) ("check mathlib availability"): the
+interval form **is** obtainable, with leading constant `log 2 = 0.6931`.
+
+Result, for `17 ≤ L < U`:
+
+    Σ_{L≤p<U} 1/p  ≥  log 2·(log log U − log log (L+1))
+                       − 2/L − (2·log 4 + 1)/log(L−1)
+
+Both corrections are `O(1/log L)` — the same scale as `bandB`'s own
+corrections — so the ratio `bandB/bandS` stays `O(w/Δ)` and the density
+factor keeps its `1/ln z` decay.  (Leading-constant ratio is
+`(2·log 4+1)/log 2 ≈ 5.45`; §20's estimate of `11w` assumed coefficient `1`
+on both sides, so the honest constant is `≈ 60·ln q/ln z`.  Re-running the
+numerator at `E ≈ log 4` via `pi_le_log4_div` would cut it to `≈ 22·ln q/ln z`.)
+
+The first lemma is the elementary discrete majorant of `∫ dt/(t·log t)` —
+`log log(a+1) − log log a ≤ 1/(a·log a)` — proved without any integral. -/
+
+/-- `log log (a+1) − log log a ≤ 1/(a·log a)` for `2 ≤ a`: the elementary
+discrete majorant of `∫_a^{a+1} dt/(t·log t)` (no integrals involved). -/
+theorem log_log_succ_le (a : ℕ) (ha : 2 ≤ a) :
+    Real.log (Real.log (a + 1)) - Real.log (Real.log a)
+      ≤ 1 / (a * Real.log a) := by
+  have h1 : 1 < (a : ℝ) := by
+    have : (1:ℕ) < a := lt_of_lt_of_le (by norm_num : (1:ℕ) < 2) ha
+    exact_mod_cast this
+  have hlog : 0 < Real.log (a : ℝ) := Real.log_pos h1
+  have hap : 0 < (a : ℝ) := lt_trans (by norm_num) h1
+  have hloga1 : 0 < Real.log ((a : ℝ) + 1) := Real.log_pos (by linarith)
+  -- (1) `log(a+1) - log a ≤ 1/a`, from `log(1+x) ≤ x` at `x = 1/a`
+  have hdiff : Real.log ((a : ℝ) + 1) - Real.log (a : ℝ) ≤ 1 / (a : ℝ) := by
+    have hne : (a : ℝ) ≠ 0 := ne_of_gt hap
+    have hdiv : ((a : ℝ) + 1) / (a : ℝ) = 1 + 1 / (a : ℝ) := by field_simp
+    rw [← Real.log_div (by linarith) hne]
+    refine le_trans (Real.log_le_sub_one_of_pos (div_pos (by linarith) hap)) ?_
+    rw [hdiv]
+    linarith
+  -- (2) `log x − log y = log(1 + (x−y)/y) ≤ (x−y)/y`
+  have hdpos : 0 < (Real.log ((a : ℝ) + 1) - Real.log (a : ℝ))
+      / Real.log (a : ℝ) := by
+    refine div_pos ?_ hlog
+    exact sub_pos_of_lt (Real.log_lt_log hap (by linarith))
+  have hmid : Real.log (1 + (Real.log ((a : ℝ) + 1) - Real.log (a : ℝ))
+      / Real.log (a : ℝ)) ≤ (Real.log ((a : ℝ) + 1) - Real.log (a : ℝ))
+      / Real.log (a : ℝ) := by
+    refine le_trans (Real.log_le_sub_one_of_pos (by linarith [hdpos])) ?_
+    linarith
+  have hstep : Real.log (Real.log ((a : ℝ) + 1)) - Real.log (Real.log (a : ℝ))
+      = Real.log (1 + (Real.log ((a : ℝ) + 1) - Real.log (a : ℝ))
+        / Real.log (a : ℝ)) := by
+    rw [← Real.log_div hloga1.ne' hlog.ne']
+    congr 1
+    rw [div_eq_iff (ne_of_gt hlog)]
+    rw [add_mul, one_mul, div_mul_cancel₀ _ (ne_of_gt hlog)]
+    ring
+  rw [hstep]
+  refine le_trans hmid ?_
+  refine le_trans (div_le_div_of_nonneg_right hdiff (Real.log_nonneg (le_of_lt h1))) ?_
+  rw [div_div]
+
+/-- **Lower** Chebyshev in the shape the density factor needs:
+`π n ≥ n / (4·log n)` for `17 ≤ n`.  Two ingredients: mathlib's
+`Chebyshev.pi_ge` and the elementary `log(n+1) ≤ n/4` (via `log_le_sqrt`
+plus `n + 1 ≤ n²/16`). -/
+theorem pi_ge_quarter (n : ℕ) (hn : 17 ≤ n) :
+    (n : ℝ) / (4 * Real.log n) ≤ (Nat.primeCounting n : ℝ) := by
+  have hn1 : (1:ℕ) < n := Nat.lt_of_lt_of_le (by norm_num) hn
+  have hlogn : 0 < Real.log n := Real.log_pos (by exact_mod_cast hn1)
+  have hge := Chebyshev.pi_ge n
+  have heq : (n : ℝ) / (4 * Real.log n) = ((n : ℝ) / 4) / Real.log n :=
+    (div_div (n : ℝ) 4 (Real.log n)).symm
+  rw [heq]
+  refine le_trans (div_le_div_of_nonneg_right ?_
+    (Real.log_nonneg (by exact_mod_cast Nat.le_of_lt hn1))) hge
+  -- goal: `↑n / 4 ≤ ↑n * log 2 - log (↑n + 1)`
+  have hlog2 : (1/2:ℝ) ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
+  have hq : (n : ℝ) / 4 = (n : ℝ) * (1/4) := by rw [div_eq_mul_inv, ← one_div]
+  have hhalf : (n : ℝ) * (1/4) + (n : ℝ) * (1/4) = (n : ℝ) * (1/2) := by ring
+  have hmul : (n : ℝ) * (1/2) ≤ (n : ℝ) * Real.log 2 :=
+    mul_le_mul_of_nonneg_left hlog2 (Nat.cast_nonneg n)
+  have h17 : (17:ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+  have hls : Real.log ((n : ℝ) + 1) ≤ (n : ℝ) / 4 := by
+    have hinner : (n : ℝ) + 1 ≤ (n : ℝ) ^ 2 / 16 := by
+      rw [le_div_iff₀ (by norm_num : (0:ℝ) < 16), sq]
+      have hp : (n : ℝ) * 17 ≤ (n : ℝ) * (n : ℝ) :=
+        mul_le_mul_of_nonneg_left h17 (Nat.cast_nonneg n)
+      linarith
+    refine le_trans (log_le_sqrt (by linarith)) ?_
+    refine le_trans (Real.sqrt_le_sqrt hinner) ?_
+    rw [Real.sqrt_div (sq_nonneg (n : ℝ)), Real.sqrt_sq (Nat.cast_nonneg n)]
+    rw [show Real.sqrt 16 = 4 from by
+      rw [show (16:ℝ) = 4 ^ 2 from by norm_num, Real.sqrt_sq (by norm_num)]]
+  linarith
+
+/-- Pointwise input to the **lower** Mertens bound: for `17 ≤ i`,
+`(1/i − 1/(i+1)) · π i ≥ 1/(8·i·log i)`.  Combination of `pi_ge_quarter`
+with `i + 1 ≤ 2i`; this is the summand estimate behind
+`sumInvPrimes_Ico_ge`. -/
+theorem inv_diff_pi_ge (i : ℕ) (hi : 17 ≤ i) :
+    1 / (8 * (i : ℝ) * Real.log i)
+      ≤ (((i : ℕ) : ℝ)⁻¹ - (((i + 1 : ℕ) : ℝ))⁻¹) * (Nat.primeCounting i : ℝ) := by
+  have hpos : 0 < (i : ℝ) := by exact_mod_cast (by omega : 0 < i)
+  have hpos1 : 0 < ((i + 1 : ℕ) : ℝ) := by positivity
+  have hlog : 0 < Real.log i := Real.log_pos (by exact_mod_cast (by omega : 1 < i))
+  have hp := pi_ge_quarter i hi
+  have hcast : ((i + 1 : ℕ) : ℝ) = (i : ℝ) + 1 := by simp
+  have h17 : (17:ℝ) ≤ (i : ℝ) := by exact_mod_cast hi
+  have hnn : 0 ≤ (((i : ℕ) : ℝ)⁻¹ - (((i + 1 : ℕ) : ℝ))⁻¹) :=
+    sub_nonneg.mpr ((inv_le_inv₀ hpos1 hpos).mpr (by linarith))
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left hp hnn)
+  field_simp [hpos.ne', hpos1.ne', hlog.ne']
+  nlinarith [hcast, h17]
+
 /-! ## Step 3: partial summation + Chebyshev (the main Mertens-difference bound)
 
 ### Step 3a: elementary log bounds -/
@@ -496,6 +623,128 @@ theorem abel_chain (L U : ℕ) (hLU : L < U) :
         (g := fun i : ℕ => if Nat.Prime i then (1:ℝ) else 0) hLU]
   simp only [smul_eq_mul, hG]
   simp
+
+/-- **Lower** Mertens-difference bound — the missing half of
+`sumInvPrimes_Ico_le`.  For `17 ≤ L < U`:
+
+    Σ_{L ≤ p < U} 1/p  ≥  (log 2/8)·(log log (U−1) − log log L)
+                           − (2·log 4 + 1)/log(L−1)
+
+This is what §20's density (anti-concentration) factor needs: `winMu_le`'s
+peel divides by the band mass `S = Σ 1/(p−1)`, so `S` must be bounded
+**below** for `ln(1 + w/bot)/S` to keep its `1/ln z` decay.  Both
+corrections are `O(1/log L)`, i.e. the same scale as `bandB`'s own
+corrections, so `bandB/bandS` stays `O(w/Δ)`.
+
+Inputs: `abel_chain` (exact Abel identity), `cheb_pi` (upper bound on the
+boundary `π(L−1)`), `pi_ge_quarter` (pointwise `π n ≥ n/(4 log n)`),
+`inv_diff_pi_ge` (the summand), `log_log_succ_le` (the `1/(n log n)`
+telescope). -/
+theorem sumInvPrimes_Ico_ge (L U : ℕ) (hL : 17 ≤ L) (hLU : L < U) :
+    Real.log 2 / 8 * (Real.log (Real.log (U - 1)) - Real.log (Real.log L))
+      - (2 * Real.log 4 + 1) / Real.log (L - 1)
+      ≤ ∑ p ∈ (Ico L U).filter Nat.Prime, (p : ℝ)⁻¹ := by
+  have hL1 : 16 ≤ L - 1 := by omega
+  have hL0 : 0 < L := by omega
+  have hle : L ≤ U - 1 := by omega
+  rw [abel_chain L U hLU]
+  -- (1) the leading term is nonnegative
+  have hA : 0 ≤ ((U - 1 : ℕ) : ℝ)⁻¹ * (Nat.primeCounting (U - 1) : ℝ) :=
+    mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _)) (Nat.cast_nonneg _)
+  -- (2) the boundary term, via the upper Chebyshev bound
+  have hB : ((L : ℕ) : ℝ)⁻¹ * (Nat.primeCounting (L - 1) : ℝ)
+      ≤ (2 * Real.log 4 + 1) / Real.log (L - 1) := by
+    have hC : 0 ≤ 2 * Real.log 4 + 1 := by positivity
+    have hLpos : 0 < (L : ℝ) := by exact_mod_cast hL0
+    have hLinv : 0 ≤ ((L : ℕ) : ℝ)⁻¹ := inv_nonneg.mpr (Nat.cast_nonneg L)
+    have hcast : ((L - 1 : ℕ) : ℝ) = (L : ℝ) - 1 := by
+      rw [Nat.cast_sub]
+      · norm_num
+      · omega
+    have hℓ : 0 < Real.log (L - 1) := Real.log_pos (by
+      have h17 : (17:ℝ) ≤ (L : ℝ) := by exact_mod_cast hL
+      linarith)
+    have hcheb : (Nat.primeCounting (L - 1) : ℝ)
+        ≤ (2 * Real.log 4 + 1) * ((L - 1 : ℕ) : ℝ) / Real.log ((L - 1 : ℕ) : ℝ) :=
+      cheb_pi (L - 1) hL1
+    rw [hcast] at hcheb
+    have hprod : ((L : ℕ) : ℝ)⁻¹ * ((L : ℝ) - 1) ≤ 1 := by
+      rw [mul_comm, ← div_eq_mul_inv, div_le_iff₀ hLpos]
+      linarith
+    refine le_trans (mul_le_mul_of_nonneg_left hcheb hLinv) ?_
+    rw [show ((L : ℕ) : ℝ)⁻¹ * ((2 * Real.log 4 + 1) * ((L : ℝ) - 1) / Real.log ((L : ℝ) - 1))
+        = ((2 * Real.log 4 + 1) * (((L : ℕ) : ℝ)⁻¹ * ((L : ℝ) - 1))) / Real.log ((L : ℝ) - 1) from by
+      field_simp]
+    refine div_le_div_of_nonneg_right ?_ (le_of_lt hℓ)
+    refine le_trans (mul_le_mul_of_nonneg_left hprod hC) ?_
+    simp
+  -- (3) the interior telescope
+  have hpt : ∀ i ∈ Ico L (U - 1),
+      Real.log 2 / 8 * (Real.log (Real.log (i + 1)) - Real.log (Real.log i))
+        ≤ 1 / (8 * (i : ℝ) * Real.log i) := by
+    intro i hi
+    have h2i : 2 ≤ i := by
+      have h := (Finset.mem_Ico.mp hi).1
+      omega
+    have hpos : 0 < (i : ℝ) := by exact_mod_cast (by omega : 0 < i)
+    have hlog : 0 < Real.log i := Real.log_pos (by exact_mod_cast (by omega : 1 < i))
+    have hle' : (i : ℝ) ≤ (i : ℝ) + 1 := by linarith
+    have hll := log_log_succ_le i h2i
+    have hΔ : 0 ≤ Real.log (Real.log (i + 1)) - Real.log (Real.log i) :=
+      sub_nonneg.mpr (Real.log_le_log hlog (Real.log_le_log hpos hle'))
+    have hlog2 : Real.log 2 ≤ 1 := by linarith [Real.log_two_lt_d9]
+    have h1 : Real.log 2 * (Real.log (Real.log (i + 1)) - Real.log (Real.log i))
+        ≤ 1 / ((i : ℝ) * Real.log i) := by
+      refine le_trans (mul_le_mul_of_nonneg_right hlog2 hΔ) ?_
+      rw [one_mul]
+      exact hll
+    have h2 : Real.log 2 / 8 * (Real.log (Real.log (i + 1)) - Real.log (Real.log i))
+        ≤ (1 / ((i : ℝ) * Real.log i)) / 8 := by
+      rw [div_mul_eq_mul_div]
+      exact div_le_div_of_nonneg_right h1 (by norm_num)
+    have h3 : (1 / ((i : ℝ) * Real.log i)) / 8 = 1 / (8 * (i : ℝ) * Real.log i) := by
+      rw [div_div]
+      congr 1
+      ring
+    rw [← h3]
+    exact h2
+  have hpt2 : ∀ i ∈ Ico L (U - 1),
+      1 / (8 * (i : ℝ) * Real.log i)
+        ≤ (((i : ℕ) : ℝ)⁻¹ - (((i + 1 : ℕ) : ℝ))⁻¹) * (Nat.primeCounting i : ℝ) := by
+    intro i hi
+    exact inv_diff_pi_ge i (by
+      have h := (Finset.mem_Ico.mp hi).1
+      omega)
+  have hD : Real.log 2 / 8 * (Real.log (Real.log (U - 1)) - Real.log (Real.log L))
+      ≤ -∑ i ∈ Ico L (U - 1),
+          ((((i + 1 : ℕ) : ℝ))⁻¹ - ((i : ℕ) : ℝ)⁻¹) * (Nat.primeCounting i : ℝ) := by
+    have hcastU : ((U - 1 : ℕ) : ℝ) = (U : ℝ) - 1 := by
+      rw [Nat.cast_sub]
+      · norm_num
+      · omega
+    have h := Finset.sum_Ico_sub (fun k : ℕ => Real.log (Real.log k)) hle
+    simp only [Nat.cast_add, Nat.cast_one, hcastU] at h
+    have ht : ∑ i ∈ Ico L (U - 1),
+        (Real.log (Real.log (i + 1)) - Real.log (Real.log i))
+        = Real.log (Real.log (U - 1)) - Real.log (Real.log L) := h
+    have hsum : ∑ i ∈ Ico L (U - 1),
+        (Real.log 2 / 8 * (Real.log (Real.log (i + 1)) - Real.log (Real.log i)))
+        = Real.log 2 / 8 * (Real.log (Real.log (U - 1)) - Real.log (Real.log L)) := by
+      rw [← Finset.mul_sum, ht]
+    have hge : Real.log 2 / 8 * (Real.log (Real.log (U - 1)) - Real.log (Real.log L))
+        ≤ ∑ i ∈ Ico L (U - 1),
+            (((i : ℕ) : ℝ)⁻¹ - (((i + 1 : ℕ) : ℝ))⁻¹) * (Nat.primeCounting i : ℝ) := by
+      rw [← hsum]
+      exact Finset.sum_le_sum fun i hi => le_trans (hpt i hi) (hpt2 i hi)
+    have hflip : ∑ i ∈ Ico L (U - 1),
+          ((((i + 1 : ℕ) : ℝ))⁻¹ - ((i : ℕ) : ℝ)⁻¹) * (Nat.primeCounting i : ℝ)
+        = -∑ i ∈ Ico L (U - 1),
+            (((i : ℕ) : ℝ)⁻¹ - (((i + 1 : ℕ) : ℝ))⁻¹) * (Nat.primeCounting i : ℝ) := by
+      rw [← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    linarith
+  linarith
+
 
 /-! ### Step 3d: algebraic helpers -/
 
