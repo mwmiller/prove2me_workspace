@@ -2681,3 +2681,138 @@ prefix; the extra `1/(q−2)` is the price of route 2 and is exactly the term
 §35's budget table already accounted for.  §36 then gives
 `Ū(q) ≤ e^{T_B}·T_B^{k₀}/k₀!` and the `q`-sum (obligation 6) still has to be
 done against the `0.1681` budget.
+
+## §40. Obligation 6 as literally specified **FAILS by 14 orders** — and §38.5's pessimism about sharp Chebyshev is wrong (2026-12-15)
+
+Two independent results from one session: a decisive *negative* on the
+staircase, and a decisive *positive* on the constant `E`.
+
+### 40.1 What was probed
+
+`/tmp/fl2Stair.py` evaluates the staircase **using only closed forms that
+already have Lean proofs**, i.e. exactly what an obligation-6 proof would have
+to assemble:
+
+    total  =  Σ_{q prime, 3 ≤ q < z}  ν(q) · Ū(q) · P(q)/V ,   budget 0.1681
+
+    P(q)/V  ≤  exp Tpre(q,z)          FlScratch.log_siftingPrefix_div_V_le
+    Tpre    =  T₀ + 1/(q−2)
+    T₀      =  C₀(loglog z − loglog q) + C₀/log z + 1/(q−1) ,  C₀ = 2·log4+1
+    Ū(q)    ≤  Σ_{k ≥ kCut} B_k        FlBand §36
+    B_k     ≤  min( T₀^k/k! ,  min_{0<α<1} Y^(−α)·tauBound q z α ^k/k! )
+    Y       =  z⁵/q³                   (D = z⁵, smallest admissible level)
+    kCut    =  ⌈5 − 3 ln q / ln z⌉     FlBand.kCut
+
+The `α`-minimum is swept on a grid (a numerical stand-in for the explicit
+schedule Lean will have to name).  Three variants isolate the losses:
+
+| variant | `Ū(3)` | `exp Tpre` | `total` | vs `0.1681` |
+|---|---:|---:|---:|---:|
+| **provable** (`C₀ = 3.7726`, `log 4` in `tauBound`) | 1.62e3 | 5.98e10 | **5.00e13** | ×3.0e14 |
+| prefix constant at truth (`C₀ = 1`) | 95.1 | 2.16e3 | 1.13e5 | ×6.7e5 |
+| **all constants at truth** (`C₀ = 1`, `log 4 → 1`) | 33.1 | 2.16e3 | 3.91e4 | ×2.3e5 |
+
+(`z = 10²³⁰`, the smallest `z` at which the `γ*` arm even opens —
+`γ*(z) < 1 ⟺ log z > 510`.  Same verdict at `z = 10⁴ … 10¹⁰⁰`: every row is
+`FAIL`, and the total *grows* with `z`.)
+
+### 40.2 Diagnosis: two independent losses, neither of them small
+
+1. **Prefix constant.**  `exp Tpre` is `exp(C₀·(loglog z − loglog q))`; the
+   truth is `exp(1·(loglog z − loglog q))`.  At `z = 10²³⁰`, `q = 3` that is
+   `6.0e10` vs `7.96e2` — a factor `7.5e7`, and it is *purely* the
+   `C₀ = 2·log4+1 = 3.7726` of `cheb_pi` vs the true Mertens coefficient `1`.
+2. **Structural (`B_k` vs the count-vector box).**  Even with *every*
+   constant at its true value the total is `3.9e4`.  Required: with truth
+   constants `exp Tpre = 796`, `ν(3) = 0.5`, so `Ū(3) ≤ 0.1681·2/796 =
+   4.2e-4`.  The tilt+esymm bound gives `33` — a factor `8e4` too big.
+
+The second loss is the §18 plateau in another guise: `Σ_k τ₀^k/k! ≈ e^{τ₀}`
+with `τ₀ ≈ loglog z`, so raw esymm grows like `log z`, while the reference
+implementation's `Ū` **plateaus at ≈ 2.7e-4** (§18) because the count-vector
+box carries the band structure and constraints (a)–(e).
+
+### 40.3 Consequence: `C_k` is **load-bearing**, not a tightness refinement
+
+§28 wrote *"`C_k` buys tightness for small `q`, where §16 showed bare `B_k`
+crosses budget near `z ≈ 10¹⁶`"*.  This session quantifies it: bare `B_k`
+crosses budget **everywhere**, by 5 orders even at *truth* constants and by 14
+orders with the provable ones.  So:
+
+* **`B_k`-only obligation 6 is dead.**  No constant-sharpening (§37/§38/§39)
+  rescues it — the constants are worth only `10⁸` of the needed `10¹⁴`.
+* The cascade count-vector bound `C_k` (§17/§18/§19, currently only in the
+  Python reference) is **on the critical path**, together with §19's pivot
+  mechanism for the missing `1/ln z`.
+* What §37/§38/§39 bought is still necessary — it pays the `7.5e7` prefix
+  factor — but it is nowhere near sufficient on its own.
+
+### 40.4 `E → log 4` **is** provable: §38.5 was too pessimistic
+
+§38.5 concluded the sharp coefficient was out of reach because it only
+considered *recursive* arrangements (`π u ≤ θ u/log v + π v`, and the
+`θ = π·log − ∫π/t` identity).  There is a direct one, and all three
+ingredients are already in mathlib:
+
+    primeCounting_eq_theta_div_log_add_integral   (Chebyshev.lean:637)
+        π ⌊x⌋₊ = θ x / log x + ∫ t in 2..x, θ t / (t·log t²)      for 2 ≤ x
+
+    theta_le_log4_mul_x                          (Chebyshev.lean:195)
+        θ x ≤ log 4 · x
+
+    integral_one_div_log_sq_le_explicit          (Chebyshev.lean:719, *private*)
+        ∫ t in 2..x, 1/log t² ≤ 4x/log²x + √x/log²2                for 4 ≤ x
+
+Chaining, with **no recursion and no `eventually_primeCounting_le`**:
+
+    π n  ≤  log 4 · ( n/log n + 4n/log²n + √n/log²2 )
+         =  log 4 · ( 1 + 4/log n + log n/(√n·log²2) ) · n/log n
+
+so the usable coefficient is
+
+    E(n) = log 4 · ( 1 + 4/log n + log n/(√n log²2) )     →  log 4 = 1.3863
+
+| `n` | `1 + 4/log n + log n/(√n log²2)` | `E(n)` |
+|---:|---:|---:|
+| 10³ | 2.034 | 2.819 |
+| 10⁴ | 1.751 | 2.427 |
+| 10⁶ | 1.319 | 1.828 |
+| 10¹⁰ | 1.174 | 1.628 |
+| 10³⁰ | 1.058 | 1.466 |
+| 10²³⁰ | 1.0076 | 1.396 |
+
+Against `C₀ = 3.7726` this **wins for every `n ≳ 127`** (solve
+`E(n) ≤ 2·log4+1`), and it is *strictly better the larger `n` is* — exactly
+the regime `∀ᶠ z in atTop` lives in.  It also feeds the `τ_α` package: the
+`log 4` sitting in `FlMertens.tauBound` comes from `theta_le_log4_mul_x`
+directly, so `tauBound` is already at `E = log 4` and does **not** need this
+lemma; only the *linear* Mertens difference (`sumInvPrimes_Ico_le*`, and hence
+the prefix `P(q)/V`) does.
+
+Two practical notes:
+
+* `integral_one_div_log_sq_le_explicit` is **`private`**, so its proof (split
+  at `√x`, monotonicity — 12 lines) has to be re-proved in `FlMertens`; the
+  statement is worth copying verbatim.
+* The Abel chain `sumInvPrimes_Ico_le_of` takes a *uniform* `C` on `[L, U)`.
+  Since `E(t)` is decreasing in `t`, the sup over `[L,U)` is attained at
+  `t = L` — so the existing chain runs verbatim with `C := E(L)`, hypothesis
+  weakened from `16 ≤ L` to `L ≥ 130` (or keep `16 ≤ L` and pay the finite
+  `[16, 130)` tail separately, which is exactly what §39's split-at-16
+  machinery already does).
+
+### 40.5 Revised obligation-6 plan
+
+1. **Prove `pi_le_log4_div`** in `Work/FlMertens.lean` (leaf, mathlib only):
+   `π n ≤ log 4 · (n/log n + 4n/log²n + √n/log²2)`.  New, and independently
+   valuable — it is the sharp Chebyshev §38.5 declared out of reach.
+2. Re-run `sumInvPrimes_Ico_le_of` at `C := E(L)` → prefix constant drops from
+   `3.7726` to `→1.3863`, paying the `7.5e7` of §40.2 item 1.
+3. **`C_k` cascade count-vector bound** — the `8e4` of §40.2 item 2.  This is
+   the real work: `countWt`/`sum_countWt_le`/`esymm_le` are already in
+   `Work/FlBand.lean`, `cascade_lt` and constraints (b)–(e) are proved; what is
+   missing is the count-vector enumeration + §19's pivot `1/ln z`.
+4. Then the budget asymptotics (§28 obligation 5) against `0.1681`.
+
+*Still dead, re-confirmed:* closing obligation 6 from `B_k` alone, at any
+value of `E`.
