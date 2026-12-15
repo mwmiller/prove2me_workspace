@@ -3014,3 +3014,63 @@ the measured total — `2.59e-3` of `5.59e-3` at `z = 10⁷`.  Its convergence
 
 *Revised obligation-3 reading:* the pivot is necessary (it cuts the binding
 arm) but not sufficient (the `rest` arm must converge on its own).
+
+## §40.8  CORRECTION to §40.6.1: the split-at-`N` prefix is worth **3–7 orders**, not ≤ 11× (2026-12-15)
+
+**§40.6.1's "irreducible loss" argument is invalid for the split route.**
+It claimed that every chain is fed by `theta_le_log4_mul_x`, so "the
+coefficient per unit of `(loglog z − loglog q)` can never go below
+`log 4 = 1.386`", giving an unavoidable inflation
+`exp((log 4 − 1)·(loglog z − loglog q)) ≈ 11`.  That holds only for a
+**single uniform chain covering the whole interval**.  With a split at
+`N ≥ 127`:
+
+    Σ_{q≤p<z} 1/p  =  Σ_{q≤p<N} 1/p  +  Σ_{N≤p<z} 1/p
+                    ≤  head(q,N)      +  E(N)·(loglog z − loglog N) + E(N)/log z
+
+the head is a **finite sum, evaluated exactly** (coefficient 1 — no chain,
+no Chebyshev feed), and only the tail carries `E(N) ≥ log 4`.  The excess
+over truth is therefore
+
+    (E(N) − 1)·(loglog z − loglog N)   →  0   as  N → z ,
+
+not `(log 4 − 1)·(loglog z − loglog q)`.
+
+**Probe (`/tmp/fl2pre.py`).**  `C(N) = Σ_{3≤p<N} 1/p` exact (sieve `10⁷`),
+`E(N) = log 4·(1 + 4/log N + log N/(√N log² 2))` (§40.4), `q = 3`.
+Gain `= exp(T₀ − T₁)` of the split over the current `C₀`-chain:
+
+| `z` | `N=10⁴` | `N=10⁵` | `N=10⁶` | `N=10⁷` |
+|---|---|---|---|---|
+| 10⁶ | 8.7e2 | 1.2e3 | 1.5e3 | – |
+| 10¹⁰ | 1.8e3 | 2.9e3 | 3.8e3 | 4.5e3 |
+| 10³⁰ | 9.1e3 | 2.0e4 | 3.0e4 | 3.9e4 |
+| 10¹⁰⁰ | 5.6e4 | 1.7e5 | 3.1e5 | 4.4e5 |
+| 10¹⁰⁰⁰ | 1.8e6 | 1.1e7 | 2.7e7 | 4.6e7 |
+| **10²²¹** | 1.9e5 | 7.1e5 | **1.4e6** | **2.2e6** |
+| 10²³⁰ | 2.0e5 | 7.7e5 | 1.6e6 | 2.4e6 |
+
+(The `N` column is capped at `10⁷` by the probe's sieve; the trend is still
+rising, so `N = 10³⁰` — `head ≈ 4.5`, `E = 1.467` — would give ≈ `1e7` at
+`z = 10²²¹`.)
+
+**Consequences.**
+1. **§40.5 step 2 is worth 3–7 orders of magnitude**, not "≤ ~one order".
+   At `z = 10²²¹`, `N = 10⁷`: excess over truth `2.6` against the
+   `C₀`-chain's `17.0` ⇒ `e^{14.4} ≈ 1.8e6`.
+2. It attacks the **rise** of `bound/V` with `z` directly: the current
+   multiplier grows like `exp((C₀−1)·loglog z)`, the split like
+   `exp((E(N)−1)·(loglog z − loglog N))` — flat in `loglog z` once
+   `N` is large.
+3. It does **not** touch the `Ū(q)` arm (§40.7: the cascade pivot does),
+   so obligations 3 and 5 remain independent.
+
+**Lean shape (plan step 5).**  Fix a concrete `N` (say `10⁶`), prove
+`sumInvPrimes_Ico_split (q N z)`:
+
+    Σ_{q≤p<z} 1/p ≤ (∑ p ∈ Ico q N, p.Prime → 1/p) + E(N)·(loglog z − loglog N)
+                    + E(N)/log z                       (for q < N ≤ z)
+
+with the head closed by `decide`/`Finset.sum` on a fixed range, and
+`E(N)` from `pi_le_log4_div` (`52a1b12`) at the fixed `N`.  Then re-run the
+budget probe at the new constant.
