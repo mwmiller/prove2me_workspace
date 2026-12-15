@@ -924,6 +924,102 @@ theorem sumInvPrimesSub_one_Ico_le (L U : ℕ) (hL : 16 ≤ L) (hLU : L < U) :
           + (2 * Real.log 4 + 1) / Real.log ↑U) + 1 / (↑L - 1) :=
         add_le_add_right htail' _
 
+/-- **The `Σ 1/(p−1)` Mertens difference at the sharp low threshold.**  Exactly
+`sumInvPrimesSub_one_Ico_le` with `16 ≤ L` weakened to `3 ≤ q`, which is what the
+per-`q` assembly `B_k` needs: the staircase `Σ_q ν(q)Ū(q)P(q)` runs over *every*
+sifted prime, including `3, 5, 7, 11, 13`, and the `α = 0` arm of `Ū(q)` must cover
+those too (otherwise one would have to wait for `z > q⁹⁰ ≈ 10¹⁴` before the `γ*`
+arm becomes available).
+
+Proof is the same three-step chain with `sumInvPrimes_Ico_le_qz` in place of
+`sumInvPrimes_Ico_le`: split `1/(p−1) = 1/p + 1/(p(p−1))`, telescope
+`Σ 1/(p(p−1)) = Σ (1/(p−1) − 1/p) = 1/(q−1) − 1/(z−1) ≤ 1/(q−1)` over the full
+interval `Ico q z` (so the prime filter is irrelevant for the tail), and take the
+Mertens difference for the `1/p` part. -/
+theorem sumInvPrimesSub_one_Ico_le_qz (q z : ℕ) (h3 : 3 ≤ q) (hqz : q < z)
+    (h16z : 16 < z) :
+    ∑ p ∈ (Ico q z).filter Nat.Prime, (((p : ℝ) - 1)⁻¹)
+      ≤ (2 * Real.log 4 + 1) * (Real.log (Real.log ↑z) - Real.log (Real.log ↑q))
+        + (2 * Real.log 4 + 1) / Real.log ↑z + 1 / (↑q - 1) := by
+  -- Pointwise split: 1/(p−1) = 1/p + 1/(p(p−1)).
+  have hsplit : ∀ p ∈ (Ico q z).filter Nat.Prime,
+      (((p : ℝ) - 1)⁻¹) = (p : ℝ)⁻¹ + ((p : ℝ)⁻¹ * (((p : ℝ) - 1)⁻¹)) := by
+    intro p hp
+    have hpq : q ≤ p := (Finset.mem_Ico.mp (Finset.mem_filter.mp hp).1).1
+    have hp3 : (3:ℕ) ≤ p := le_trans h3 hpq
+    have h1 : (1:ℝ) < (p : ℝ) := by
+      have : (1:ℕ) < p := by omega
+      exact_mod_cast this
+    have hne : ((p : ℝ) - 1) ≠ 0 := ne_of_gt (by linarith)
+    field_simp [hne]
+    try ring
+  -- Nonnegativity of the tail summand.
+  have hnn : ∀ n ∈ Ico q z, 0 ≤ ((n : ℝ)⁻¹ * (((n : ℝ) - 1)⁻¹)) := by
+    intro n hn
+    have hnq : q ≤ n := (Finset.mem_Ico.mp hn).1
+    have hn3 : (3:ℕ) ≤ n := le_trans h3 hnq
+    have h1 : (1:ℝ) < (n : ℝ) := by
+      have : (1:ℕ) < n := by omega
+      exact_mod_cast this
+    exact mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _)) (inv_nonneg.mpr (by linarith))
+  -- Per-term identity: 1/(n(n−1)) = 1/(n−1) − 1/n.
+  have hstep : ∀ n ∈ Ico q z, ((n : ℝ)⁻¹ * (((n : ℝ) - 1)⁻¹))
+      = (((n : ℝ) - 1)⁻¹ - (n : ℝ)⁻¹) := by
+    intro n hn
+    have hnq : q ≤ n := (Finset.mem_Ico.mp hn).1
+    have hn3 : (3:ℕ) ≤ n := le_trans h3 hnq
+    have h1 : (1:ℝ) < (n : ℝ) := by
+      have : (1:ℕ) < n := by omega
+      exact_mod_cast this
+    have hne : ((n : ℝ) - 1) ≠ 0 := ne_of_gt (by linarith)
+    field_simp [hne]
+    try ring
+  -- Telescope: Σ (1/(n−1) − 1/n) = 1/(q−1) − 1/(z−1).
+  have htelesc : ∑ n ∈ Ico q z, (((n : ℝ) - 1)⁻¹ - (n : ℝ)⁻¹)
+      = 1 / (↑q - 1) - 1 / (↑z - 1) := by
+    have hcast : ∀ n : ℕ, ((n + 1 : ℕ) : ℝ) - 1 = (n : ℝ) := fun n => by push_cast; ring
+    have hp : ∀ n ∈ Ico q z, (((n : ℝ) - 1)⁻¹ - (n : ℝ)⁻¹)
+        = ((fun k : ℕ => ((k : ℝ) - 1)⁻¹) n
+            - (fun k : ℕ => ((k : ℝ) - 1)⁻¹) (n + 1)) := by
+      intro n hn
+      show ((n : ℝ) - 1)⁻¹ - (n : ℝ)⁻¹
+        = ((n : ℝ) - 1)⁻¹ - (((n + 1 : ℕ) : ℝ) - 1)⁻¹
+      rw [show ((n + 1 : ℕ) : ℝ) - 1 = (n : ℝ) from hcast n]
+    have hneg : ∀ n ∈ Ico q z, ((fun k : ℕ => ((k : ℝ) - 1)⁻¹) n
+            - (fun k : ℕ => ((k : ℝ) - 1)⁻¹) (n + 1))
+        = -((fun k : ℕ => ((k : ℝ) - 1)⁻¹) (n + 1)
+            - (fun k : ℕ => ((k : ℝ) - 1)⁻¹) n) := fun _ _ => by ring
+    rw [Finset.sum_congr rfl hp, Finset.sum_congr rfl hneg, Finset.sum_neg_distrib,
+      Finset.sum_Ico_sub (fun k : ℕ => ((k : ℝ) - 1)⁻¹) (Nat.le_of_lt hqz)]
+    simp only [one_div]
+    ring
+  -- Tail bound: sum over primes ≤ sum over all n in the interval.
+  have htail : ∑ p ∈ (Ico q z).filter Nat.Prime, ((p : ℝ)⁻¹ * (((p : ℝ) - 1)⁻¹))
+      ≤ ∑ n ∈ Ico q z, ((n : ℝ)⁻¹ * (((n : ℝ) - 1)⁻¹)) :=
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset Nat.Prime (Ico q z))
+      fun i hi _ => hnn i hi
+  have htail' : ∑ n ∈ Ico q z, ((n : ℝ)⁻¹ * (((n : ℝ) - 1)⁻¹)) ≤ 1 / (↑q - 1) := by
+    rw [Finset.sum_congr rfl hstep, htelesc]
+    have hz1 : (1:ℝ) ≤ (z:ℝ) := by exact_mod_cast (by omega : (1:ℕ) ≤ z)
+    have hzpos : (0:ℝ) ≤ ((z : ℝ) - 1) := by linarith
+    have hzero : (0:ℝ) ≤ 1 / (↑z - 1) := div_nonneg (by norm_num) hzpos
+    linarith
+  have hmain := sumInvPrimes_Ico_le_qz q z h3 hqz h16z
+  calc ∑ p ∈ (Ico q z).filter Nat.Prime, (((p : ℝ) - 1)⁻¹)
+      = ∑ p ∈ (Ico q z).filter Nat.Prime,
+          ((p : ℝ)⁻¹ + ((p : ℝ)⁻¹ * (((p : ℝ) - 1)⁻¹))) :=
+        Finset.sum_congr rfl hsplit
+    _ = ∑ p ∈ (Ico q z).filter Nat.Prime, (p : ℝ)⁻¹
+        + ∑ p ∈ (Ico q z).filter Nat.Prime, ((p : ℝ)⁻¹ * (((p : ℝ) - 1)⁻¹)) :=
+        Finset.sum_add_distrib
+    _ ≤ ((2 * Real.log 4 + 1) * (Real.log (Real.log ↑z) - Real.log (Real.log ↑q))
+          + (2 * Real.log 4 + 1) / Real.log ↑z)
+          + ∑ n ∈ Ico q z, ((n : ℝ)⁻¹ * (((n : ℝ) - 1)⁻¹)) :=
+        add_le_add hmain htail
+    _ ≤ ((2 * Real.log 4 + 1) * (Real.log (Real.log ↑z) - Real.log (Real.log ↑q))
+          + (2 * Real.log 4 + 1) / Real.log ↑z) + 1 / (↑q - 1) :=
+        add_le_add_right htail' _
+
 /-! ### The quadratic remainder's telescoping tail
 
 `sumInvPrimesSub_one_Ico_le` bounds the *linear* part `Σ 1/(p−1)` of
