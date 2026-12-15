@@ -752,6 +752,62 @@ theorem sumInvPrimes_Ico_le (L U : ℕ) (hL : 16 ≤ L) (hLU : L < U) :
     (by linarith [log_four_lt_two])
     (fun n hn => cheb_pi n hn) L U hL (by omega) hLU
 
+/-- **Mertens-difference bound for every `3 ≤ q`, `q < z`, `16 < z`** (§37
+item 5, §38.4), classical constant `C = 2·log 4 + 1`:
+
+    Σ_{q ≤ p < z} 1/p  ≤  C·(log log z − log log q) + C/log z.
+
+For `16 ≤ q` this is `sumInvPrimes_Ico_le` verbatim.  For `q < 16` the range is
+split at 16: the head is `sumInvPrimes_Ico_low`, carrying slack `(6 − C)/16`,
+and the tail is `sumInvPrimes_Ico_le_of'` at `L = 16`, carrying the Abel
+boundary `(C − π(15))/16 = (C − 6)/16`.  Since `π(15) = 6` the two cancel
+**exactly**, which is why §38.4's finite check is stated with precisely that
+slack.  This discharges §37 item 5 for *all* `q`, not only `q ≥ 16`. -/
+theorem sumInvPrimes_Ico_le_qz (q z : ℕ) (h3 : 3 ≤ q) (hqz : q < z)
+    (h16z : 16 < z) :
+    ∑ p ∈ (Ico q z).filter Nat.Prime, (p : ℝ)⁻¹
+      ≤ (2 * Real.log 4 + 1) * (Real.log (Real.log ↑z) - Real.log (Real.log ↑q))
+        + (2 * Real.log 4 + 1) / Real.log ↑z := by
+  by_cases h16 : 16 ≤ q
+  · exact sumInvPrimes_Ico_le q z h16 hqz
+  · have hql : q < 16 := by omega
+    have hC : (0:ℝ) < 2 * Real.log 4 + 1 := by
+      have h4 : 0 < Real.log 4 := Real.log_pos (by norm_num)
+      linarith
+    have hcheb : ∀ n, 16 ≤ n → (Nat.primeCounting n : ℝ) ≤
+        (2 * Real.log 4 + 1) * n / Real.log n := fun n hn => cheb_pi n hn
+    -- the split `Ico q z = Ico q 16 ∪ Ico 16 z`
+    have hunion : Finset.Ico q 16 ∪ Finset.Ico 16 z = Finset.Ico q z := by
+      rw [Finset.Ico_union_Ico' (by omega) (le_of_lt hqz),
+        min_eq_left (le_of_lt hql), max_eq_right (le_of_lt h16z)]
+    have hdj : Disjoint (Finset.filter Nat.Prime (Finset.Ico q 16))
+        (Finset.filter Nat.Prime (Finset.Ico 16 z)) := by
+      rw [Finset.disjoint_left]
+      intro a ha hb
+      have ha' := (Finset.mem_filter.mp ha).1
+      have hb' := (Finset.mem_filter.mp hb).1
+      rw [Finset.mem_Ico] at ha' hb'
+      linarith
+    have hsplit : ∑ p ∈ (Ico q z).filter Nat.Prime, (p : ℝ)⁻¹
+        = ∑ p ∈ (Ico q 16).filter Nat.Prime, (p : ℝ)⁻¹
+          + ∑ p ∈ (Ico 16 z).filter Nat.Prime, (p : ℝ)⁻¹ := by
+      rw [← hunion, Finset.filter_union, Finset.sum_union hdj]
+    rw [hsplit]
+    have hhead := sumInvPrimes_Ico_low q h3 hql
+    have htail := sumInvPrimes_Ico_le_of' (2 * Real.log 4 + 1) 16 hC hcheb
+      16 z (le_refl _) (le_refl _) h16z
+    -- normalise `↑16` and `16 - 1` so that `htail`'s atoms match `hhead`'s
+    norm_num at htail
+    have hπ : (Nat.primeCounting 15 : ℝ) = 6 := by
+      have h : Nat.primeCounting 15 = 6 := by decide
+      exact_mod_cast h
+    -- the `log log 16` terms combine
+    have hc : (2 * Real.log 4 + 1) * (Real.log (Real.log 16) - Real.log (Real.log q))
+        + (2 * Real.log 4 + 1) * (Real.log (Real.log ↑z) - Real.log (Real.log 16))
+        = (2 * Real.log 4 + 1)
+            * (Real.log (Real.log ↑z) - Real.log (Real.log q)) := by ring
+    linarith [hhead, htail, hπ, hc]
+
 /-- **Sharp-coefficient Mertens difference** (§37 item 3, the analytic core of
 the FL-5 staircase): for `0 < ε ≤ 4` there is `N` such that, for all `N ≤ L < U`,
 
