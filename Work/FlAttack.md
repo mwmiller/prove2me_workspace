@@ -2374,3 +2374,123 @@ again, an extra `1/V ≈ 32×`); `fl2T7.py` inherited it and has been fixed —
 Sanity check: `K → −∞` reproduces the `q < 16`-only contribution
 (`1.57e-2` at `z=10⁴`), and `E = 1, K = 0` reproduces `fl2T4`'s exact
 `1.1236e-1` to within `1.6%` (`1.1424e-1`).
+
+## §38. Obligation 5 is *not* a `g`-monotonicity argument: what actually works (2026-12-15)
+
+§37 item 5 claimed: split `∑_{q≤p<z} = ∑_{q≤p<N₀} + ∑_{N₀≤p<z}` and observe
+`g(q) = [S(N₀)−S(q)] − E·[loglog N₀ − loglog q]` is **increasing** with `g(N₀)=0`,
+so the split costs nothing.  **This is false**, and false for a structural reason
+worth recording precisely, because every "split at an intermediate point" variant
+dies the same way.
+
+### 38.1 The discrete jump
+
+`S` is a step function.  Between primes `S` is constant while `loglog` grows, so
+`g` *decreases*; at a prime it jumps by `1/p` while `loglog` only moves by
+`log(log p/log(p−1)) ≈ 1/(p log p)`.  So the jump exceeds the drift iff
+
+    1/p  >  E·[loglog p − loglog(p−1)]  ≈  E/(p·log p)   ⟺   log p > E.
+
+Numerically (`N₀ = 114`, `q = 113`, `E = log 4`): LHS `= 1/113 = 0.00885`,
+RHS `= E·(loglog 114 − loglog 113) = 0.00264`.  The continuous derivative
+argument `g' = (E−1)/(x log x) > 0` does **not** transfer to the step function.
+
+Worse, the failure is not local.  Writing `φ(x) = S(x) − E·loglog x`, the claim
+`∑_{q≤p<N₀} ≤ E·(loglog N₀ − loglog q)` is exactly `φ(N₀) ≤ φ(q)`.  For
+`q = N₀/2` (prime) the two sides are `≈ log 2 = 0.693` and
+`E·log(log N₀/(log N₀ − log 2)) ≈ E·log 2/log N₀ ≈ 0.03` at `N₀ = 10^14`.
+So the split fails across a *range*, not just at one jump.
+
+Root cause: the target's `+E/log z` slack is consumed by the `[N₀, z)` half,
+leaving `∑_{q≤p<N₀} ≤ E(loglog N₀ − loglog q)` with no slack at all.
+
+### 38.2 What `abel_chain` actually gives (verified)
+
+`Work/FlMertens.lean:353`:
+
+    ∑_{L≤p<U} 1/p = (U−1)⁻¹·π(U−1) − L⁻¹·π(L−1) − ∑_{i∈Ico L (U−1)} ((i+1)⁻¹ − i⁻¹)·π(i)
+
+Checks: `L=2,U=4 → 5/6`; `L=3,U=6 → 8/15`.  With `π i ≤ C·i/log i` this yields
+
+    ∑_{L≤p<U} 1/p ≤ C·(loglog U − loglog L) + C/log U − (π(L−1) − C)/L   (*)
+
+i.e. the current `sumInvPrimes_Ico_le_of` (`:402`) is (*) with the last term
+dropped (it replaces `π(L−1) ≥ 6 ≥ C`).  **Keeping it is a two-line edit**
+(`hkey : … ≤ C/L` instead of `≤ 6/L`, delete `hT2`, rename `hC6 → _hC6`) and it
+buys the negative slack `−(π(q−1) − C)/q ≈ −1/log q`.
+
+### 38.3 Why a two-regime Chebyshev still does not close it
+
+If `C₀` is used on `[q, M)` and `C = E` on `[M, z)`, the residue is
+
+    (C₀ − E)·(loglog M − loglog q) + C₀/log M − (π(q−1) − C₀)/q .
+
+`cheb_pi` (`:146`) gives `C₀ = 2·log 4 + 1 = 3.7726`, so `C₀ − E ≈ 2.39`.
+At `q = 16, M = 10^6` the first term alone is `3.83`.  Solving the inequality for
+`C₀` at `q = 16` gives `C₀ ≤ 1.465` (`z = 10^100`), `C₀ ≤ 1.55` (`z = 10^6`).
+**Conclusion: `C₀` must already be `≈ E`.  No choice of split point helps.**
+
+### 38.4 The sharp Chebyshev is the only lever — and `q < 16` is then five easy checks
+
+Suppose we *have* `π n ≤ E·n/log n` for **all** `n ≥ 16`.  Then
+`sumInvPrimes_Ico_le_of` applies with `N = 16` for every `q ≥ 16`, and obligation 5
+disappears except for `q ∈ {3,5,7,11,13}`, which reduce by splitting at 16 to the
+five *finite* inequalities
+
+    S_q := ∑_{q ≤ p < 16} 1/p   ≤   E·(loglog 16 − loglog q).
+
+| `q` | `S_q` | `loglog 16 − loglog q` | required `E` |
+|-----|-------|------------------------|--------------|
+| 3   | 0.844022 | 0.92582 | 0.9117 |
+| 5   | 0.510689 | 0.54400 | 0.9388 |
+| 7   | 0.310689 | 0.35417 | 0.8772 |
+| 11  | 0.167832 | 0.14526 | **1.1554** |
+| 13  | 0.076923 | 0.07801 | 0.9860 |
+
+All pass at `E = log 4 = 1.3863` (worst slack `0.0335` at `q = 11`).  **So
+obligation 5 costs nothing once the sharp bound for `n ≥ 16` is in hand.**
+
+### 38.5 What is known about proving `π n ≤ E·n/log n`, `n ≥ 16`
+
+* mathlib `Chebyshev.pi_le_log4_mul_div` (`:852`) is
+  `π ⌊x⌋ ≤ log 4 * x / log √x + √x = 2·log 4·x/log x + √x`, so `C₀ = 2·log 4`
+  structurally; `cheb_pi` inflates to `2·log 4 + 1`.
+* The exact identity `theta_eq_primeCounting_mul_log_sub_integral` reads
+  `π x · log x = θ x + ∫_{2-}^{x} π(t)/t dt`.  With `θ ≤ log 4·x` and
+  `π t ≤ 3.7726·t/log t` this gives `E = log 4 + 3.7726/log x + o(1/log x)`,
+  i.e. `E = 1.5` only for `x ≳ 10^6`, `E = 1.44` for `x ≳ 10^70` — the range
+  `[16, x₀)` is unproved either way.
+* Recursive form of the same idea (`π u ≤ θ u/log v + π v`, `v = u^α`):
+  `E(α) = log 4/α + log 4·x^{α−1}/α² + log 4·x^{α²−1}/α³ + …`.  Minimising over
+  `α` gives `E ≈ 1.89` at `x = 10^6`, `1.69` at `10^10`, `1.55` at `10^20`,
+  `1.50` at `10^30`, `1.43` at `10^100`.  Still leaves `[16, 10^30)` unproved.
+* Lower bound on the target: `max_n π n·log n/n = 1.25506` at `n = 113`, so any
+  `E ≥ 1.2551` is *true*; the obstacle is purely proof-theoretic, not numerical.
+
+### 38.6 Budget consequence (why `E` cannot be waved away)
+
+`K = E/log z` must satisfy `K ≤ Kmax(E, z)` (§35/§36).  From `/tmp/fl2T9.py`:
+
+| `E` | `Kmax` at `z = 10⁴/10⁵/10⁶/10⁷` | passes for |
+|-----|-----------------------------------|------------|
+| `log 4 = 1.386` | 0.024 / 0.147 / 0.220 / 0.315 | `z ≥ 10⁵` |
+| `1.5` | −0.075 / 0.047 / 0.119 / 0.214 | `z ≥ 10⁶` |
+| `1.6` | −0.163 / −0.041 / 0.031 / 0.126 | `z ≥ ~10⁸` |
+| `2.0` | −0.513 / −0.398 / −0.331 / −0.236 | `z ≥ ~10¹²` |
+| `2.7726 = 2·log 4` | ≈ −0.97 at `10⁷` | `z ≥ ~10¹⁹` |
+
+So **`E = 2·log 4` (what `pi_le_log4_mul_div` actually proves, modulo `+√n`)
+already suffices for `z ≳ 10¹⁹`.**  That is the cheap path: no sharp Chebyshev is
+needed if we are willing to let `∀ᶠ z` start at `z₀ ≈ 10¹⁹`, provided the `+√n`
+term is absorbed (`√n ≤ ε·n/log n` once `log n ≥ 1/ε`, i.e. `n ≥ e^{1/ε}`).
+
+### 38.7 Decision
+
+1. **Preferred (cheap):** run §37 route 2 with `E = 2·log 4 + δ` from
+   `cheb_pi`-grade input, accept `z₀ ≈ 10¹⁹`.  Requires only the existing
+   `sumInvPrimes_Ico_le` plus the `q < 16` table of §38.4 (recomputed at
+   `E = 2·log 4`, where every row passes with huge slack).
+2. **Alternative (expensive):** prove `π n ≤ (log 4 + ε)·n/log n` for `n ≥ 16`,
+   getting `z₀ = 10⁵`.  Not attempted.
+3. The `g`-monotonicity claim of §37 item 5 is **withdrawn**; §37 item 5 is
+   replaced by §38.4 (five finite checks) + §38.6 (`z₀` choice).
