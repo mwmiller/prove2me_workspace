@@ -2588,9 +2588,9 @@ statement holds for all `3 ≤ q < 16`.
 | 1 | `∑ 1/(p(p−1)) ≤ 1/(q−1)`, `∑ r_p ≤ 1/(2(q−2))` | **proved** (`inv_diff_sum_le`, `inv_sq_sum_le`, `fcfccd2`) — superseded in use by route 2 |
 | 2 | `−ln(1−u) − u ≤ u²/(2(1−u))` | **proved** (`neg_log_one_sub_le`, `fcfccd2`) |
 | 3 | the Mertens-difference lemma (∗) | **CLOSED** `b830676` + `e4a11a2` + `11d46f2` |
-| 4 | `P(q)/V = mertensM(q)/mertensM(z)` Lean identity | **OPEN — next** |
+| 4 | `P(q)/V = mertensM(q)/mertensM(z)` Lean identity | **CLOSED** `49fe6b7` (§39.5) |
 | 5 | the `q < N₀` split | **CLOSED** `11d46f2` + `e150465` (§39.3); the `g`-monotonicity claim of §37 is withdrawn and replaced by the exact-cancel split at 16 |
-| 6 | staircase `Σ_q ν(q)Ū(q)P(q)` + budget `≤ 0.1681` | OPEN |
+| 6 | staircase `Σ_q ν(q)Ū(q)P(q)` + budget `≤ 0.1681` | **OPEN — next** |
 
 Route-2 (`−ln(1−1/(p−1)) ≤ 1/(p−2)`, already proved) with `E = log 4` passes the
 §38.6 budget for `z ≥ 10⁵`; with `E = 2·log 4 + 1 = 3.7726` (what `cheb_pi`
@@ -2598,3 +2598,71 @@ actually delivers, i.e. what `sumInvPrimes_Ico_le_qz` states) the table
 extrapolates to `z ≈ 10²⁵`.  **Acceptable**: §27.1 already forces
 `γ*(z) < 1 ⟺ z > e^510 ≈ 10²²¹`, where any of these budgets passes with huge
 margin.  So no sharp Chebyshev is needed.
+
+### 39.5 Obligation 4 closed: the exact prefix ratio (commit `49fe6b7`)
+
+Section 12 of `Work/FlScratch.lean` (which now imports the `FlMertens` leaf —
+no cycle, `FlMertens` imports only Mathlib) proves the whole chain.  It adds
+`import FlMertens` at the top and eight declarations at the end of the file.
+
+**(a) The exact identity.**  `prefix_mul_suffix ν Q q` is the trivial but
+essential splitting
+
+    (∏_{r ∈ Q, r < q} (1 − ν r)) · (∏_{r ∈ Q, q ≤ r} (1 − ν r)) = ∏_{r ∈ Q} (1 − ν r),
+
+proved by rewriting `q ≤ r` to `¬ r < q` (`simp [not_lt]`) and applying
+`Finset.prod_filter_mul_prod_filter_not`.  Dividing and cancelling the prefix
+(neither factor can be zero when `V ≠ 0`) gives
+
+    siftingPrefix_div_V :  P(q)/V = ∏_{p ∈ siftingPrimes z h, q ≤ p} (1 − ν p)⁻¹
+
+Chain: `V_eq_prod_one_sub` → `div_eq_mul_inv` → `← prefix_mul_suffix` →
+`mul_inv _ _` → `← mul_assoc` → `mul_inv_cancel₀ hp1` → `one_mul` →
+`Finset.prod_inv_distrib`.
+
+**Lean traps hit here.**
+
+* `mul_inv` in Lean 4 core is `mul_inv (a b : α) : (a * b)⁻¹ = a⁻¹ * b⁻¹` —
+  the factors are **explicit** and there are *no* nonzeroness hypotheses
+  (ℝ is a `DivisionCommMonoid`), so `mul_inv hp1 hp2` is a type error;
+  write `mul_inv _ _`.
+* `mul_assoc` is stated `a * b * c = a * (b * c)`, i.e. the grouping is on the
+  **right** — so re-associating `a * (b * c)` needs `← mul_assoc`.
+* `Real.log_prod` requires `∀ x ∈ s, f x ≠ 0`, **not** `0 < f x`.
+
+**(b) The log form.**  `log_siftingPrefix_div_V` needs `3 ≤ q`: a sifted prime
+`p = 2` (possible only when `2 ∤ h`) would make `1 − ν p = 0` and the log
+product degenerate.  With `q ≥ 3` every tail factor satisfies
+`ν p = 1/(p−1) ≤ 1/2 < 1`, so `1 − ν p > 0`.
+
+**(c) The bound.**  `log_siftingPrefix_div_V_le`:
+
+    ln(P(q)/V) ≤ (2·log 4 + 1)·(log log z − log log q)
+                 + (2·log 4 + 1)/log z + 1/(q−1) + 1/(q−2)
+
+Three links, all previously proved:
+
+1. pointwise `−log(1 − ν p) ≤ ν p/(1 − ν p) = 1/(p−2)` — `neg_log_one_sub_le`
+   (`fcfccd2`) plus the new `u_div`, which is `field_simp` over
+   `↑(p−1) − ↑(p−2) = 1`;
+2. `∑_{q≤p<z} 1/(p−2) ≤ ∑ 1/p + 1/(q−1) + 1/(q−2)` — this is exactly
+   `FlMertens.inv_diff_sum_le` (`fcfccd2`), which was written for this purpose
+   (it is *not* a `∑1/(p−1)` statement as §37 originally guessed);
+3. `∑ 1/p ≤ (2·log 4+1)(loglog z − loglog q) + (2·log 4+1)/log z` —
+   `sumInvPrimes_Ico_le_qz` (`e150465`).
+
+The tail is transported from `{p ∈ siftingPrimes | q ≤ p}` into
+`(Ico q z).filter Nat.Prime` by `sifting_filter_subset`, and the sum is moved
+with `Finset.sum_le_sum` (pointwise) then
+`Finset.sum_le_sum_of_subset_of_nonneg` (subset; note its nonnegativity
+hypothesis is `∀ i ∈ t, i ∉ s → 0 ≤ f i`, i.e. over the *difference*, not over
+`s`).
+
+**Consequence.**  The `B_k` assembly constant is confirmed as
+
+    T₀(q,z) = (2·log 4 + 1)·(log log z − log log q)
+              + (2·log 4 + 1)/log z + 1/(q−1) + 1/(q−2),
+
+with `Ū(q)` contributing `exp T₀ · T₀^{k₀}/k₀!` from §36.  The extra
+`1/(q−2)` (versus §18's `1/(q−1)`) is the price of route 2 and is exactly the
+term §35's budget table already accounted for.
