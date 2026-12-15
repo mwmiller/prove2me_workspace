@@ -2955,3 +2955,62 @@ four points.
 
 *Still dead, re-confirmed a third time:* closing obligation 6 from `B_k`
 alone — now at *exact* τ and *truth* prefix constants.
+
+## §40.7  Does the `s`-grid miss `α*`?  **No** — `Σ B_k = 0.3403` vs `0.344` (2026-12-15)
+
+**Question left open by §40.6.2.**  The log-space probe `fl2StairL.py`
+reported `Ū(3) = 0.344` at `z = 10²³⁰` (`logUbar = −1.066`), while an
+in-head estimate of the tilted optimum
+`min_α Y^{−α}τ_α^k/k!` (interior `α*`, `τ ≈ e^s/s`) suggested `~1e-4` — four
+orders apart.  Either the 91-point `s`-grid missed `α*` (which would
+*overstate* §40's failure) or the in-head estimate was wrong.
+
+**Probe (`/tmp/fl2grid.py`, independent re-implementation).**  Exact `τ` —
+head sum over the primes `< 10⁶` plus the analytic tail
+`∫_{ln 10⁶}^{ln z} e^{aw}/((1−e^{−w})w) dw`, `a = s/ln z` — and a fine
+grid: 1001 log-spaced `s ∈ [10⁻⁶, 60]` ∪ integers `1..60`
+(0.6 % resolution; capped at 60 so the tail integrand never overflows).
+`q = 3`, `z = 10²³⁰`, `lnY/lnz = 4.9938`.
+
+| k | `s*` (grid) | `B_k` | `s*` analytic `k/(k−L)` |
+|---|---|---|---|
+| 5 | 60 (cap) | 1.70e-11 | — (min at `s→∞`, empty window) |
+| 6 | 7.79 | 4.73e-05 | 5.96 |
+| 7 | 5.54 | 8.69e-04 | 3.49 |
+| 9 | 3.94 | 1.52e-02 | 2.25 |
+| 12 | 2.86 | **5.78e-02** | 1.71 |
+| 13 | 2.57 | **5.69e-02** | 1.62 |
+| 16 | 1.93 | 2.14e-02 | 1.45 |
+| 20 | 1.30 | 1.14e-03 | 1.33 |
+| 25 | 0.67 | 4.44e-06 | 1.25 |
+| **Σ_{k≥5}** | | **3.402948e-01** | |
+
+`fl2StairL`'s `Ū(3) = 3.44e-01` — **agreement to 1 %**.
+
+**Verdict.**
+1. **The grid does not miss `α*`.**  §40.6.2's negative verdict stands,
+   now confirmed by an independent fine-grid computation (4th time).
+2. **The in-head `~1e-4` was wrong**, not the probe: the approximation
+   `τ ≈ e^s/s` drops the boundary term `Ei(a·ln 2) ≈ 4–6` in `ln τ`, which
+   `k ≈ 12` amplifies into `e^{50}`.  The stationary-point formula
+   `s* = k/(k−L)` is only a guide — the true `s*` is systematically larger
+   (2.86 vs 1.71 at `k = 12`) because `d(ln τ)/ds < 1 − 1/s` at small `s`.
+3. **`B_k` peaks at `k ≈ 12–13`, not at `k₀ = 5`.**  `B_5 → 0` as `s → ∞`
+   is *correct*: for `k ≤ 5` the window `Π ≥ z⁵/q³` is empty (`p < z`
+   forces `Π < z^k ≤ z⁵`), and `d(ln B_k)/ds = −L + k·d(ln τ)/ds ≤ −L + k ≤ 0`
+   since `d(ln τ)/ds = E[ln p]/ln z ≤ 1`.
+
+**Consequence for the assembly (new).**  `B_k`-only grows like
+`(ln ln z)^{k*}` with `k* ≈ 12`, while the cascade box `C_k` grows like
+`(ln ln z)^{C₀}` with `C₀ ≤ 3.77` (§40.6.3).  Hence **at large `z` the
+cascade arm is the smaller one and therefore binds** — which is exactly the
+arm §19's pivot (`1/ln z`) shrinks.  The pivot targets the binding arm in
+the `∀ᶠ` regime.
+
+**Caveat (obligation 4 of §40.6.5 stays open).**  The `rest` part
+(non-cascade `q ≥ z^{1/3}`, `B_k` only, untouched by the pivot) is *half*
+the measured total — `2.59e-3` of `5.59e-3` at `z = 10⁷`.  Its convergence
+(§20 obligation 4) is a separate obligation; the pivot does not address it.
+
+*Revised obligation-3 reading:* the pivot is necessary (it cuts the binding
+arm) but not sufficient (the `rest` arm must converge on its own).
