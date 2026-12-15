@@ -172,6 +172,136 @@ theorem cheb_pi (n : ℕ) (hn : 16 ≤ n) :
     ring
   linarith [heq2]
 
+/-! ## Step 2c: sharp Chebyshev `π n ≤ log 4 · (n/log n + 4n/log²n + √n/log²2)`
+
+§40.5 step 1 of `Work/FlAttack.md`.  Chains three mathlib facts with **no
+recursion and no `Chebyshev.eventually_primeCounting_le`**:
+
+* `Chebyshev.primeCounting_eq_theta_div_log_add_integral`
+  (`π ⌊x⌋ = θ x / log x + ∫ t in 2..x, θ t/(t·log t²)`),
+* `Chebyshev.theta_le_log4_mul_x` (`θ t ≤ log 4 · t`),
+* the elementary `∫ t in 2..x, 1/log²t ≤ 4x/log²x + √x/log²2`
+  (reproved below — mathlib's copy of this last one is `private`).
+
+The usable coefficient is therefore
+
+    E(x) = log 4 · (1 + 4/log x + log x/(√x·log²2))  →  log 4 = 1.3863
+
+which beats `2·log 4 + 1 = 3.7726` — the constant `cheb_pi` and the whole
+`sumInvPrimes_Ico_le*` chain run at — for every `x ≥ 127`, and is
+*strictly better the larger `x` is*, i.e. exactly the `∀ᶠ z in atTop`
+regime.  Numeric check (`/tmp/fl2Cheb.py`): `E(10³) = 2.819`,
+`E(10⁶) = 1.828`, `E(10²³⁰) = 1.396`, `E` decreasing on `[4, ∞)`, and
+`E(n) ≤ 3.7726` first at `n = 127`. -/
+
+/-- `∫ a..b, 1/(log x)² ≤ (b−a)/(log a)²` for `1 < a ≤ b`. -/
+theorem integral_1_div_log_sq_le {a b : ℝ} (hab : a ≤ b) (ha : 1 < a) :
+    ∫ x in a..b, 1 / Real.log x ^ 2 ≤ (b - a) / Real.log a ^ 2 := by
+  have h1 : 1 < b := lt_of_lt_of_le ha hab
+  have hI : IntervalIntegrable (fun x => 1 / Real.log x ^ 2) MeasureTheory.volume a b :=
+    Chebyshev.intervalIntegrable_one_div_log_sq ha h1
+  have hstep1 : ∫ x in a..b, 1 / Real.log x ^ 2 ≤ ∫ x in a..b, 1 / Real.log a ^ 2 :=
+    intervalIntegral.integral_mono_on hab hI intervalIntegrable_const fun x hx ↦ by
+      obtain ⟨hax, _hxb⟩ := hx
+      have hla : 0 < Real.log a := Real.log_pos ha
+      have hlx : 0 < Real.log x := Real.log_pos (lt_of_lt_of_le ha hax)
+      refine (div_le_div_iff₀ (by positivity) (by positivity)).mpr ?_
+      simp only [one_mul]
+      exact pow_le_pow_left₀ hla.le (Real.log_le_log (by linarith) hax) 2
+  refine le_trans hstep1 ?_
+  simp [intervalIntegral.integral_const, smul_eq_mul, div_eq_mul_inv]
+
+/-- For `4 ≤ x`, `∫ t in 2..x, 1/(log t)² ≤ 4x/(log x)² + √x/(log 2)²`.
+Mathlib has this lemma but marks it `private`, so it is re-proved here. -/
+theorem integral_one_div_log_sq_le_explicit {x : ℝ} (hx : 4 ≤ x) :
+    ∫ t in 2..x, 1 / Real.log t ^ 2
+      ≤ 4 * x / Real.log x ^ 2 + Real.sqrt x / Real.log 2 ^ 2 := by
+  have two_le_sqrt : 2 ≤ Real.sqrt x := Real.le_sqrt_of_sq_le (by norm_num [hx])
+  have sqrt_le_x : Real.sqrt x ≤ x :=
+    (Real.sqrt_le_left (by linarith)).mpr (by bound)
+  rw [← intervalIntegral.integral_add_adjacent_intervals (b := Real.sqrt x)]
+  · refine le_trans
+      (add_le_add (integral_1_div_log_sq_le two_le_sqrt (by norm_num))
+        (integral_1_div_log_sq_le sqrt_le_x (by linarith))) ?_
+    rw [Real.log_sqrt (by linarith), add_comm, div_pow, ← div_mul, mul_comm, mul_div_assoc]
+    norm_num
+    gcongr <;> linarith
+  all_goals apply Chebyshev.intervalIntegrable_one_div_log_sq <;> linarith
+
+/-- `∫ t in 2..x, θ t/(t·log t²) ≤ log 4 · (4x/log²x + √x/log²2)` for `4 ≤ x`. -/
+theorem integral_theta_div_log_sq_le {x : ℝ} (hx : 4 ≤ x) :
+    ∫ t in 2..x, Chebyshev.theta t / (t * Real.log t ^ 2)
+      ≤ Real.log 4 * (4 * x / Real.log x ^ 2 + Real.sqrt x / Real.log 2 ^ 2) := by
+  have h2x : (2:ℝ) ≤ x := by linarith
+  have hint : IntervalIntegrable
+      (fun t => Chebyshev.theta t / (t * Real.log t ^ 2)) MeasureTheory.volume 2 x := by
+    refine intervalIntegrable_iff.mpr ?_
+    rw [Set.uIoc_of_le h2x, ← integrableOn_Icc_iff_integrableOn_Ioc]
+    exact Chebyshev.integrableOn_theta_div_id_mul_log_sq x
+  have hg : IntervalIntegrable
+      (fun t => Real.log 4 * (1 / Real.log t ^ 2)) MeasureTheory.volume 2 x :=
+    (Chebyshev.intervalIntegrable_one_div_log_sq (by norm_num) (by linarith)).const_mul _
+  have hstep1 : ∫ t in 2..x, Chebyshev.theta t / (t * Real.log t ^ 2)
+      ≤ ∫ t in 2..x, Real.log 4 * (1 / Real.log t ^ 2) :=
+    intervalIntegral.integral_mono_on h2x hint hg fun t ht ↦ by
+      obtain ⟨h2t, _hxt⟩ := ht
+      have htpos : 0 < t := by linarith
+      have hL : 0 < Real.log t := Real.log_pos (by linarith)
+      have hden : 0 < t * Real.log t ^ 2 := by positivity
+      have hθ : Chebyshev.theta t ≤ Real.log 4 * t :=
+        Chebyshev.theta_le_log4_mul_x (le_of_lt htpos)
+      have hle1 : Chebyshev.theta t / (t * Real.log t ^ 2)
+          ≤ Real.log 4 * t / (t * Real.log t ^ 2) := by
+        rw [div_le_div_iff₀ hden hden]
+        exact mul_le_mul_of_nonneg_right hθ hden.le
+      have hle2 : Real.log 4 * t / (t * Real.log t ^ 2)
+          = Real.log 4 * (1 / Real.log t ^ 2) := by field_simp
+      exact le_trans hle1 (le_of_eq hle2)
+  have hstep2 : ∫ t in 2..x, Real.log 4 * (1 / Real.log t ^ 2)
+      ≤ Real.log 4 * (4 * x / Real.log x ^ 2 + Real.sqrt x / Real.log 2 ^ 2) := by
+    rw [intervalIntegral.integral_const_mul]
+    exact mul_le_mul_of_nonneg_left (integral_one_div_log_sq_le_explicit hx)
+      (Real.log_nonneg (by norm_num : (1:ℝ) ≤ 4))
+  exact le_trans hstep1 hstep2
+
+/-- **Sharp Chebyshev** (§40.5 step 1).  For `4 ≤ n`,
+
+    π n ≤ log 4 · ( n/log n + 4n/log²n + √n/log²2 )
+
+i.e. `π n ≤ E(n)·n/log n` with `E(n) = log 4·(1 + 4/log n + log n/(√n·log²2))`
+`→ log 4 = 1.3863`.  This is `2.73×` sharper than `cheb_pi`'s `2·log 4 + 1`
+asymptotically, and `≤ 2·log 4 + 1` for every `n ≥ 127`. -/
+theorem pi_le_log4_div (n : ℕ) (hn : 4 ≤ n) :
+    (Nat.primeCounting n : ℝ) ≤
+      Real.log 4 * ((n : ℝ) / Real.log (n : ℝ)
+        + 4 * (n : ℝ) / Real.log (n : ℝ) ^ 2
+        + Real.sqrt (n : ℝ) / Real.log 2 ^ 2) := by
+  have hx : (4:ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+  have h2x : (2:ℝ) ≤ (n : ℝ) := by linarith
+  have hprim : (Nat.primeCounting n : ℝ)
+      = Chebyshev.theta (n : ℝ) / Real.log (n : ℝ)
+        + ∫ t in 2..(n : ℝ), Chebyshev.theta t / (t * Real.log t ^ 2) := by
+    simpa only [Nat.floor_natCast] using
+      Chebyshev.primeCounting_eq_theta_div_log_add_integral h2x
+  have hdiv : Chebyshev.theta (n : ℝ) / Real.log (n : ℝ)
+      ≤ Real.log 4 * ((n : ℝ) / Real.log (n : ℝ)) := by
+    have hθ : Chebyshev.theta (n : ℝ) ≤ Real.log 4 * (n : ℝ) :=
+      Chebyshev.theta_le_log4_mul_x (Nat.cast_nonneg n)
+    have hd : 0 < Real.log (n : ℝ) := Real.log_pos (by linarith)
+    simp only [div_eq_mul_inv]
+    rw [← mul_assoc]
+    exact mul_le_mul_of_nonneg_right hθ (inv_nonneg.2 hd.le)
+  have hsum : Real.log 4 * ((n : ℝ) / Real.log (n : ℝ))
+        + Real.log 4 * (4 * (n : ℝ) / Real.log (n : ℝ) ^ 2
+            + Real.sqrt (n : ℝ) / Real.log 2 ^ 2)
+      = Real.log 4 * ((n : ℝ) / Real.log (n : ℝ)
+          + 4 * (n : ℝ) / Real.log (n : ℝ) ^ 2
+          + Real.sqrt (n : ℝ) / Real.log 2 ^ 2) := by
+    simp [mul_add, add_assoc]
+  rw [hprim]
+  refine le_trans (add_le_add hdiv (integral_theta_div_log_sq_le hx)) ?_
+  rw [hsum]
+
 /-! ## Step 3: partial summation + Chebyshev (the main Mertens-difference bound)
 
 ### Step 3a: elementary log bounds -/
