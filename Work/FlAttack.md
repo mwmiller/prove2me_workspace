@@ -2494,3 +2494,107 @@ term is absorbed (`√n ≤ ε·n/log n` once `log n ≥ 1/ε`, i.e. `n ≥ e^{1
    getting `z₀ = 10⁵`.  Not attempted.
 3. The `g`-monotonicity claim of §37 item 5 is **withdrawn**; §37 item 5 is
    replaced by §38.4 (five finite checks) + §38.6 (`z₀` choice).
+
+## §39. Obligations 3 and 5 are CLOSED — landed in `Work/FlMertens.lean` (2026-12-15)
+
+Commits `11d46f2` (`sumInvPrimes_Ico_low`) and `e150465`
+(`sumInvPrimes_Ico_le_qz`).  File is 2182 lines, zero errors, zero warnings,
+and stays a **leaf** (imports Mathlib only), so the whole Mertens chain remains
+mathlib-PR-able.
+
+### 39.1 The uniform log bound (better than §38.4's `1/45`)
+
+§38.4 proposed `(16 − q)/45 ≤ log log 16 − log log q`.  What actually got
+proved is the slightly sharper
+
+    (16 − q)·5/224  ≤  log log 16 − log log q        for `2 ≤ q ≤ 16`,   (LowD)
+
+i.e. divisor `224/5 = 44.8 < 45`.  Both are licensed by the single numeric fact
+`45 ≥ 16·log 16 = 44.36…` (proved from `Real.log_two_lt_d9` via
+`log 16 = 4·log 2`).
+
+Proof, in two elementary steps (`logq_le` and `log_log16_sub`, both from
+`Real.log_le_sub_one_of_pos`):
+
+1. `log q ≤ log 16 − (16 − q)/16`  — apply `log t ≤ t − 1` at `t = q/16`.
+2. `1 − log q / log 16 ≤ log log 16 − log q`  — apply `log t ≤ t − 1` at
+   `t = log 16 / log q`, i.e. `log_log16_sub (Real.log q)`.
+
+Then (LowD) is `1 − (16−q)·5/224 ≤ log log 16 − log log q` combined with
+`log q / log 16 ≤ 1 − (16−q)·5/224`, the latter being step 1 divided by
+`log 16 > 0` and multiplied by `log 16 · 5/224 ≤ 1/16`.
+
+**Correction to §38.4's proposed chain:** the intermediate claim
+`1 − (16−q)/45 ≤ log log 16 − log log q` is *false* as written (q = 15 gives
+`0.978 ≤ 0.024`); the LHS must be `1 − log q/log 16`, then a second step down to
+`(16−q)/45`.  That is what `LowD` does.
+
+### 39.2 The finite check is TWO cases, not thirteen
+
+§38.4 anticipated `interval_cases` over all 13 values.  Two monotone groupings
+suffice, because the sum only decreases as `q` grows:
+
+* `q < 8`:  `∑_{q≤p<16} ≤ ∑_{3≤p<16} = 12673/15015 = 0.844023`
+  and `16 − q ≥ 9`, so the RHS ≥ `C·9·5/224 + (6−C)/16 = 0.758 + 0.139 = 0.897`.
+* `q ≥ 8`:  `∑_{q≤p<16} ≤ ∑_{8≤p<16} = 24/143 = 0.167832`
+  and `16 − q ≥ 1`, so the RHS ≥ `C·5/224 + (6−C)/16 = 0.084 + 0.139 = 0.223`.
+
+Both close with `C ∈ [3.7725887, 3.7725888]` (`C_lo`/`C_hi`, from
+`Real.log_two_gt_d9`/`_lt_d9`).  The two sums are evaluated by rewriting the
+filtered `Finset` to an explicit literal set with `decide` and then `norm_num`:
+
+    rw [show (Ico 3 16).filter Nat.Prime = ({3,5,7,11,13} : Finset ℕ)
+        from by decide]; norm_num
+
+**Note:** `norm_num` alone does *not* evaluate the filter sum; the `decide`
+rewrite is required.  Also `Nat.Prime q` is *not* needed as a hypothesis — the
+statement holds for all `3 ≤ q < 16`.
+
+### 39.3 The split at 16 and the exact cancellation
+
+`sumInvPrimes_Ico_le_qz` (for `3 ≤ q`, `q < z`, `16 < z`):
+
+    ∑_{q≤p<z} 1/p  ≤  C·(log log z − log log q) + C/log z ,   C = 2·log 4 + 1.
+
+* **`16 ≤ q`**: `sumInvPrimes_Ico_le` verbatim (its `C ≤ 6` corollary already
+  drops the Abel boundary, since `π(q−1) ≥ π(15) = 6 ≥ C`).
+* **`q < 16`**: split `Ico q z = Ico q 16 ∪ Ico 16 z` using
+  `Finset.Ico_union_Ico'` (note: **`'`** — the unprimed
+  `Finset.Ico_union_Ico` has hypotheses `min a b ≤ max c d` / `min c d ≤ max a b`
+  and returns `Ico (min a c) (max b d)`, which is the wrong shape here), plus
+  `Finset.filter_union`, `Finset.sum_union` over a `Finset.disjoint_left`
+  proof.  Then
+
+      head = sumInvPrimes_Ico_low   :  ≤ C·(loglog16 − loglog q) + (6 − C)/16
+      tail = sumInvPrimes_Ico_le_of' at L = 16
+                                  :  ≤ C·(loglog z − loglog16) + C/log z
+                                             + (C − π(16−1))/16
+
+  and since **`π(15) = 6`**, the two boundary terms `(6−C)/16` and `(C−6)/16`
+  cancel **exactly**, while `log log 16` cancels by `ring`.  This is precisely
+  why §38.4's finite check is stated with the slack `(6 − C)/16` — it is not a
+  fudge factor, it is the exact counterweight of the Abel boundary.
+
+  Lean detail: `sumInvPrimes_Ico_le_of'`'s conclusion carries
+  `Nat.primeCounting (L - 1)` with `L` a *bound variable*; instantiating
+  `L := 16` leaves `16 - 1` and `↑16` unreduced, which are **different atoms**
+  from `15` and `(16:ℝ)`.  `norm_num at htail` normalises them so `linarith`
+  can match `hhead`'s `log log 16`.
+
+### 39.4 Status of the §37/§38 obligation list
+
+| # | obligation | status |
+|---|-----------|--------|
+| 1 | `∑ 1/(p(p−1)) ≤ 1/(q−1)`, `∑ r_p ≤ 1/(2(q−2))` | **proved** (`inv_diff_sum_le`, `inv_sq_sum_le`, `fcfccd2`) — superseded in use by route 2 |
+| 2 | `−ln(1−u) − u ≤ u²/(2(1−u))` | **proved** (`neg_log_one_sub_le`, `fcfccd2`) |
+| 3 | the Mertens-difference lemma (∗) | **CLOSED** `b830676` + `e4a11a2` + `11d46f2` |
+| 4 | `P(q)/V = mertensM(q)/mertensM(z)` Lean identity | **OPEN — next** |
+| 5 | the `q < N₀` split | **CLOSED** `11d46f2` + `e150465` (§39.3); the `g`-monotonicity claim of §37 is withdrawn and replaced by the exact-cancel split at 16 |
+| 6 | staircase `Σ_q ν(q)Ū(q)P(q)` + budget `≤ 0.1681` | OPEN |
+
+Route-2 (`−ln(1−1/(p−1)) ≤ 1/(p−2)`, already proved) with `E = log 4` passes the
+§38.6 budget for `z ≥ 10⁵`; with `E = 2·log 4 + 1 = 3.7726` (what `cheb_pi`
+actually delivers, i.e. what `sumInvPrimes_Ico_le_qz` states) the table
+extrapolates to `z ≈ 10²⁵`.  **Acceptable**: §27.1 already forces
+`γ*(z) < 1 ⟺ z > e^510 ≈ 10²²¹`, where any of these budgets passes with huge
+margin.  So no sharp Chebyshev is needed.
