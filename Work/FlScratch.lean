@@ -1,4 +1,5 @@
 import ChenSieve
+import FlMertens
 
 /-! # Fundamental-Lemma scaffolding (node `lowerRosserDensity_ge`)
 
@@ -1351,5 +1352,164 @@ theorem winMu_le (atoms : ℕ → Finset ℝ) (wt : ℕ → ℝ → ℝ)
     refine le_trans hsum ?_
     rw [← Finset.sum_mul, hS j]
     exact le_of_eq (by ring)
+
+/-! ## 12. The Mertens ratio `P(q)/V` (FlAttack §12 item 2, §37 obligation 4)
+
+`P(q) = ∏_{r ∈ siftingPrimes, r < q} (1 − ν r)` is the *prefix* factor of the
+assembly staircase `Σ_q ν(q)·Ū(q)·P(q)`, and `V = ∏_{r ∈ siftingPrimes} (1 − ν r)` is
+the whole product.  Dividing one by the other leaves exactly the *tail* product over the
+sifted primes `p ≥ q`, which is where the Mertens-type estimates of `Work/FlMertens.lean`
+bite.  This section proves the exact identity and the logarithmic bound that the budget
+check needs:
+
+`ln(P(q)/V)  ≤  (2·log 4 + 1)·(log log z − log log q) + (2·log 4 + 1)/log z
+                 + 1/(q−1) + 1/(q−2)`.
+
+All of it is elementary finite-product algebra plus the already-proved leaf lemmas
+`neg_log_one_sub_le`, `inv_diff_sum_le` and `sumInvPrimes_Ico_le_qz`. -/
+
+/-- **Prefix × suffix = the whole product.**  Splitting `∏_{r ∈ Q} (1 − ν r)` at a
+threshold `q`; the two filters are complementary, so the products are coprime factors of
+the whole. -/
+theorem prefix_mul_suffix (ν : ℕ → ℝ) (Q : Finset ℕ) (q : ℕ) :
+    (∏ r ∈ Q with r < q, (1 - ν r)) * (∏ r ∈ Q with q ≤ r, (1 - ν r))
+      = ∏ r ∈ Q, (1 - ν r) := by
+  have heq : Q.filter (fun r => q ≤ r) = Q.filter (fun r => ¬ r < q) := by
+    ext r
+    simp [not_lt]
+  rw [heq]
+  exact Finset.prod_filter_mul_prod_filter_not Q (fun r => r < q) (fun r => 1 - ν r)
+
+/-- Every sifted prime lies strictly below `z`. -/
+theorem sifting_lt (z h p : ℕ) (hp : p ∈ siftingPrimes z h) : p < z :=
+  Finset.mem_range.mp (Finset.mem_filter.mp hp).1
+
+/-- **Tail sits inside the prime window.**  `{p ∈ siftingPrimes z h | q ≤ p}` is a
+subset of `(Ico q z).filter Nat.Prime`, which is what lets the tail product be bounded by
+the sharp Mertens-difference estimate of `FlMertens`. -/
+theorem sifting_filter_subset (z h q : ℕ) :
+    (siftingPrimes z h).filter (fun r => q ≤ r)
+      ⊆ (Finset.Ico q z).filter Nat.Prime := by
+  intro p hp
+  have hqp : q ≤ p := (Finset.mem_filter.mp hp).2
+  have hps : p ∈ siftingPrimes z h := (Finset.mem_filter.mp hp).1
+  have hpri : p.Prime := (Finset.mem_filter.mp hps).2.1
+  have hlt : p < z := Finset.mem_range.mp (Finset.mem_filter.mp hps).1
+  exact Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨hqp, hlt⟩, hpri⟩
+
+/-- **Elementary tail ratio.**  For `u = 1/(p−1)` with `p ≥ 3`,
+
+`u / (1 − u) = 1/(p − 2)`,
+
+which is the shape `neg_log_one_sub_le` needs to turn `−log(1 − ν p)` into `1/(p−2)`. -/
+theorem u_div (p : ℕ) (hp : 3 ≤ p) :
+    (((p - 1 : ℕ) : ℝ)⁻¹) / (1 - (((p - 1 : ℕ) : ℝ)⁻¹)) = ((p - 2 : ℕ) : ℝ)⁻¹ := by
+  have hsub : ((p - 1 : ℕ) : ℝ) - ((p - 2 : ℕ) : ℝ) = 1 := by
+    rw [show (p - 1 : ℕ) = (p - 2) + 1 from by omega, Nat.cast_add, Nat.cast_one]
+    ring
+  have hA : ((p - 1 : ℕ) : ℝ) ≠ 0 := by exact_mod_cast (by omega : p - 1 ≠ 0)
+  have hB : ((p - 2 : ℕ) : ℝ) ≠ 0 := by exact_mod_cast (by omega : p - 2 ≠ 0)
+  have h1A : 1 - (((p - 1 : ℕ) : ℝ)⁻¹) ≠ 0 := by
+    have hA1 : (1:ℝ) < ((p - 1 : ℕ) : ℝ) := by
+      have : (1:ℕ) < p - 1 := by omega
+      exact_mod_cast this
+    have hlt : (((p - 1 : ℕ) : ℝ)⁻¹) < 1 := inv_lt_one_iff₀.mpr (Or.inr hA1)
+    linarith
+  rw [div_eq_iff h1A]
+  field_simp [hA, hB]
+  linarith [hsub]
+
+/-- **The sieve prefix `P(q) = ∏_{r ∈ siftingPrimes, r < q} (1 − ν r)`** — the factor
+that multiplies `Ū(q)` in the assembly staircase. -/
+noncomputable def siftingPrefix (z h q : ℕ) : ℝ :=
+  ∏ r ∈ siftingPrimes z h with r < q, (1 - chenNu h r)
+
+/-- **§12 item 2 (exact).**  The prefix normalised by the density is the reciprocal tail
+product:
+
+`P(q)/V = ∏_{p ∈ siftingPrimes, q ≤ p} (1 − ν p)⁻¹`.
+
+For `h = 2` this is `mertensM(q)/mertensM(z)` of `ChenMertens`, since every sifted prime
+then satisfies `ν p = 1/(p−1)`. -/
+theorem siftingPrefix_div_V (z h q : ℕ) (hV : V z h ≠ 0) :
+    siftingPrefix z h q / V z h
+      = ∏ p ∈ siftingPrimes z h with q ≤ p, (1 - chenNu h p)⁻¹ := by
+  show (∏ r ∈ siftingPrimes z h with r < q, (1 - chenNu h r)) / V z h = _
+  rw [V_eq_prod_one_sub, div_eq_mul_inv]
+  have hsplit := prefix_mul_suffix (chenNu h) (siftingPrimes z h) q
+  have hall : (∏ r ∈ siftingPrimes z h, (1 - chenNu h r)) ≠ 0 := fun he =>
+    hV (by rw [V_eq_prod_one_sub]; exact he)
+  have hprod : (∏ r ∈ siftingPrimes z h with r < q, (1 - chenNu h r))
+      * (∏ r ∈ siftingPrimes z h with q ≤ r, (1 - chenNu h r)) ≠ 0 := by
+    rw [hsplit]; exact hall
+  have hp1 : (∏ r ∈ siftingPrimes z h with r < q, (1 - chenNu h r)) ≠ 0 := by
+    intro h
+    exact hprod (by rw [h]; exact zero_mul _)
+  have hp2 : (∏ r ∈ siftingPrimes z h with q ≤ r, (1 - chenNu h r)) ≠ 0 := by
+    intro h
+    exact hprod (by rw [h]; exact mul_zero _)
+  rw [← hsplit, mul_inv _ _, ← mul_assoc, mul_inv_cancel₀ hp1, one_mul,
+    Finset.prod_inv_distrib]
+
+/-- **Logarithmic form of §12 item 2.**  Taking logs turns the tail product into the
+sifting sum `Σ_{q ≤ p < z} −log(1 − 1/(p−1))`, which is exactly what the Mertens
+estimates bound.  Every tail factor is positive because `q ≥ 3` forces `p ≥ 3`, hence
+`ν p = 1/(p−1) ≤ 1/2 < 1`. -/
+theorem log_siftingPrefix_div_V (z h q : ℕ) (hq : 3 ≤ q) (hV : 0 < V z h) :
+    Real.log (siftingPrefix z h q / V z h)
+      = ∑ p ∈ siftingPrimes z h with q ≤ p, -Real.log (1 - chenNu h p) := by
+  rw [siftingPrefix_div_V z h q (ne_of_gt hV)]
+  rw [Real.log_prod]
+  · exact Finset.sum_congr rfl fun p hp => Real.log_inv _
+  · intro p hp
+    have hpq : q ≤ p := (Finset.mem_filter.mp hp).2
+    have _hp3 : 3 ≤ p := le_trans hq hpq
+    have hpos : 0 < 1 - chenNu h p := by
+      rw [chenNu_sifting z h p (Finset.mem_filter.mp hp).1]
+      have hA1 : (1:ℝ) < ((p - 1 : ℕ) : ℝ) := by
+        have : (1:ℕ) < p - 1 := by omega
+        exact_mod_cast this
+      have hlt : (((p - 1 : ℕ) : ℝ)⁻¹) < 1 := inv_lt_one_iff₀.mpr (Or.inr hA1)
+      linarith
+    exact ne_of_gt (inv_pos.mpr hpos)
+
+/-- **§37 assembly bound on the prefix.**
+
+`ln(P(q)/V) ≤ (2·log 4 + 1)·(log log z − log log q) + (2·log 4 + 1)/log z
+               + 1/(q−1) + 1/(q−2)`
+
+i.e. `T₀(q,z) + 1/(q−2)` with the `T₀` of the `B_k` assembly.  The chain is:
+
+* `−log(1 − ν p) ≤ ν p/(1 − ν p) = 1/(p−2)` (`neg_log_one_sub_le` + `u_div`);
+* `Σ 1/(p−2) ≤ Σ 1/p + 1/(q−1) + 1/(q−2)` (`inv_diff_sum_le`);
+* `Σ 1/p ≤ (2·log 4+1)·(log log z − log log q) + (2·log 4+1)/log z`
+  (`sumInvPrimes_Ico_le_qz`, the sharp Chebyshev-based estimate). -/
+theorem log_siftingPrefix_div_V_le (z h q : ℕ) (hq : 3 ≤ q) (hqz : q < z)
+    (h16 : (16:ℕ) < z) (hV : 0 < V z h) :
+    Real.log (siftingPrefix z h q / V z h)
+      ≤ (2 * Real.log 4 + 1) * (Real.log (Real.log ↑z) - Real.log (Real.log ↑q))
+        + (2 * Real.log 4 + 1) / Real.log ↑z
+        + ((q - 1 : ℕ) : ℝ)⁻¹ + ((q - 2 : ℕ) : ℝ)⁻¹ := by
+  rw [log_siftingPrefix_div_V z h q hq hV]
+  refine le_trans
+    (Finset.sum_le_sum (g := fun p => ((p - 2 : ℕ) : ℝ)⁻¹) fun p hp => ?_) ?_
+  · have hpq : q ≤ p := (Finset.mem_filter.mp hp).2
+    have hp3 : 3 ≤ p := le_trans hq hpq
+    rw [chenNu_sifting z h p (Finset.mem_filter.mp hp).1]
+    have h0 : (0:ℝ) ≤ ((p - 1 : ℕ) : ℝ)⁻¹ := inv_nonneg.mpr (Nat.cast_nonneg _)
+    have hA1 : (1:ℝ) < ((p - 1 : ℕ) : ℝ) := by
+      have : (1:ℕ) < p - 1 := by omega
+      exact_mod_cast this
+    have h1 : (((p - 1 : ℕ) : ℝ)⁻¹) < 1 := inv_lt_one_iff₀.mpr (Or.inr hA1)
+    exact le_trans (FlMertens.neg_log_one_sub_le h0 h1) (u_div p hp3).le
+  · refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg (sifting_filter_subset z h q)
+      fun p _ _ => inv_nonneg.mpr (Nat.cast_nonneg _)) ?_
+    refine le_trans (FlMertens.inv_diff_sum_le _ _ hq fun p hp =>
+      (Finset.mem_Ico.mp (Finset.mem_filter.mp hp).1).1) ?_
+    have hS : ∑ p ∈ (Finset.Ico q z).filter Nat.Prime, ((p : ℕ) : ℝ)⁻¹
+        ≤ (2 * Real.log 4 + 1) * (Real.log (Real.log ↑z) - Real.log (Real.log ↑q))
+          + (2 * Real.log 4 + 1) / Real.log ↑z :=
+      FlMertens.sumInvPrimes_Ico_le_qz q z hq hqz h16
+    exact add_le_add (add_le_add hS le_rfl) le_rfl
 
 end FlScratch
