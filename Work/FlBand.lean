@@ -661,11 +661,16 @@ theorem esymm_windowed_prime_le_of_tau (s : Finset ℕ) (Y α T : ℝ)
 /-- **`B_k` at the untied tilt `α = 0`** — the §12 FL-5 form.  Here the tilt
 trades away entirely (`Y^0 = 1`) and what survives is the plain Mertens
 difference `T = Σ_{q ≤ p < z} 1/(p−1)`, bounded by
-`sumInvPrimesSub_one_Ico_le`.  Together with `esymm_windowed_gammaStar` this is
+`sumInvPrimesSub_one_Ico_le_qz`.  Together with `esymm_windowed_gammaStar` this is
 the second candidate of the assembly's `min`: `B_k = min(B_k(0), B_k(γ*))`,
-both now closed-form and both proved. -/
+both now closed-form and both proved.
+
+Hypothesis is `3 ≤ q`, **not** `16 ≤ q`: the staircase `Σ_q ν(q)Ū(q)P(q)` runs
+over every sifted prime, so the `α = 0` arm has to cover `q = 3, 5, 7, 11, 13`
+as well (otherwise those would have to wait for the `γ*` arm, which only opens at
+`z > q⁹⁰ ≈ 10¹⁴`).  See `FlMertens.sumInvPrimesSub_one_Ico_le_qz`. -/
 theorem esymm_windowed_prime_le_zero (q z k : ℕ) (Y : ℝ)
-    (hq16 : 16 ≤ q) (hqz : q < z) (hY : 0 < Y) :
+    (hq3 : 3 ≤ q) (hqz : q < z) (h16z : 16 < z) (hY : 0 < Y) :
     ∑ u ∈ ((Finset.Ico q z).filter Nat.Prime).powersetCard k,
         (if Y ≤ ∏ i ∈ u, ((i : ℝ)) then 1 else 0) * (∏ i ∈ u, (((i : ℝ)) - 1)⁻¹)
       ≤ ((2 * Real.log 4 + 1) * (Real.log (Real.log (z:ℝ)) - Real.log (Real.log (q:ℝ)))
@@ -685,7 +690,7 @@ theorem esymm_windowed_prime_le_zero (q z k : ℕ) (Y : ℝ)
           = ∑ i ∈ ((Finset.Ico q z).filter Nat.Prime), ((i : ℝ) - 1)⁻¹ :=
       Finset.sum_congr rfl fun i _ => by simp
     rw [h1]
-    exact FlMertens.sumInvPrimesSub_one_Ico_le q z hq16 hqz
+    exact FlMertens.sumInvPrimesSub_one_Ico_le_qz q z hq3 hqz h16z
   · simp [hT]
 
 
