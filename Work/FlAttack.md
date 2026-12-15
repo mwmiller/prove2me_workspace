@@ -2658,11 +2658,26 @@ with `Finset.sum_le_sum` (pointwise) then
 hypothesis is `∀ i ∈ t, i ∉ s → 0 ≤ f i`, i.e. over the *difference*, not over
 `s`).
 
-**Consequence.**  The `B_k` assembly constant is confirmed as
+**Consequence — and a correction to §18/§35's `T₀`.**  The Mertens difference
+appears **twice** in the per-`q` term `ν(q)·Ū(q)·P(q)/V`, and the two copies are
+not the same lemma:
 
-    T₀(q,z) = (2·log 4 + 1)·(log log z − log log q)
-              + (2·log 4 + 1)/log z + 1/(q−1) + 1/(q−2),
+* the **`B_k` base** (`Ū(q)`) is `τ₀ = Σ_{q≤p<z} 1/(p−1)`, bounded by
+  `FlMertens.sumInvPrimesSub_one_Ico_le_qz` (commit `af14536`) as
 
-with `Ū(q)` contributing `exp T₀ · T₀^{k₀}/k₀!` from §36.  The extra
-`1/(q−2)` (versus §18's `1/(q−1)`) is the price of route 2 and is exactly the
-term §35's budget table already accounted for.
+      T_B(q,z) = (2·log 4 + 1)·(log log z − log log q)
+                 + (2·log 4 + 1)/log z + 1/(q−1),
+
+  and this is what `FlBand.esymm_windowed_prime_le_zero` (commit `2b401c6`)
+  instantiates — now for **every `3 ≤ q`**, not just `16 ≤ q`, so the finitely
+  many low sifted primes `3,5,7,11,13` are covered by the cheap `α = 0` arm
+  instead of having to wait for `z > q⁹⁰ ≈ 10¹⁴`;
+
+* the **prefix factor** `P(q)/V` is bounded by `log_siftingPrefix_div_V_le`
+  above, i.e. by `T_B(q,z) + 1/(q−2)`.
+
+So §18's `T₀` should read `T_B` for the `k`-sum and `T_B + 1/(q−2)` for the
+prefix; the extra `1/(q−2)` is the price of route 2 and is exactly the term
+§35's budget table already accounted for.  §36 then gives
+`Ū(q) ≤ e^{T_B}·T_B^{k₀}/k₀!` and the `q`-sum (obligation 6) still has to be
+done against the `0.1681` budget.
