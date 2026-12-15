@@ -727,6 +727,146 @@ theorem inv_sq_sum_le (t : Finset ℕ) (q : ℕ) (hq : 3 ≤ q) (ht : ∀ p ∈ 
   · have heq : t = ∅ := Finset.not_nonempty_iff_eq_empty.mp hne
     rw [heq]; simp
 
+/-! ### The tail ratio `P(q)/V` (§12 item 2), elementary half
+
+`P(q)/V = mertensM(q)/mertensM(z) = ∏_{q ≤ p < z} (1 − 1/(p−1))⁻¹`, hence
+
+    ln(P(q)/V) = ∑_{q ≤ p < z} −ln(1 − 1/(p−1)).
+
+Route 2 of §37 replaces each summand by `1/(p−2)` (via `−ln(1−u) ≤ u/(1−u)`,
+which is just `Real.log_le_sub_one_of_pos` at `(1−u)⁻¹`) and then splits
+
+    1/(p−2) = 1/(p−1) + 1/((p−1)(p−2)),   1/(p−1) = 1/p + 1/(p(p−1)),
+
+so that the two error terms telescope.  What survives is the Mertens
+*difference* `∑_{q ≤ p < z} 1/p` — the analytic obligation of §37 item 3. -/
+
+/-- `−log(1 − u) ≤ u/(1 − u)` for `0 ≤ u < 1`.  Apply `log x ≤ x − 1` to
+`x = (1 − u)⁻¹` and use `log x⁻¹ = −log x`. -/
+theorem neg_log_one_sub_le {u : ℝ} (_h0 : 0 ≤ u) (h1 : u < 1) :
+    -Real.log (1 - u) ≤ u / (1 - u) := by
+  have hne : (1 - u) ≠ 0 := by linarith
+  have hpos : 0 < (1 - u) := by linarith
+  have h := Real.log_le_sub_one_of_pos (inv_pos.2 hpos)
+  rw [Real.log_inv] at h
+  have h2 : (1 - u)⁻¹ - 1 = u / (1 - u) := by
+    rw [eq_div_iff hne, sub_mul, inv_mul_cancel₀ hne, one_mul]
+    ring
+  linarith
+
+/-- **Telescoping over a subset.**  If `f k ≥ f (k+1)` for every `k` in
+`Ico q M`, then any `t ⊆ Ico q M` contributes at most `f q − f M` to
+`∑ p ∈ t, (f p − f (p+1))`. -/
+theorem sum_sub_le_of_subset (f : ℕ → ℝ) (t : Finset ℕ) (q M : ℕ) (hqm : q ≤ M)
+    (hsub : t ⊆ Finset.Ico q M)
+    (hn : ∀ k ∈ Finset.Ico q M, 0 ≤ f k - f (k + 1)) :
+    ∑ p ∈ t, (f p - f (p + 1)) ≤ f q - f M := by
+  refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg hsub fun k hk _ => hn k hk) ?_
+  have hneg : ∀ k ∈ Finset.Ico q M, f k - f (k + 1) = -((f (k + 1)) - f k) :=
+    fun _ _ => by ring
+  have h := Finset.sum_Ico_sub f (m := q) (n := M) hqm
+  rw [Finset.sum_congr rfl hneg, Finset.sum_neg_distrib, h]
+  linarith
+
+/-- **Telescoping split of `Σ 1/(p−2)`.**  For any finite set of integers
+`≥ q ≥ 3`,
+
+    Σ 1/(p−2)  ≤  Σ 1/p  +  1/(q−1)  +  1/(q−2).
+
+Both error terms telescope: `1/((p−1)(p−2)) = g p − g (p+1)` with
+`g i = 1/(i−2)`, and `1/(p(p−1)) = h p − h (p+1)` with `h i = 1/(i−1)`. -/
+theorem inv_diff_sum_le (t : Finset ℕ) (q : ℕ) (hq : 3 ≤ q) (ht : ∀ p ∈ t, q ≤ p) :
+    ∑ p ∈ t, (((p - 2 : ℕ) : ℝ)⁻¹)
+      ≤ ∑ p ∈ t, ((p : ℕ) : ℝ)⁻¹ + ((q - 1 : ℕ) : ℝ)⁻¹ + ((q - 2 : ℕ) : ℝ)⁻¹ := by
+  by_cases hne : t.Nonempty
+  · have hM : q ≤ t.max' hne := ht _ (Finset.max'_mem t hne)
+    have hsub : t ⊆ Finset.Ico q (t.max' hne + 1) := by
+      intro p hp
+      rw [Finset.mem_Ico]
+      exact ⟨ht p hp, Nat.lt_succ_of_le (Finset.le_max' t p hp)⟩
+    -- 1/(p−2) − 1/(p−1) telescopes with f i = (i−2)⁻¹
+    have h1 : ∑ p ∈ t, (((p - 2 : ℕ) : ℝ)⁻¹ - ((p - 1 : ℕ) : ℝ)⁻¹)
+        ≤ ((q - 2 : ℕ) : ℝ)⁻¹ := by
+      have hstep : ∀ p ∈ t, (((p - 2 : ℕ) : ℝ)⁻¹ - ((p - 1 : ℕ) : ℝ)⁻¹)
+          = ((p - 2 : ℕ) : ℝ)⁻¹ - (((p + 1) - 2 : ℕ) : ℝ)⁻¹ := by
+        intro p hp
+        rw [show (p - 1 : ℕ) = (p + 1) - 2 from by omega]
+      have hnn : ∀ k ∈ Finset.Ico q (t.max' hne + 1),
+          0 ≤ ((k - 2 : ℕ) : ℝ)⁻¹ - (((k + 1) - 2 : ℕ) : ℝ)⁻¹ := by
+        intro k hk
+        have hk3 : (3:ℕ) ≤ k := le_trans hq (Finset.mem_Ico.mp hk).1
+        have h1 : (0:ℝ) < ((k - 2 : ℕ) : ℝ) := by
+          have : (0:ℕ) < k - 2 := by omega
+          exact_mod_cast this
+        have h2 : (0:ℝ) < (((k + 1) - 2 : ℕ) : ℝ) := by
+          have : (0:ℕ) < k + 1 - 2 := by omega
+          exact_mod_cast this
+        have hle : ((k - 2 : ℕ) : ℝ) ≤ (((k + 1) - 2 : ℕ) : ℝ) := by
+          exact_mod_cast (by omega : (k - 2 : ℕ) ≤ k + 1 - 2)
+        linarith [(inv_le_inv₀ h2 h1).mpr hle]
+      have hsum : ∑ p ∈ t, (((p - 2 : ℕ) : ℝ)⁻¹ - ((p - 1 : ℕ) : ℝ)⁻¹)
+          = ∑ p ∈ t, (((p - 2 : ℕ) : ℝ)⁻¹ - (((p + 1) - 2 : ℕ) : ℝ)⁻¹) :=
+        Finset.sum_congr rfl fun p hp => hstep p hp
+      rw [hsum]
+      refine le_trans
+        (sum_sub_le_of_subset (fun i : ℕ => ((i - 2 : ℕ) : ℝ)⁻¹) t q (t.max' hne + 1)
+          (by omega) hsub hnn) ?_
+      have hnn2 : (0:ℝ) ≤ ((((t.max' hne + 1) - 2 : ℕ) : ℝ)⁻¹) :=
+        inv_nonneg.mpr (Nat.cast_nonneg _)
+      linarith
+    -- 1/(p−1) − 1/p telescopes with f i = (i−1)⁻¹
+    have h2 : ∑ p ∈ t, (((p - 1 : ℕ) : ℝ)⁻¹ - ((p : ℕ) : ℝ)⁻¹)
+        ≤ ((q - 1 : ℕ) : ℝ)⁻¹ := by
+      have hstep : ∀ p ∈ t, (((p - 1 : ℕ) : ℝ)⁻¹ - ((p : ℕ) : ℝ)⁻¹)
+          = (((p - 1 : ℕ) : ℝ)⁻¹ - (((p + 1) - 1 : ℕ) : ℝ)⁻¹) := by
+        intro p hp
+        rw [show ((p + 1) - 1 : ℕ) = p from by omega]
+      have hnn : ∀ k ∈ Finset.Ico q (t.max' hne + 1),
+          0 ≤ ((k - 1 : ℕ) : ℝ)⁻¹ - (((k + 1) - 1 : ℕ) : ℝ)⁻¹ := by
+        intro k hk
+        have hk2 : (2:ℕ) ≤ k := le_trans (by omega : (2:ℕ) ≤ q)
+          (Finset.mem_Ico.mp hk).1
+        have h1 : (0:ℝ) < ((k - 1 : ℕ) : ℝ) := by
+          have : (0:ℕ) < k - 1 := by omega
+          exact_mod_cast this
+        have h2 : (0:ℝ) < (((k + 1) - 1 : ℕ) : ℝ) := by
+          have : (0:ℕ) < k + 1 - 1 := by omega
+          exact_mod_cast this
+        have hle : ((k - 1 : ℕ) : ℝ) ≤ (((k + 1) - 1 : ℕ) : ℝ) := by
+          exact_mod_cast (by omega : (k - 1 : ℕ) ≤ k + 1 - 1)
+        linarith [(inv_le_inv₀ h2 h1).mpr hle]
+      have hsum : ∑ p ∈ t, (((p - 1 : ℕ) : ℝ)⁻¹ - ((p : ℕ) : ℝ)⁻¹)
+          = ∑ p ∈ t, (((p - 1 : ℕ) : ℝ)⁻¹ - (((p + 1) - 1 : ℕ) : ℝ)⁻¹) :=
+        Finset.sum_congr rfl fun p hp => hstep p hp
+      rw [hsum]
+      refine le_trans
+        (sum_sub_le_of_subset (fun i : ℕ => ((i - 1 : ℕ) : ℝ)⁻¹) t q (t.max' hne + 1)
+          (by omega) hsub hnn) ?_
+      have hnn2 : (0:ℝ) ≤ ((((t.max' hne + 1) - 1 : ℕ) : ℝ)⁻¹) :=
+        inv_nonneg.mpr (Nat.cast_nonneg _)
+      linarith
+    -- reassemble
+    have hsp1 : ∀ p ∈ t, ((p - 2 : ℕ) : ℝ)⁻¹
+        = ((p - 1 : ℕ) : ℝ)⁻¹ + (((p - 2 : ℕ) : ℝ)⁻¹ - ((p - 1 : ℕ) : ℝ)⁻¹) :=
+      fun _ _ => by ring
+    have hE1 : ∑ p ∈ t, (((p - 2 : ℕ) : ℝ)⁻¹)
+        = ∑ p ∈ t, ((p - 1 : ℕ) : ℝ)⁻¹
+          + ∑ p ∈ t, (((p - 2 : ℕ) : ℝ)⁻¹ - ((p - 1 : ℕ) : ℝ)⁻¹) := by
+      rw [Finset.sum_congr rfl hsp1, Finset.sum_add_distrib]
+    have hsp2 : ∀ p ∈ t, ((p - 1 : ℕ) : ℝ)⁻¹
+        = ((p : ℕ) : ℝ)⁻¹ + (((p - 1 : ℕ) : ℝ)⁻¹ - ((p : ℕ) : ℝ)⁻¹) :=
+      fun _ _ => by ring
+    have hE2 : ∑ p ∈ t, ((p - 1 : ℕ) : ℝ)⁻¹
+        = ∑ p ∈ t, ((p : ℕ) : ℝ)⁻¹
+          + ∑ p ∈ t, (((p - 1 : ℕ) : ℝ)⁻¹ - ((p : ℕ) : ℝ)⁻¹) := by
+      rw [Finset.sum_congr rfl hsp2, Finset.sum_add_distrib]
+    linarith
+  · have heq : t = ∅ := Finset.not_nonempty_iff_eq_empty.mp hne
+    rw [heq, Finset.sum_empty]
+    have h1 : (0:ℝ) ≤ ((q - 1 : ℕ) : ℝ)⁻¹ := inv_nonneg.mpr (Nat.cast_nonneg _)
+    have h2 : (0:ℝ) ≤ ((q - 2 : ℕ) : ℝ)⁻¹ := inv_nonneg.mpr (Nat.cast_nonneg _)
+    linarith
+
 
 /-! ### Step 3g: real-window Mertens bound (the `hB` analytic core) -/
 
