@@ -389,25 +389,28 @@ theorem antitone_Icc (C : ℝ) (hC : 0 ≤ C) (L U : ℕ) (hL : 16 ≤ L) :
 
 /-! ### Step 3e: the main Mertens-difference bound -/
 
-/-- **Mertens-difference bound, general coefficient** (§37 item 3).
+/-- **Mertens-difference bound with the Abel boundary kept** (§37 item 3,
+§38.2).
 
-If `0 < C ≤ 6` and Chebyshev `π n ≤ C · n / log n` is available for every
-`n ≥ N` with `N ≤ L`, then for `16 ≤ L < U`,
+If `0 < C` and Chebyshev `π n ≤ C · n / log n` is available for every `n ≥ N`
+with `N ≤ L`, then for `16 ≤ L < U`,
 
-    Σ_{L ≤ p < U} 1/p  ≤  C·(log log U − log log L) + C/log U,
+    Σ_{L ≤ p < U} 1/p  ≤  C·(log log U − log log L) + C/log U
+                           + (C − π(L−1))/L,
 
 by Abel summation (`abel_chain`) and comparison with `∫ dx/(x log x)`.  The
-only place the coefficient enters numerically is `C ≤ 6`, which balances the
-`π(L-1) ≥ π(15) = 6` lower bound against the `log log` correction. -/
-theorem sumInvPrimes_Ico_le_of (C : ℝ) (N : ℕ) (hC : 0 < C) (hC6 : C ≤ 6)
+boundary term `−π(L−1)/L` is *retained* rather than replaced by `−6/L`; it is
+the negative slack `≈ −1/log L` that the two-regime bookkeeping of §38.3 needs.
+No hypothesis `C ≤ 6` is required. -/
+theorem sumInvPrimes_Ico_le_of' (C : ℝ) (N : ℕ) (hC : 0 < C)
     (hcheb : ∀ n, N ≤ n → (Nat.primeCounting n : ℝ) ≤ C * n / Real.log n)
     (L U : ℕ) (hL : 16 ≤ L) (hN : N ≤ L) (hLU : L < U) :
     ∑ p ∈ (Ico L U).filter Nat.Prime, (p : ℝ)⁻¹
       ≤ C * (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))
-        + C / Real.log ↑U := by
+        + C / Real.log ↑U
+        + (C - (Nat.primeCounting (L - 1) : ℝ)) / ↑L := by
   rw [abel_chain L U hLU]
   have hC0 : 0 < C := hC
-  have hC0le : C ≤ 6 := hC6
   have hL0 : (0:ℝ) < ↑L := by exact_mod_cast (by omega : (0:ℕ) < L)
   -- Term 1 (upper): Chebyshev at `U - 1`.
   have hT1 : ((U - 1 : ℕ) : ℝ)⁻¹ * (Nat.primeCounting (U - 1) : ℝ)
@@ -418,19 +421,6 @@ theorem sumInvPrimes_Ico_le_of (C : ℝ) (N : ℕ) (hC : 0 < C) (hC6 : C ≤ 6)
           ≤ ((U - 1 : ℕ) : ℝ)⁻¹ * (C * ↑(U - 1) / Real.log ↑(U - 1)) :=
         mul_le_mul_of_nonneg_left (hcheb (U - 1) (by omega)) (inv_nonneg.mpr (Nat.cast_nonneg _))
       _ = C / Real.log ↑(U - 1) := inv_mul_div_cancel hne
-  -- Term 2 (lower): `π(L-1) ≥ π(15) = 6`.
-  have hT2 : (6:ℝ) / ↑L ≤ ((L : ℕ) : ℝ)⁻¹ * (Nat.primeCounting (L - 1) : ℝ) := by
-    have h15 : Nat.primeCounting 15 = 6 := by decide
-    have hle : Nat.primeCounting 15 ≤ Nat.primeCounting (L - 1) :=
-      Nat.monotone_primeCounting (by omega)
-    have hge : (6:ℝ) ≤ (Nat.primeCounting (L - 1) : ℝ) := by
-      have h15r : (Nat.primeCounting 15 : ℝ) = 6 := by exact_mod_cast h15
-      have hcast : (Nat.primeCounting 15 : ℝ) ≤ (Nat.primeCounting (L - 1) : ℝ) :=
-        by exact_mod_cast hle
-      linarith
-    calc (6:ℝ) / ↑L = ((L : ℕ) : ℝ)⁻¹ * 6 := by rw [div_eq_mul_inv]; ring
-      _ ≤ ((L : ℕ) : ℝ)⁻¹ * (Nat.primeCounting (L - 1) : ℝ) :=
-        mul_le_mul_of_nonneg_left hge (inv_nonneg.mpr (Nat.cast_nonneg _))
   -- Per-term bound on the Abel remainder.
   have hterm : ∀ i ∈ Ico L (U - 1),
       -(C / (↑i * Real.log ↑i))
@@ -510,23 +500,19 @@ theorem sumInvPrimes_Ico_le_of (C : ℝ) (N : ℕ) (hC : 0 < C) (hC6 : C ≤ 6)
   -- Deficit arithmetic.
   have hC0mid : C * (1 / ↑L) = C / ↑L := by
     rw [div_eq_mul_inv, div_eq_mul_inv, one_mul]
-  have hC0divle : C / ↑L ≤ 6 / ↑L := by
-    rw [div_le_div_iff₀ hL0 hL0]
-    exact mul_le_mul_of_nonneg_right hC0le (le_of_lt hL0)
   have hQ : (1 / Real.log ↑(U - 1) - 1 / Real.log ↑U)
       + (Real.log (Real.log ↑(U - 1)) - Real.log (Real.log ↑(L - 1)))
       - (Real.log (Real.log ↑U) - Real.log (Real.log ↑L)) ≤ 1 / ↑L := by
     linarith [inv_log_diff_le hL hLU, log_log_diff_le hL, log_log_mono hL hLU, hpq L hL]
   have hkey : C * ((1 / Real.log ↑(U - 1) - 1 / Real.log ↑U)
         + (Real.log (Real.log ↑(U - 1)) - Real.log (Real.log ↑(L - 1)))
-        - (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))) ≤ 6 / ↑L := by
+        - (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))) ≤ C / ↑L := by
     have hmul : C * ((1 / Real.log ↑(U - 1) - 1 / Real.log ↑U)
           + (Real.log (Real.log ↑(U - 1)) - Real.log (Real.log ↑(L - 1)))
           - (Real.log (Real.log ↑U) - Real.log (Real.log ↑L)))
         ≤ C * (1 / ↑L) :=
       mul_le_mul_of_nonneg_left hQ (le_of_lt hC0)
-    rw [hC0mid] at hmul
-    exact le_trans hmul hC0divle
+    rwa [hC0mid] at hmul
   have hfac : C * ((1 / Real.log ↑(U - 1) - 1 / Real.log ↑U)
         + (Real.log (Real.log ↑(U - 1)) - Real.log (Real.log ↑(L - 1)))
         - (Real.log (Real.log ↑U) - Real.log (Real.log ↑L)))
@@ -536,7 +522,44 @@ theorem sumInvPrimes_Ico_le_of (C : ℝ) (N : ℕ) (hC : 0 < C) (hC6 : C ≤ 6)
         - (C / Real.log ↑U) := by
     simp only [div_eq_mul_inv]
     ring
-  linarith [hT1, hT2, hR, hS, hfac, hkey]
+  -- Put the retained boundary term into the same syntactic shape as `hkey`.
+  have hbd : (C - (Nat.primeCounting (L - 1) : ℝ)) / ↑L
+      = C / ↑L - ((L : ℕ) : ℝ)⁻¹ * (Nat.primeCounting (L - 1) : ℝ) := by
+    rw [sub_div, div_eq_mul_inv, div_eq_mul_inv]
+    ring
+  rw [hbd]
+  linarith [hT1, hR, hS, hfac, hkey]
+
+/-- **Mertens-difference bound, general coefficient** (§37 item 3): the
+boundary-free corollary of `sumInvPrimes_Ico_le_of'`.
+
+If `0 < C ≤ 6` and Chebyshev `π n ≤ C · n / log n` is available for every
+`n ≥ N` with `N ≤ L`, then for `16 ≤ L < U`,
+
+    Σ_{L ≤ p < U} 1/p  ≤  C·(log log U − log log L) + C/log U,
+
+by Abel summation (`abel_chain`) and comparison with `∫ dx/(x log x)`.  The
+hypothesis `C ≤ 6` is exactly what makes the retained boundary term
+`(C − π(L−1))/L` nonpositive, since `π(L−1) ≥ π(15) = 6`. -/
+theorem sumInvPrimes_Ico_le_of (C : ℝ) (N : ℕ) (hC : 0 < C) (hC6 : C ≤ 6)
+    (hcheb : ∀ n, N ≤ n → (Nat.primeCounting n : ℝ) ≤ C * n / Real.log n)
+    (L U : ℕ) (hL : 16 ≤ L) (hN : N ≤ L) (hLU : L < U) :
+    ∑ p ∈ (Ico L U).filter Nat.Prime, (p : ℝ)⁻¹
+      ≤ C * (Real.log (Real.log ↑U) - Real.log (Real.log ↑L))
+        + C / Real.log ↑U := by
+  have h := sumInvPrimes_Ico_le_of' C N hC hcheb L U hL hN hLU
+  have h15 : Nat.primeCounting 15 = 6 := by decide
+  have h15r : (Nat.primeCounting 15 : ℝ) = 6 := by exact_mod_cast h15
+  have hle : Nat.primeCounting 15 ≤ Nat.primeCounting (L - 1) :=
+    Nat.monotone_primeCounting (by omega)
+  have hcast : (Nat.primeCounting 15 : ℝ) ≤ (Nat.primeCounting (L - 1) : ℝ) :=
+    by exact_mod_cast hle
+  have hge : (6:ℝ) ≤ (Nat.primeCounting (L - 1) : ℝ) := by linarith
+  have hneg : (C - (Nat.primeCounting (L - 1) : ℝ)) / ↑L ≤ 0 := by
+    rw [div_eq_mul_inv]
+    exact mul_nonpos_of_nonpos_of_nonneg (by linarith)
+      (inv_nonneg.mpr (Nat.cast_nonneg _))
+  linarith [h, hneg]
 
 /-- **Mertens-difference bound** (§20 obligation 1), classical constant: for
 `16 ≤ L < U`,
