@@ -1342,6 +1342,57 @@ theorem sumInvPrimes_Ico_le_eps (ε : ℝ) (hε : 0 < ε) (hε4 : ε ≤ 4) :
     have h := hb (n : ℝ) hble
     simpa only [Nat.floor_natCast] using h
 
+/-- **Split Mertens difference** (§40.5 step 2, corrected by §40.8): cut the
+interval at a large `N` so the head `[q, N)` is an *exact finite sum* (no
+Chebyshev feed, effective coefficient 1) and only the tail `[N, z)` pays `C`:
+
+    Σ_{q ≤ p < z} 1/p  ≤  head(N)  +  C·(log log z − log log N)  +  C/log z
+
+where `head(N) = Σ_{3 ≤ p < N} 1/p` bounds `Σ_{q ≤ p < N}` for every `3 ≤ q`.
+The excess over the truth is `(C − 1)·(log log z − log log N)`, which tends to
+`0` as `N → z`, whereas a *single* uniform chain over `[q, z)` carries
+`(C − 1)·(log log z − log log q)` — that is exactly the difference §40.8
+measured at 3–7 orders of magnitude (against §40.6.1's mistaken "≤ 11×").
+Instantiate `C := E(N)` from `pi_le_log4_div`. -/
+theorem sumInvPrimes_Ico_split (C : ℝ) (N : ℕ) (hC : 0 < C) (hC6 : C ≤ 6)
+    (hcheb : ∀ n, N ≤ n → (Nat.primeCounting n : ℝ) ≤ C * n / Real.log n)
+    (q z : ℕ) (h3 : 3 ≤ q) (hqN : q < N) (hNz : N < z) (h16N : 16 ≤ N) :
+    ∑ p ∈ (Ico q z).filter Nat.Prime, (p : ℝ)⁻¹
+      ≤ (∑ p ∈ (Ico 3 N).filter Nat.Prime, (p : ℝ)⁻¹)
+        + C * (Real.log (Real.log ↑z) - Real.log (Real.log ↑N))
+        + C / Real.log ↑z := by
+  -- split at N (union + disjointness; `sum_prime_Ico_split` is proved later
+  -- in this file, so the argument is inlined here)
+  have hunion : Finset.Ico q N ∪ Finset.Ico N z = Finset.Ico q z := by
+    rw [Finset.Ico_union_Ico' (le_refl N) (le_of_lt (lt_trans hqN hNz)),
+      min_eq_left (le_of_lt hqN), max_eq_right (le_of_lt hNz)]
+  have hdj : Disjoint (Finset.filter Nat.Prime (Finset.Ico q N))
+      (Finset.filter Nat.Prime (Finset.Ico N z)) := by
+    rw [Finset.disjoint_left]
+    intro a ha hb
+    have ha' := (Finset.mem_filter.mp ha).1
+    have hb' := (Finset.mem_filter.mp hb).1
+    rw [Finset.mem_Ico] at ha' hb'
+    linarith
+  have hsplit : ∑ p ∈ (Ico q z).filter Nat.Prime, (p : ℝ)⁻¹
+      = ∑ p ∈ (Ico q N).filter Nat.Prime, (p : ℝ)⁻¹
+        + ∑ p ∈ (Ico N z).filter Nat.Prime, (p : ℝ)⁻¹ := by
+    rw [← hunion, Finset.filter_union, Finset.sum_union hdj]
+  rw [hsplit]
+  -- tail: the general lemma at L = N
+  have htail := sumInvPrimes_Ico_le_of C N hC hC6 hcheb N z h16N (le_refl _) hNz
+  -- head: [q,N) sits inside [3,N), and the summands are nonnegative
+  have hsub : (Finset.Ico q N).filter Nat.Prime ⊆ (Finset.Ico 3 N).filter Nat.Prime := by
+    intro p hp
+    have hm := Finset.mem_filter.mp hp
+    rw [Finset.mem_filter, Finset.mem_Ico]
+    exact ⟨⟨le_trans h3 (Finset.mem_Ico.mp hm.1).1, (Finset.mem_Ico.mp hm.1).2⟩, hm.2⟩
+  have hle : ∑ p ∈ (Finset.Ico q N).filter Nat.Prime, (p : ℝ)⁻¹
+      ≤ ∑ p ∈ (Finset.Ico 3 N).filter Nat.Prime, (p : ℝ)⁻¹ :=
+    Finset.sum_le_sum_of_subset_of_nonneg hsub
+      (fun p _ _ => inv_nonneg.mpr (Nat.cast_nonneg p))
+  linarith [hle, htail]
+
 /-! ### Step 3f: transfer to the `1/(p−1)` form (§20 density-factor input) -/
 
 /-- **`1/(p−1)` transfer**: for `16 ≤ L < U`,
