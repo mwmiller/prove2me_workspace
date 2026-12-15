@@ -59,6 +59,65 @@ noncomputable def bandB (z : ℕ) (bot W : ℝ) : ℝ :=
   (2 * Real.log 4 + 1) * Real.log (1 + (W + Real.log 2) / (bot * Real.log ↑z))
     + (2 * Real.log 4 + 1) / (bot * Real.log ↑z) + 1 / ((z:ℝ) ^ bot - 1)
 
+/-! ### Transfer: the Step 2e cut band sits inside `bandPrimes`
+
+`FlMertens.bandPrimesOf` (Step 2e, `Work/FlMertens.lean`) cuts the band at
+`max 17 ⌈z^bot⌉` from below and `⌊z^top⌋ + 1` from above; `bandPrimes` cuts
+at `z^bot ≤ p ≤ z^top` inside `range ⌊exp(top·log z)⌋ + 1`.  For `z ≥ 1`
+the two upper cuts agree (`Real.rpow_def_of_pos` + `mul_comm`) and the `17`
+cut only removes the primes below `17` (there are none in `[16,17)`), so
+`bandPrimesOf ⊆ bandPrimes`.  Hence Step 2e's LOWER bound on the band mass
+transfers to `bandS`, which is exactly the denominator of §19/§20's density
+factor `factor_v = min_ℓ ln(1 + w/bot_ℓ)/S_ℓ`.
+-/
+
+lemma bandPrimesOf_subset {z : ℕ} (hz : 1 ≤ z) (bot top : ℝ) :
+    FlMertens.bandPrimesOf z bot top ⊆ bandPrimes z bot top := by
+  intro p hp
+  have hpri : p.Prime := (Finset.mem_filter.mp hp).2
+  have hmem : p ∈ Finset.Ico (FlMertens.bandLo z bot) (FlMertens.bandHi z top) :=
+    (Finset.mem_filter.mp hp).1
+  have hge : FlMertens.bandLo z bot ≤ p := (Finset.mem_Ico.mp hmem).1
+  have hlt : p < FlMertens.bandHi z top := (Finset.mem_Ico.mp hmem).2
+  have hz0 : 0 < (z:ℝ) := by
+    exact_mod_cast lt_of_lt_of_le (by norm_num : (0:ℕ) < 1) hz
+  have hltR : p < ⌊(z:ℝ) ^ top⌋₊ + 1 := hlt
+  have heq : (z:ℝ) ^ top = Real.exp (top * Real.log ↑z) := by
+    rw [Real.rpow_def_of_pos hz0, mul_comm]
+  show p ∈ (Finset.range (⌊Real.exp (top * Real.log ↑z)⌋₊ + 1)).filter
+      (fun p : ℕ => p.Prime ∧ (z:ℝ) ^ bot ≤ p ∧ p ≤ (z:ℝ) ^ top)
+  refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_, hpri, ?_, ?_⟩
+  · rw [← heq]
+    exact hltR
+  · have hceil : (z:ℝ) ^ bot ≤ ↑(FlMertens.bandLo z bot) := by
+      show (z:ℝ) ^ bot ≤ ↑(max 17 ⌈(z:ℝ) ^ bot⌉₊)
+      rw [Nat.cast_max]
+      exact le_trans (Nat.le_ceil _) (le_max_right _ _)
+    have hcast : (FlMertens.bandLo z bot : ℝ) ≤ p := Nat.cast_le.mpr hge
+    linarith [hcast]
+  · have hfl : p ≤ ⌊(z:ℝ) ^ top⌋₊ := Nat.lt_succ_iff.mp hltR
+    exact le_trans (Nat.cast_le.mpr hfl)
+      (Nat.floor_le (le_of_lt (Real.rpow_pos_of_pos hz0 top)))
+
+/-- Step 2e's lower bound on the band mass applies to `bandS` (for `z ≥ 1`,
+via `bandPrimesOf_subset`). -/
+lemma bandS_ge (z : ℕ) (hz : 1 ≤ z) (bot top : ℝ) :
+    Real.log 2 / 8
+        * (Real.log (Real.log (FlMertens.bandHi z top - 1))
+            - Real.log (Real.log (FlMertens.bandLo z bot)))
+      - (2 * Real.log 4 + 1) / Real.log (FlMertens.bandLo z bot - 1)
+    ≤ bandS z bot top := by
+  refine le_trans (FlMertens.bandMass_ge z bot top) ?_
+  show ∑ p ∈ FlMertens.bandPrimesOf z bot top, ((p : ℝ) - 1)⁻¹ ≤
+    ∑ p ∈ bandPrimes z bot top, ((p : ℝ) - 1)⁻¹
+  exact Finset.sum_le_sum_of_subset_of_nonneg (bandPrimesOf_subset hz bot top)
+    (fun p hp _ => by
+      have hpri : p.Prime := (Finset.mem_filter.mp hp).2.1
+      have hp2 : (2:ℕ) ≤ p := Nat.Prime.two_le hpri
+      have hp1 : (1:ℝ) < p := by
+        exact_mod_cast lt_of_lt_of_le (by norm_num : (1:ℕ) < 2) hp2
+      exact inv_nonneg.mpr (le_of_lt (by linarith : 0 < (p:ℝ) - 1)))
+
 /-- `Real.log` is injective on the band primes (all `≥ 2 > 0`). -/
 lemma bandPrimes_log_injOn (z : ℕ) (bot top : ℝ) :
     Set.InjOn (fun p : ℕ => Real.log p) ↑(bandPrimes z bot top) := by
