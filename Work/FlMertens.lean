@@ -387,6 +387,180 @@ theorem antitone_Icc (C : ℝ) (hC : 0 ≤ C) (L U : ℕ) (hL : 16 ≤ L) :
   exact mul_le_mul_of_nonneg_left
     (antitone_inv_t_log_t (Set.mem_Ici.mpr ha3) (Set.mem_Ici.mpr hb3) hab) hC
 
+/-! ### Step 3d': the finite low-range check `q < 16`
+
+`sumInvPrimes_Ico_le_of'` needs `16 ≤ L`.  For `q < 16` we split the range at
+16 and close the head `Σ_{q ≤ p < 16} 1/p` by a **finite** computation, driven
+by the uniform log bound
+
+    (16 − q)/45  ≤  log log 16 − log log q        (3 ≤ q < 16),
+
+whose constant 45 is the slack `45 ≥ 16·log 16 = 44.36…`.  This is §38.4 of
+`FlAttack.md`. -/
+
+/-- `Real.log 16 ≤ 14/5`. -/
+theorem log16_le : Real.log 16 ≤ (14/5 : ℝ) := by
+  have h : Real.log 2 < (0.6931471808 : ℝ) := Real.log_two_lt_d9
+  have h2 : Real.log 16 = 4 * Real.log 2 := by
+    conv_lhs => rw [show (16:ℝ) = 2 ^ 4 from by norm_num]
+    exact Real.log_pow 2 4
+  rw [h2]; norm_num; linarith
+
+/-- `0 < Real.log 16`. -/
+theorem log16_pos : (0:ℝ) < Real.log 16 := Real.log_pos (by norm_num)
+
+/-- `1 − t⁻¹ ≤ Real.log t` for `0 < t` (from `log t ≤ t − 1`). -/
+theorem one_sub_inv_le_log {t : ℝ} (ht : 0 < t) : 1 - t⁻¹ ≤ Real.log t := by
+  have h := Real.log_le_sub_one_of_pos (inv_pos.mpr ht)
+  have hi := Real.log_inv t
+  linarith
+
+/-- Generic step: `1 − x / log 16 ≤ log (log 16) − log x` for `0 < x`. -/
+theorem log_log16_sub (x : ℝ) (hx : 0 < x) :
+    1 - x / Real.log 16 ≤ Real.log (Real.log 16) - Real.log x := by
+  have h16 : Real.log 16 ≠ 0 := ne_of_gt log16_pos
+  have hx' : x ≠ 0 := ne_of_gt hx
+  have hd : Real.log (Real.log 16) - Real.log x
+      = Real.log (Real.log 16 / x) := (Real.log_div h16 hx').symm
+  rw [hd]
+  have ht : 0 < Real.log 16 / x := div_pos log16_pos hx
+  have h := one_sub_inv_le_log ht
+  rwa [inv_div] at h
+
+/-- `Real.log q ≤ Real.log 16 − (16 − q)/16` for `0 < q ≤ 16`. -/
+theorem logq_le (q : ℕ) (hq : 0 < q) (hq16 : q ≤ 16) :
+    Real.log (q : ℝ) ≤ Real.log 16 - (16 - q : ℝ)/16 := by
+  have h0 : (0:ℝ) < q/16 := div_pos (by exact_mod_cast hq) (by norm_num)
+  have h := Real.log_le_sub_one_of_pos h0
+  have hd : Real.log ((q:ℝ)/16) = Real.log (q:ℝ) - Real.log 16 :=
+    Real.log_div (by exact_mod_cast (by omega : q ≠ 0)) (by norm_num)
+  rw [hd] at h
+  have h1 : (q:ℝ)/16 - 1 = -((16 - q : ℝ)/16) := by field_simp; ring
+  rw [h1] at h
+  linarith
+
+/-- Numeric core: `((16 − q)·5/224) · log 16 ≤ (16 − q)/16`, i.e. the divisor
+45 = 224/5 beats `16·log 16`. -/
+theorem hcore_low (q : ℕ) (hq16 : q ≤ 16) :
+    ((16 - q : ℝ)*5/224) * Real.log 16 ≤ (16 - q : ℝ)/16 := by
+  have hq : (0:ℝ) ≤ 16 - q := by
+    have : (q:ℝ) ≤ 16 := by exact_mod_cast hq16
+    linarith
+  have h80 : (80:ℝ) * Real.log 16 ≤ 224 := by linarith [log16_le]
+  have hprod : (16 - q : ℝ) * (80 * Real.log 16) ≤ (16 - q) * 224 :=
+    mul_le_mul_of_nonneg_left h80 hq
+  rw [div_mul_eq_mul_div,
+    div_le_div_iff₀ (by norm_num : (0:ℝ) < 224) (by norm_num : (0:ℝ) < 16)]
+  nlinarith
+
+/-- The uniform low-range log bound `(16 − q)·5/224 ≤ log log 16 − log log q`
+for `2 ≤ q ≤ 16`.  (`5/224 = 1/44.8`, slightly better than the `1/45` quoted
+in §38.4, and still licensed by `45 ≥ 16·log 16`.) -/
+theorem lowD (q : ℕ) (hq : 2 ≤ q) (hq16 : q ≤ 16) :
+    (16 - q : ℝ)*5/224 ≤ Real.log (Real.log 16) - Real.log (Real.log (q : ℝ)) := by
+  have hq0 : 0 < q := by omega
+  have h1 := logq_le q hq0 hq16
+  have hc := hcore_low q hq16
+  have hdiv : Real.log (q : ℝ) / Real.log 16 ≤ 1 - (16 - q : ℝ)*5/224 := by
+    rw [div_le_iff₀ log16_pos]
+    rw [sub_mul, one_mul]
+    linarith
+  have hb := log_log16_sub (Real.log (q : ℝ))
+    (Real.log_pos (by exact_mod_cast (by omega : (1:ℕ) < q)))
+  linarith
+
+/-- `Σ_{3 ≤ p < 16} 1/p = 12673/15015`. -/
+theorem sumInvPrimes_Ico_3_16 :
+    ∑ p ∈ (Finset.Ico 3 16).filter Nat.Prime, (p : ℝ)⁻¹ = (12673:ℝ)/15015 := by
+  rw [show (Finset.Ico 3 16).filter Nat.Prime = ({3,5,7,11,13} : Finset ℕ)
+      from by decide]
+  norm_num
+
+/-- `Σ_{8 ≤ p < 16} 1/p = 24/143`. -/
+theorem sumInvPrimes_Ico_8_16 :
+    ∑ p ∈ (Finset.Ico 8 16).filter Nat.Prime, (p : ℝ)⁻¹ = (24:ℝ)/143 := by
+  rw [show (Finset.Ico 8 16).filter Nat.Prime = ({11,13} : Finset ℕ)
+      from by decide]
+  norm_num
+
+/-- Lower decimal bound on `C = 2·log 4 + 1`. -/
+theorem C_lo : (3.7725887 : ℝ) ≤ 2 * Real.log 4 + 1 := by
+  have h : (0.6931471803 : ℝ) ≤ Real.log 2 := le_of_lt Real.log_two_gt_d9
+  have h4 : Real.log 4 = 2 * Real.log 2 := by
+    rw [show (4:ℝ) = 2 * 2 from by norm_num,
+      Real.log_mul (by norm_num : (2:ℝ) ≠ 0) (by norm_num : (2:ℝ) ≠ 0)]
+    ring
+  rw [h4]
+  nlinarith
+
+/-- Upper decimal bound on `C = 2·log 4 + 1`. -/
+theorem C_hi : 2 * Real.log 4 + 1 ≤ (3.7725888 : ℝ) := by
+  have h : Real.log 2 < (0.6931471808 : ℝ) := Real.log_two_lt_d9
+  have h4 : Real.log 4 = 2 * Real.log 2 := by
+    rw [show (4:ℝ) = 2 * 2 from by norm_num,
+      Real.log_mul (by norm_num : (2:ℝ) ≠ 0) (by norm_num : (2:ℝ) ≠ 0)]
+    ring
+  rw [h4]
+  nlinarith
+
+/-- **Finite low-range Mertens check** (§38.4): for `3 ≤ q < 16`,
+
+    Σ_{q ≤ p < 16} 1/p  ≤  C·(log log 16 − log log q) + (6 − C)/16,
+
+with `C = 2·log 4 + 1` and `π(15) = 6`.  This is the head term that
+`sumInvPrimes_Ico_le_of'` cannot reach (it demands `16 ≤ L`); combined with a
+split at 16 it closes §37 item 5 for **every** `q`, not just `q ≥ 16`. -/
+theorem sumInvPrimes_Ico_low (q : ℕ) (h3 : 3 ≤ q) (hq16 : q < 16) :
+    ∑ p ∈ (Finset.Ico q 16).filter Nat.Prime, (p : ℝ)⁻¹
+      ≤ (2 * Real.log 4 + 1) * (Real.log (Real.log 16) - Real.log (Real.log q))
+        + (6 - (2 * Real.log 4 + 1)) / 16 := by
+  have hC : (0:ℝ) < 2 * Real.log 4 + 1 := by linarith [C_lo]
+  have hD : (16 - q : ℝ)*5/224
+      ≤ Real.log (Real.log 16) - Real.log (Real.log q) :=
+    lowD q (by omega) (by omega)
+  have hprod : (2 * Real.log 4 + 1) * ((16 - q : ℝ)*5/224)
+      ≤ (2 * Real.log 4 + 1) * (Real.log (Real.log 16) - Real.log (Real.log q)) :=
+    mul_le_mul_of_nonneg_left hD (le_of_lt hC)
+  by_cases h : q < 8
+  · have hsub : (Finset.Ico q 16).filter Nat.Prime
+        ⊆ (Finset.Ico 3 16).filter Nat.Prime :=
+      Finset.filter_subset_filter _ (Finset.Ico_subset_Ico h3 (le_refl _))
+    have hle : ∑ p ∈ (Finset.Ico q 16).filter Nat.Prime, (p : ℝ)⁻¹
+        ≤ ∑ p ∈ (Finset.Ico 3 16).filter Nat.Prime, (p : ℝ)⁻¹ :=
+      Finset.sum_le_sum_of_subset_of_nonneg hsub
+        (fun i _ _ => inv_nonneg.mpr (Nat.cast_nonneg i))
+    have hq7 : (q:ℝ) ≤ 7 := by exact_mod_cast (by omega : q ≤ 7)
+    have h16q : (9:ℝ) ≤ 16 - q := by linarith
+    have hnum : (12673:ℝ)/15015
+        ≤ (2 * Real.log 4 + 1) * (9*5/224) + (6 - (2 * Real.log 4 + 1))/16 := by
+      linarith [C_lo, C_hi]
+    have hbig : (2 * Real.log 4 + 1) * (9*5/224)
+        ≤ (2 * Real.log 4 + 1) * ((16 - q : ℝ)*5/224) := by
+      have hpos : (0:ℝ) ≤ 2 * Real.log 4 + 1 := le_of_lt hC
+      exact mul_le_mul_of_nonneg_left (by linarith) hpos
+    rw [sumInvPrimes_Ico_3_16] at hle
+    linarith
+  · have h8 : 8 ≤ q := by omega
+    have hsub : (Finset.Ico q 16).filter Nat.Prime
+        ⊆ (Finset.Ico 8 16).filter Nat.Prime :=
+      Finset.filter_subset_filter _ (Finset.Ico_subset_Ico h8 (le_refl _))
+    have hle : ∑ p ∈ (Finset.Ico q 16).filter Nat.Prime, (p : ℝ)⁻¹
+        ≤ ∑ p ∈ (Finset.Ico 8 16).filter Nat.Prime, (p : ℝ)⁻¹ :=
+      Finset.sum_le_sum_of_subset_of_nonneg hsub
+        (fun i _ _ => inv_nonneg.mpr (Nat.cast_nonneg i))
+    have hq8 : (8:ℝ) ≤ q := by exact_mod_cast (by omega : 8 ≤ q)
+    have hq15 : (q:ℝ) ≤ 15 := by exact_mod_cast (by omega : q ≤ 15)
+    have h16q : (1:ℝ) ≤ 16 - q := by linarith
+    have hnum : (24:ℝ)/143
+        ≤ (2 * Real.log 4 + 1) * (5/224) + (6 - (2 * Real.log 4 + 1))/16 := by
+      linarith [C_lo, C_hi]
+    have hbig : (2 * Real.log 4 + 1) * (5/224)
+        ≤ (2 * Real.log 4 + 1) * ((16 - q : ℝ)*5/224) := by
+      have hpos : (0:ℝ) ≤ 2 * Real.log 4 + 1 := le_of_lt hC
+      exact mul_le_mul_of_nonneg_left (by linarith) hpos
+    rw [sumInvPrimes_Ico_8_16] at hle
+    linarith
+
 /-! ### Step 3e: the main Mertens-difference bound -/
 
 /-- **Mertens-difference bound with the Abel boundary kept** (§37 item 3,
