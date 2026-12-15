@@ -746,6 +746,131 @@ theorem sumInvPrimes_Ico_ge (L U : ℕ) (hL : 17 ≤ L) (hLU : L < U) :
   linarith
 
 
+/-! ### Step 2e: band mass, lower bound (the density factor)
+
+`Work/FlAttack.md` §20/§19: the peel recursion `winMu_le` divides by the
+band mass `S = ∑_{z^α ≤ p ≤ z^β} 1/(p−1)`, and the density factor
+`ln(1 + w/bot_ℓ)/S_ℓ` keeps its `1/ln z` decay only if `S` is bounded
+BELOW at the scale `Θ(ln(β/α))`.  The shortcut `S ≥ #primes/U` yields only
+`O(1/log z)`, which destroys the decay; the Abel route
+(`sumInvPrimes_Ico_ge`, Step 2d) gives the right scale.
+
+The band is cut at `17` from below so that the Step 2d chain (`17 ≤ L`)
+applies uniformly; the cut removes no prime (there is none in `[16,17)`),
+and for `z^α ≥ 17` it is exactly `⌈z^α⌉`.  The right cut is
+`⌊z^β⌋ + 1`, the same set as `bandPrimes z β` (`Work/FlBand.lean`)
+restricted to `≥ 17` — so `bandPrimesOf ⊆ bandPrimes`, which transfers
+this bound to `bandS` downstream.
+-/
+
+/-- Lower cut of a band: `max 17 ⌈z^bot⌉`.  The `17` cut removes no prime
+(there is none in `[16,17)`) and puts the band in the range where the
+Step 2d chain applies. -/
+noncomputable def bandLo (z : ℕ) (bot : ℝ) : ℕ :=
+  max 17 ⌈(z:ℝ) ^ bot⌉₊
+
+/-- Upper cut (exclusive) of a band: `⌊z^top⌋ + 1`. -/
+noncomputable def bandHi (z : ℕ) (top : ℝ) : ℕ :=
+  ⌊(z:ℝ) ^ top⌋₊ + 1
+
+/-- The cut band: primes `p` with `bandLo z bot ≤ p < bandHi z top`. -/
+noncomputable def bandPrimesOf (z : ℕ) (bot top : ℝ) : Finset ℕ :=
+  (Finset.Ico (bandLo z bot) (bandHi z top)).filter Nat.Prime
+
+/-- Lower bound for the band mass `∑ 1/p` (density factor, §20/§19).
+For a nonempty band this is Step 2d verbatim at `L = bandLo`, `U = bandHi`;
+for an empty band the left side is `≤ 0` and the bound is trivial. -/
+theorem bandInvP_ge (z : ℕ) (bot top : ℝ) :
+    Real.log 2 / 8 * (Real.log (Real.log (bandHi z top - 1)) - Real.log (Real.log (bandLo z bot)))
+      - (2 * Real.log 4 + 1) / Real.log (bandLo z bot - 1)
+    ≤ ∑ p ∈ bandPrimesOf z bot top, (p : ℝ)⁻¹ := by
+  by_cases hlt : bandLo z bot < bandHi z top
+  · -- nonempty band: Step 2d applies verbatim
+    have h17 : 17 ≤ bandLo z bot := le_max_left 17 ⌈(z:ℝ) ^ bot⌉₊
+    show _ ≤ ∑ p ∈ (Finset.Ico (bandLo z bot) (bandHi z top)).filter Nat.Prime, (p : ℝ)⁻¹
+    exact sumInvPrimes_Ico_ge (bandLo z bot) (bandHi z top) h17 hlt
+  · -- empty band: `bandHi ≤ bandLo`, so the left side is `≤ 0`
+    have hge : bandHi z top ≤ bandLo z bot := le_of_not_gt hlt
+    have h17 : 17 ≤ bandLo z bot := le_max_left 17 ⌈(z:ℝ) ^ bot⌉₊
+    have hc : (17:ℝ) ≤ (bandLo z bot : ℝ) := Nat.cast_le.mpr h17
+    have h16 : (16:ℝ) ≤ (bandLo z bot : ℝ) - 1 := by linarith
+    have hB : 0 < Real.log (bandLo z bot - 1) :=
+      (Real.log_pos_iff (x := (bandLo z bot : ℝ) - 1) (by linarith)).mpr (by linarith)
+    have hlog4 : 0 < Real.log 4 := Real.log_pos (by norm_num)
+    have hC : 0 < (2 * Real.log 4 + 1) / Real.log (bandLo z bot - 1) := by
+      have h1 : 0 < 2 * Real.log 4 + 1 := by linarith
+      exact div_pos h1 hB
+    have hsum : ∑ p ∈ bandPrimesOf z bot top, (p : ℝ)⁻¹ = 0 := by
+      show ∑ p ∈ (Finset.Ico (bandLo z bot) (bandHi z top)).filter Nat.Prime, (p : ℝ)⁻¹ = 0
+      rw [Finset.Ico_eq_empty hlt]
+      simp
+    rw [hsum]
+    by_cases hA : 1 < (bandHi z top : ℝ) - 1
+    · -- the upper cut is > 1: `log log (upper) < log log (lower)`
+      have hB0 : 0 < (bandHi z top : ℝ) - 1 := by linarith
+      have hgeR : (bandHi z top : ℝ) ≤ (bandLo z bot : ℝ) := Nat.cast_le.mpr hge
+      have hltR : (bandHi z top : ℝ) - 1 < (bandLo z bot : ℝ) := by linarith
+      have hL0 : 0 < (bandLo z bot : ℝ) := by linarith
+      have h1 : Real.log ((bandHi z top : ℝ) - 1) < Real.log (bandLo z bot) :=
+        Real.log_lt_log hB0 hltR
+      have h2 : 0 < Real.log ((bandHi z top : ℝ) - 1) :=
+        (Real.log_pos_iff (x := (bandHi z top : ℝ) - 1) (le_of_lt hB0)).mpr hA
+      have h4 : Real.log (Real.log (bandHi z top - 1)) < Real.log (Real.log (bandLo z bot)) :=
+        Real.log_lt_log h2 h1
+      have hD : Real.log 2 / 8
+          * (Real.log (Real.log (bandHi z top - 1)) - Real.log (Real.log (bandLo z bot))) < 0 :=
+        mul_neg_of_pos_of_neg
+          (div_pos (Real.log_pos (by norm_num : (1:ℝ) < 2)) (by norm_num)) (by linarith)
+      linarith
+    · -- the upper cut is ≤ 1: the `log log` term is 0
+      have hA' : (bandHi z top : ℝ) - 1 ≤ 1 := le_of_not_gt hA
+      have hc2 : (bandHi z top : ℝ) ≤ 2 := by linarith
+      have hB1 : 1 ≤ bandHi z top := by
+        show 1 ≤ ⌊(z:ℝ) ^ top⌋₊ + 1
+        omega
+      have hcast2 : ((bandHi z top : ℕ) : ℝ) ≤ ((2 : ℕ) : ℝ) := by rwa [Nat.cast_two]
+      have hle2 : bandHi z top ≤ 2 := Nat.cast_le.mp hcast2
+      have h1 : bandHi z top - 1 = 0 ∨ bandHi z top - 1 = 1 := by omega
+      have hcastU : ((bandHi z top - 1 : ℕ) : ℝ) = (bandHi z top : ℝ) - 1 := by
+        rw [Nat.cast_sub hB1]
+        simp
+      have hz : Real.log (Real.log (bandHi z top - 1)) = 0 := by
+        rw [← hcastU]
+        rcases h1 with h1 | h1
+        · rw [h1, Nat.cast_zero, Real.log_zero, Real.log_zero]
+        · rw [h1, Nat.cast_one, Real.log_one, Real.log_zero]
+      have h17e : 1 ≤ Real.log 17 := by
+        have hle : Real.exp 1 ≤ 17 := le_trans (le_of_lt Real.exp_one_lt_three) (by norm_num)
+        have h := Real.log_le_log (Real.exp_pos 1) hle
+        rwa [Real.log_exp] at h
+      have hL1 : 1 ≤ Real.log (bandLo z bot) :=
+        le_trans h17e (Real.log_le_log (by norm_num : 0 < (17:ℝ)) hc)
+      have hL2 : 0 ≤ Real.log (Real.log (bandLo z bot)) := Real.log_nonneg hL1
+      have hD : Real.log 2 / 8
+          * (Real.log (Real.log (bandHi z top - 1)) - Real.log (Real.log (bandLo z bot))) ≤ 0 := by
+        rw [hz]
+        exact mul_nonpos_of_nonneg_of_nonpos
+          (div_nonneg (le_of_lt (Real.log_pos (by norm_num : (1:ℝ) < 2))) (by norm_num))
+          (by linarith)
+      linarith
+
+/-- Lower bound for the band mass in the `1/(p−1)` form used by `winMu_le`:
+same bound, since `1/p ≤ 1/(p−1)` for `p ≥ 17`. -/
+theorem bandMass_ge (z : ℕ) (bot top : ℝ) :
+    Real.log 2 / 8 * (Real.log (Real.log (bandHi z top - 1)) - Real.log (Real.log (bandLo z bot)))
+      - (2 * Real.log 4 + 1) / Real.log (bandLo z bot - 1)
+    ≤ ∑ p ∈ bandPrimesOf z bot top, ((p : ℝ) - 1)⁻¹ := by
+  show _ ≤ ∑ p ∈ (Finset.Ico (bandLo z bot) (bandHi z top)).filter Nat.Prime, ((p : ℝ) - 1)⁻¹
+  refine le_trans (bandInvP_ge z bot top) ?_
+  refine Finset.sum_le_sum fun p hp => ?_
+  have hpi : p ∈ Finset.Ico (bandLo z bot) (bandHi z top) := (Finset.mem_filter.mp hp).1
+  have hp17 : 17 ≤ p :=
+    le_trans (le_max_left 17 ⌈(z:ℝ) ^ bot⌉₊) (Finset.mem_Ico.mp hpi).1
+  have hpR : (17:ℝ) ≤ p := by exact_mod_cast hp17
+  have hpp : 0 < (p:ℝ) := by linarith
+  have hp1 : 0 < (p:ℝ) - 1 := by linarith
+  exact (inv_le_inv₀ hpp hp1).mpr (by linarith)
+
 /-! ### Step 3d: algebraic helpers -/
 
 /-- `a⁻¹ * (C * a / w) = C / w` for `a ≠ 0`. -/
