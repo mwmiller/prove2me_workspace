@@ -1393,6 +1393,284 @@ theorem sumInvPrimes_Ico_split (C : ℝ) (N : ℕ) (hC : 0 < C) (hC6 : C ≤ 6)
       (fun p _ _ => inv_nonneg.mpr (Nat.cast_nonneg p))
   linarith [hle, htail]
 
+/-- **Elementary half-log bound**: `log w ≤ w/2` for every `0 < w`.
+
+Chain: `log w = 2·log √w ≤ 2(√w − 1)` (from `log_le_sub_one_of_pos`) and
+`2(√w − 1) ≤ w/2`, the latter being exactly `4√w ≤ w + 4`, i.e.
+`(√w − 2)² ≥ 0`.  Workhorse behind the manifestly antitone Chebyshev
+ratio `chebE` (§40.5 step 2): it yields `log a ≤ √a` with no calculus. -/
+theorem log_le_half (w : ℝ) (hw : 0 < w) : Real.log w ≤ w / 2 := by
+  have hsq : Real.sqrt w ^ 2 = w := Real.sq_sqrt (le_of_lt hw)
+  have hmain : 0 ≤ (Real.sqrt w - 2) ^ 2 := sq_nonneg _
+  have hlin : 4 * Real.sqrt w ≤ w + 4 := by
+    have h := hmain
+    rw [show (Real.sqrt w - 2) ^ 2 = Real.sqrt w ^ 2 - 4 * Real.sqrt w + 4 by ring] at h
+    linarith [hsq]
+  have hhalf : 2 * (Real.sqrt w - 1) ≤ w / 2 := by linarith
+  have hstep : Real.log (Real.sqrt w) ≤ Real.sqrt w - 1 :=
+    Real.log_le_sub_one_of_pos (Real.sqrt_pos.mpr hw)
+  have hrewrite : Real.log w = 2 * Real.log (Real.sqrt w) := by
+    rw [Real.log_sqrt (le_of_lt hw)]
+    ring
+  linarith
+
+/-- **Key product inequality** behind `chebE`: for `4 ≤ n`,
+
+    √n · √(√n) · log n  ≤  2n.
+
+After dividing by `log 2² · √(√n) · log n > 0` this is exactly the statement
+that the `√n/log²2` remainder term of `pi_le_log4_div` is dominated by the
+`2/(√(√n)·log²2)` term of `chebE`.  Its analytic content is `log a ≤ √a`
+(at `a = √n`), which follows from `log_le_half`. -/
+theorem chebE_key (n : ℕ) (hn : 4 ≤ n) :
+    Real.sqrt (n : ℝ) * Real.sqrt (Real.sqrt (n : ℝ)) * Real.log (n : ℝ)
+      ≤ 2 * (n : ℝ) := by
+  have hx : (4:ℝ) ≤ (n:ℝ) := by exact_mod_cast hn
+  have h0n : 0 ≤ (n:ℝ) := by linarith
+  have ha : 0 < Real.sqrt (n:ℝ) := Real.sqrt_pos.mpr (by linarith)
+  have hsq : Real.sqrt (n:ℝ) ^ 2 = (n:ℝ) := Real.sq_sqrt h0n
+  have hl : Real.log (n:ℝ) = 2 * Real.log (Real.sqrt (n:ℝ)) := by
+    linarith [Real.log_sqrt h0n]
+  have hb : Real.log (Real.sqrt (n:ℝ)) ≤ Real.sqrt (Real.sqrt (n:ℝ)) := by
+    have hrewrite : Real.log (Real.sqrt (n:ℝ))
+        = 2 * Real.log (Real.sqrt (Real.sqrt (n:ℝ))) := by
+      linarith [Real.log_sqrt (Real.sqrt_nonneg (n:ℝ))]
+    rw [hrewrite]
+    linarith [log_le_half (Real.sqrt (Real.sqrt (n:ℝ))) (by positivity)]
+  have hsb : 0 ≤ Real.sqrt (Real.sqrt (n:ℝ)) := Real.sqrt_nonneg _
+  have hprod : Real.sqrt (Real.sqrt (n:ℝ)) * Real.log (Real.sqrt (n:ℝ))
+      ≤ Real.sqrt (n:ℝ) := by
+    have h := mul_le_mul_of_nonneg_left hb hsb
+    have hs2 : Real.sqrt (Real.sqrt (n:ℝ)) * Real.sqrt (Real.sqrt (n:ℝ))
+        = Real.sqrt (n:ℝ) := by
+      rw [← pow_two, Real.sq_sqrt (Real.sqrt_nonneg (n:ℝ))]
+    linarith
+  have hstep : Real.sqrt (n:ℝ)
+      * (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log (Real.sqrt (n:ℝ)))
+      ≤ Real.sqrt (n:ℝ) * Real.sqrt (n:ℝ) :=
+    mul_le_mul_of_nonneg_left hprod (le_of_lt ha)
+  have hnn : Real.sqrt (n:ℝ) * Real.sqrt (n:ℝ) = (n:ℝ) := by
+    rw [← pow_two, hsq]
+  have hnorm : Real.sqrt (n:ℝ) * Real.sqrt (Real.sqrt (n:ℝ)) * Real.log (n:ℝ)
+      = 2 * (Real.sqrt (n:ℝ)
+          * (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log (Real.sqrt (n:ℝ)))) := by
+    rw [hl]
+    ring
+  rw [hnorm]
+  have hle2 : 2 * (Real.sqrt (n:ℝ)
+        * (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log (Real.sqrt (n:ℝ))))
+      ≤ 2 * (Real.sqrt (n:ℝ) * Real.sqrt (n:ℝ)) :=
+    mul_le_mul_of_nonneg_left hstep (by norm_num)
+  rw [hnn] at hle2
+  linarith
+
+/-- **Sharp Chebyshev ratio** (§40.5 step 2, corrected by §40.8):
+
+    chebE n = log 4 · (1 + 4/log n + 2/(√(√n)·log²2)).
+
+For `4 ≤ n` one has `π n ≤ chebE n · n/log n` (`pi_le_chebE`), and — the
+point of writing the third term as `2/√(√n)` rather than the tighter
+`log n/√n` — `chebE` is *manifestly antitone*, so a split at `N` may take
+`C := chebE N` in `sumInvPrimes_Ico_split` without any monotonicity
+calculus.  `chebE n → log 4 = 1.386` and `chebE n ≤ 3.77 = 2·log 4 + 1`
+for `n` beyond a few hundred, i.e. it beats the classical `C₀` the moment
+the head `[q, N)` is charged exactly. -/
+noncomputable def chebE (n : ℕ) : ℝ :=
+  Real.log 4 * (1 + 4 / Real.log (n : ℝ)
+    + 2 / (Real.sqrt (Real.sqrt (n : ℝ)) * Real.log 2 ^ 2))
+
+/-- The division-form skeleton of `pi_le_chebE`: the three terms on the left
+are exactly `pi_le_log4_div`'s right-hand side divided by `n/log n`, and the
+`√n/log²2` remainder is absorbed by `chebE_key`. -/
+theorem chebE_bound (n : ℕ) (hn : 4 ≤ n) :
+    (n : ℝ) / Real.log (n : ℝ) + 4 * (n : ℝ) / Real.log (n : ℝ) ^ 2
+        + Real.sqrt (n : ℝ) / Real.log 2 ^ 2
+      ≤ (1 + 4 / Real.log (n : ℝ)
+        + 2 / (Real.sqrt (Real.sqrt (n : ℝ)) * Real.log 2 ^ 2))
+          * ((n : ℝ) / Real.log (n : ℝ)) := by
+  have hx : (4:ℝ) ≤ (n:ℝ) := by exact_mod_cast hn
+  have hL : 0 < Real.log (n:ℝ) := Real.log_pos (by linarith)
+  have hK2 : 0 < Real.log 2 ^ 2 := by positivity
+  have hR : 0 < Real.sqrt (Real.sqrt (n:ℝ)) :=
+    Real.sqrt_pos.mpr (Real.sqrt_pos.mpr (by linarith))
+  have hkey : Real.sqrt (n:ℝ) / Real.log 2^2
+      ≤ 2 * (n:ℝ) / (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2^2 * Real.log (n:ℝ)) := by
+    rw [div_le_div_iff₀ hK2 (mul_pos (mul_pos hR hK2) hL)]
+    have hass : Real.sqrt (n:ℝ)
+ * (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2^2 * Real.log (n:ℝ))
+        = (Real.sqrt (n:ℝ) * Real.sqrt (Real.sqrt (n:ℝ)) * Real.log (n:ℝ))
+          * Real.log 2^2 := by ring
+    rw [hass]
+    exact mul_le_mul_of_nonneg_right (chebE_key n hn) (le_of_lt hK2)
+  have hexp : (1 + 4 / Real.log (n:ℝ) + 2 / (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2^2))
+      * ((n:ℝ) / Real.log (n:ℝ))
+ = (n:ℝ) / Real.log (n:ℝ) + 4 * (n:ℝ) / Real.log (n:ℝ)^2
+ + 2 * (n:ℝ) / (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2^2 * Real.log (n:ℝ)) := by
+    field_simp
+  rw [hexp]
+  exact add_le_add (le_refl _) hkey
+
+/-- **`E → log 4`** (§40.4): `π n ≤ chebE n · n/log n` for `4 ≤ n`, i.e. the
+`sumInvPrimes_Ico_le*` chain may be fed `C := chebE N` instead of the
+classical `C₀ = 2·log 4 + 1 ≈ 3.77`.  All three ingredients are in mathlib
+(`primeCounting_eq_theta_div_log_add_integral`, `theta_le_log4_mul_x`, and
+the reproved integral bound `pi_le_log4_div`); no recursion, no
+`eventually_primeCounting_le`. -/
+theorem pi_le_chebE (n : ℕ) (hn : 4 ≤ n) :
+    (Nat.primeCounting n : ℝ) ≤ chebE n * (n : ℝ) / Real.log (n : ℝ) := by
+  have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
+  refine le_trans (pi_le_log4_div n hn) ?_
+  rw [show chebE n = Real.log 4 * (1 + 4 / Real.log (n:ℝ)
+        + 2 / (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2^2)) from rfl]
+  have hmul : Real.log 4 * ((1 + 4 / Real.log (n:ℝ)
+          + 2 / (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2^2)) * ((n:ℝ) / Real.log (n:ℝ)))
+      = Real.log 4 * (1 + 4 / Real.log (n:ℝ)
+          + 2 / (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2^2)) * (n:ℝ) / Real.log (n:ℝ) := by
+    simp only [div_eq_mul_inv]
+    ring
+  rw [← hmul]
+  exact mul_le_mul_of_nonneg_left (chebE_bound n hn) h4
+
+/-- `chebE` is antitone from `4` on: both `4/log n` and
+`2/(√(√n)·log²2)` decrease in `n`.  This is the whole reason the third
+term of `chebE` was written as `2/√(√n)` rather than the tighter
+`log n/√n` — no monotonicity calculus is needed to instantiate
+`sumInvPrimes_Ico_split` at `C := chebE N`. -/
+theorem chebE_anti {m n : ℕ} (hm : 4 ≤ m) (hmn : m ≤ n) : chebE n ≤ chebE m := by
+  unfold chebE
+  have hm' : (4:ℝ) ≤ (m:ℝ) := by exact_mod_cast hm
+  have hmn' : (m:ℝ) ≤ (n:ℝ) := by exact_mod_cast hmn
+  have h0m : 0 < (m:ℝ) := by linarith
+  have h0n : 0 < (n:ℝ) := by linarith
+  have hlm : 0 < Real.log (m:ℝ) := Real.log_pos (by linarith)
+  have hln : 0 < Real.log (n:ℝ) := Real.log_pos (by linarith)
+  have hlog : Real.log (m:ℝ) ≤ Real.log (n:ℝ) := Real.log_le_log h0m hmn'
+  have ht1 : 4 / Real.log (n:ℝ) ≤ 4 / Real.log (m:ℝ) := by
+    rw [div_eq_mul_inv, div_eq_mul_inv]
+    exact mul_le_mul_of_nonneg_left ((inv_le_inv₀ hln hlm).mpr hlog) (by norm_num)
+  have hs : Real.sqrt (Real.sqrt (m:ℝ)) ≤ Real.sqrt (Real.sqrt (n:ℝ)) :=
+    Real.sqrt_le_sqrt (Real.sqrt_le_sqrt hmn')
+  have hK2 : 0 < Real.log 2 ^ 2 := by positivity
+  have hp1 : 0 < Real.sqrt (Real.sqrt (m:ℝ)) * Real.log 2 ^ 2 :=
+    mul_pos (Real.sqrt_pos.mpr (Real.sqrt_pos.mpr h0m)) hK2
+  have hp2 : 0 < Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2 ^ 2 :=
+    mul_pos (Real.sqrt_pos.mpr (Real.sqrt_pos.mpr h0n)) hK2
+  have hmle : Real.sqrt (Real.sqrt (m:ℝ)) * Real.log 2 ^ 2
+      ≤ Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2 ^ 2 :=
+    mul_le_mul_of_nonneg_right hs (le_of_lt hK2)
+  have ht2 : 2 / (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2 ^ 2)
+      ≤ 2 / (Real.sqrt (Real.sqrt (m:ℝ)) * Real.log 2 ^ 2) := by
+    rw [div_le_div_iff₀ hp2 hp1]
+    exact mul_le_mul_of_nonneg_left hmle (by norm_num)
+  have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
+  exact mul_le_mul_of_nonneg_left (add_le_add (add_le_add (le_refl _) ht1) ht2) h4
+
+/-- Numerical ceiling `chebE n ≤ 6` for `32 ≤ n` — the side condition `C ≤ 6`
+of `sumInvPrimes_Ico_le_of`.  `Real.log 4 < 1.3863`, `log n ≥ 5·log 2 >
+3.4657`, `√(√n) ≥ 2` and `log²2 > 0.48` give
+`chebE n ≤ 1.3863·(1 + 1.1543 + 2.0834) = 1.3863·4.2377 < 6`. -/
+theorem chebE_le_six {n : ℕ} (hn : 32 ≤ n) : chebE n ≤ 6 := by
+  unfold chebE
+  have hn' : (32:ℝ) ≤ (n:ℝ) := by exact_mod_cast hn
+  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
+    have h : (4:ℝ) = 2 * 2 := by ring
+    rw [h, Real.log_mul (by norm_num) (by norm_num)]
+    ring
+  have hlog4le : Real.log 4 ≤ 1.3863 := by
+    rw [hlog4]
+    have h := Real.log_two_lt_d9
+    have h1 : 2 * Real.log 2 < 2 * 0.6931471808 := mul_lt_mul_of_pos_left h (by norm_num)
+    have h2 : (2:ℝ) * 0.6931471808 < 1.3863 := by norm_num
+    linarith
+  have hLb : (5:ℝ) * Real.log 2 ≤ Real.log (n:ℝ) := by
+    have h32 : Real.log (32:ℝ) = (5:ℝ) * Real.log 2 := by
+      rw [show (32:ℝ) = (2:ℝ) ^ 5 from by norm_num, Real.log_pow]
+      push_cast
+      rfl
+    rw [← h32]
+    exact Real.log_le_log (by norm_num) hn'
+  have hLpos : 0 < Real.log (n:ℝ) := Real.log_pos (by linarith)
+  have h5 : (3.4657359015:ℝ) < Real.log (n:ℝ) := by
+    have h := Real.log_two_gt_d9
+    have hp : (5:ℝ) * 0.6931471803 = 3.4657359015 := by norm_num
+    have hgt : (3.4657359015:ℝ) < (5:ℝ) * Real.log 2 := by
+      calc (3.4657359015:ℝ) = (5:ℝ) * 0.6931471803 := hp.symm
+        _ < (5:ℝ) * Real.log 2 := mul_lt_mul_of_pos_left h (by norm_num)
+    linarith
+  have ht1 : 4 / Real.log (n:ℝ) ≤ 1.1543 := by
+    rw [div_le_iff₀ hLpos]
+    have hp : (4:ℝ) ≤ (1.1543:ℝ) * 3.4657359015 := by norm_num
+    linarith
+  have hbase : 2 ≤ Real.sqrt (Real.sqrt (32:ℝ)) := by
+    have ha : (4:ℝ) ≤ Real.sqrt (32:ℝ) :=
+      (Real.le_sqrt (by norm_num : 0 ≤ (4:ℝ)) (by norm_num : 0 ≤ (32:ℝ))).mpr (by norm_num)
+    have hb : Real.sqrt 4 ≤ Real.sqrt (Real.sqrt (32:ℝ)) := Real.sqrt_le_sqrt ha
+    have hc : (2:ℝ) ≤ Real.sqrt 4 :=
+      (Real.le_sqrt (by norm_num : 0 ≤ (2:ℝ)) (by norm_num : 0 ≤ (4:ℝ))).mpr (by norm_num)
+    linarith
+  have hs : (2:ℝ) ≤ Real.sqrt (Real.sqrt (n:ℝ)) :=
+    le_trans hbase (Real.sqrt_le_sqrt (Real.sqrt_le_sqrt hn'))
+  have hK2 : Real.log 2 ^ 2 > 0.48 := by
+    have h := Real.log_two_gt_d9
+    have h1 : Real.log 2 ^ 2 > 0.6931471803 * Real.log 2 := by
+      rw [pow_two]
+      exact mul_lt_mul_of_pos_right h (Real.log_pos (by norm_num))
+    have h2 : 0.6931471803 * Real.log 2 > 0.6931471803 * 0.6931471803 :=
+      mul_lt_mul_of_pos_left h (by norm_num)
+    have h3 : (0.6931471803:ℝ) * 0.6931471803 > 0.48 := by norm_num
+    linarith
+  have hX : Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2 ^ 2 > 0.96 := by
+    have h1 : (2:ℝ) * Real.log 2 ^ 2
+        ≤ Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2 ^ 2 :=
+      mul_le_mul_of_nonneg_right hs (le_of_lt (by positivity))
+    have h2 : (2:ℝ) * Real.log 2 ^ 2 > (2:ℝ) * 0.48 :=
+      mul_lt_mul_of_pos_left hK2 (by norm_num)
+    have h3 : (2:ℝ) * 0.48 = 0.96 := by norm_num
+    linarith
+  have hpos : 0 < Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2 ^ 2 :=
+    mul_pos (Real.sqrt_pos.mpr (Real.sqrt_pos.mpr (by linarith))) (by positivity)
+  have ht2 : 2 / (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2 ^ 2) ≤ 2.0834 := by
+    rw [div_le_iff₀ hpos]
+    have hp : (2:ℝ) ≤ (2.0834:ℝ) * 0.96 := by norm_num
+    linarith
+  have hbr : (1:ℝ) + 4 / Real.log (n:ℝ)
+      + 2 / (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2 ^ 2) ≤ 4.2377 := by linarith
+  have hnn0 : (0:ℝ) ≤ (1:ℝ) + 4 / Real.log (n:ℝ)
+      + 2 / (Real.sqrt (Real.sqrt (n:ℝ)) * Real.log 2 ^ 2) := by positivity
+  have h := mul_le_mul hlog4le hbr hnn0 (by norm_num : (0:ℝ) ≤ 1.3863)
+  have hle : (1.3863:ℝ) * 4.2377 ≤ 6 := by norm_num
+  linarith
+
+/-- **Split-at-`N` Mertens difference at the sharp Chebyshev ratio** — the
+§40.5/§40.8 package.  `sumInvPrimes_Ico_split` instantiated at
+`C := chebE N`: the head `[3, N)` is an exact finite sum (effective
+coefficient `1`, no Chebyshev feed), only the tail `[N, z)` carries
+`chebE N → log 4`.  The excess over truth is therefore
+`(chebE N − 1)·(log log z − log log N) → 0` as `N → z`, not
+`(log 4 − 1)·(log log z − log log q)` as a single uniform chain would
+give. -/
+theorem sumInvPrimes_Ico_split_E (N z q : ℕ) (h32N : 32 ≤ N)
+    (h3 : 3 ≤ q) (hqN : q < N) (hNz : N < z) :
+    ∑ p ∈ (Ico q z).filter Nat.Prime, (p : ℝ)⁻¹
+      ≤ (∑ p ∈ (Ico 3 N).filter Nat.Prime, (p : ℝ)⁻¹)
+        + chebE N * (Real.log (Real.log ↑z) - Real.log (Real.log ↑N))
+        + chebE N / Real.log ↑z := by
+  have h16N : 16 ≤ N := le_trans (by norm_num) h32N
+  have h4N : 4 ≤ N := le_trans (by norm_num) h32N
+  have hC : 0 < chebE N := by
+    unfold chebE
+    exact mul_pos (Real.log_pos (by norm_num)) (by positivity)
+  refine sumInvPrimes_Ico_split (chebE N) N hC ?_ ?_ q z h3 hqN hNz h16N
+  · exact chebE_le_six h32N
+  · intro n hn
+    have h4n : 4 ≤ n := le_trans h4N hn
+    have h4n' : (4:ℝ) ≤ (n:ℝ) := by exact_mod_cast h4n
+    have hLn : 0 < Real.log (n:ℝ) := Real.log_pos (by linarith)
+    rw [le_div_iff₀ hLn]
+    have h := pi_le_chebE n h4n
+    rw [le_div_iff₀ hLn] at h
+    exact le_trans h (mul_le_mul_of_nonneg_right (chebE_anti h4N hn) (Nat.cast_nonneg _))
+
 /-! ### Step 3f: transfer to the `1/(p−1)` form (§20 density-factor input) -/
 
 /-- **`1/(p−1)` transfer**: for `16 ≤ L < U`,
