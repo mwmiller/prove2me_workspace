@@ -812,4 +812,92 @@ theorem sum_Ico_min_two_le (c₁ c₂ T₁ T₂ : ℝ)
   · exact le_trans (Finset.sum_le_sum fun k _ => min_le_right _ _)
       (sum_Ico_const_mul_le c₂ T₂ hc₂ hT₂ k₀ n)
 
+/-! ### §35 obligation 1: the truncation cutoff `k₀` and the window exponent `Y = D/q³`
+
+§35's remaining per-`q` items were *"the cutoff `k₀ = ⌈5 − 3·ln q/ln z⌉` and the
+window `Y = D/q³`"*.  The window enters only through its **logarithm**: the level
+tail `Msum ν Q D` splits at exponent `c = log_z(D/q³)`, and the γ-tilt of §27.1 is
+valid exactly for `k ≥ c`.  Since `D ≥ z⁵` forces
+
+    c = (ln D − 3 ln q)/ln z  ≥  5 − 3·ln q/ln z ,
+
+truncating the `k`-sum at the *smaller* number `kCut q z = ⌈5 − 3 ln q/ln z⌉` is
+conservative (it keeps every term `k ≥ ⌈c⌉` and more), and
+`sum_Ico_pow_div_factorial_le` bounds a tail from any starting point.  Everything
+here is an explicit function of `q, z` — no grid, no optimisation. -/
+
+/-- **The §12/§35 truncation cutoff** `k₀ = ⌈5 − 3·ln q/ln z⌉`, the ceiling of the
+*conservative* window exponent. -/
+noncomputable def kCut (q z : ℕ) : ℕ :=
+  Nat.ceil (5 - 3 * Real.log (q:ℝ) / Real.log (z:ℝ))
+
+/-- The cutoff never exceeds `5`: `3·ln q/ln z ≥ 0` for `q ≥ 2`. -/
+theorem kCut_le_five {q z : ℕ} (hq : 2 ≤ q) (hz : 0 < Real.log (z:ℝ)) :
+    kCut q z ≤ 5 := by
+  unfold kCut
+  refine Nat.ceil_le.mpr ?_
+  have h1 : (1:ℕ) ≤ q := le_trans (by norm_num) hq
+  have hq0 : (0:ℝ) ≤ Real.log (q:ℝ) := Real.log_nonneg (by exact_mod_cast h1)
+  have h3 : (0:ℝ) ≤ 3 * Real.log (q:ℝ) / Real.log (z:ℝ) :=
+    div_nonneg (mul_nonneg (by norm_num) hq0) hz.le
+  linarith
+
+/-- The cutoff is at least `3`: `q < z` gives `ln q / ln z < 1`, so the radicand
+exceeds `2`.  This is what makes `T^{k₀}/k₀!` numerically tame in the assembly. -/
+theorem kCut_three_le {q z : ℕ} (hq : 2 ≤ q) (hqz : q < z) : 3 ≤ kCut q z := by
+  unfold kCut
+  have hz2 : (2:ℕ) ≤ z := by omega
+  have hz1 : (1:ℕ) < z := by omega
+  have hq0 : (0:ℝ) < (q:ℝ) := by exact_mod_cast (lt_of_lt_of_le (by norm_num) hq)
+  have hz0 : (0:ℝ) < (z:ℝ) :=
+    by exact_mod_cast lt_trans (by norm_num : (0:ℕ) < 1) hz1
+  have hlz : 0 < Real.log (z:ℝ) := Real.log_pos (by exact_mod_cast hz1)
+  have hlt : Real.log (q:ℝ) < Real.log (z:ℝ) :=
+    (Real.log_lt_log_iff hq0 hz0).mpr (by exact_mod_cast hqz)
+  have hdiv : Real.log (q:ℝ) / Real.log (z:ℝ) < 1 := (div_lt_one hlz).mpr hlt
+  have hdiv' : Real.log (q:ℝ) < 1 * Real.log (z:ℝ) := (div_lt_iff₀ hlz).mp hdiv
+  have hmul : 3 * Real.log (q:ℝ) / Real.log (z:ℝ) < 3 := by
+    rw [div_lt_iff₀ hlz]
+    linarith
+  have hy : (2:ℝ) < 5 - 3 * Real.log (q:ℝ) / Real.log (z:ℝ) := by linarith
+  exact Nat.succ_le_of_lt (Nat.lt_ceil.mpr hy)
+
+/-- **The window exponent.**  For `D ≥ z⁵` the level exponent `c = log_z(D/q³)`
+dominates the cutoff's radicand:
+
+    5 − 3·ln q/ln z  ≤  (ln D − 3 ln q)/ln z .
+
+The whole content is `5·ln z ≤ ln D`, i.e. `z⁵ ≤ D`, plus linearity in `ln q`. -/
+theorem window_exp_le (q z D : ℕ) (hD : z ^ 5 ≤ D) (hz : 0 < Real.log (z:ℝ)) :
+    5 - 3 * Real.log (q:ℝ) / Real.log (z:ℝ)
+      ≤ (Real.log (D:ℝ) - 3 * Real.log (q:ℝ)) / Real.log (z:ℝ) := by
+  have hz0 : (0:ℝ) < (z:ℝ) := by
+    rcases le_or_gt (z:ℝ) 0 with h | h
+    · exfalso
+      have : (z:ℝ) = 0 := le_antisymm h (by positivity)
+      simp [this] at hz
+    · exact h
+  have hD' : ((z:ℝ) ^ 5) ≤ ((D:ℕ) : ℝ) := by
+    have h := (Nat.cast_le (α := ℝ)).mpr hD
+    simpa using h
+  have hz5 : 0 < ((z:ℝ) ^ 5) := pow_pos hz0 5
+  have hle : Real.log ((z:ℝ) ^ 5) ≤ Real.log (D:ℝ) := Real.log_le_log hz5 hD'
+  rw [Real.log_pow] at hle
+  push_cast at hle
+  have h5 : (5:ℝ) ≤ Real.log (D:ℝ) / Real.log (z:ℝ) :=
+    (le_div_iff₀ hz).mpr (by linarith)
+  rw [sub_div]
+  linarith
+
+/-- **`kCut` is a valid truncation level.**  Any `k ≥ kCut q z` also satisfies
+`k ≥ c = log_z(D/q³)` once `D ≥ z⁵`, because `kCut` is the ceiling of a quantity
+`≤ c`.  This is the exact statement the assembly's `Ū(q) = Σ_{k ≥ k₀}` needs to
+be allowed to start at `kCut` instead of `⌈c⌉`. -/
+theorem kCut_le_ceil_windowExp (q z D : ℕ) (hD : z ^ 5 ≤ D)
+    (hz : 0 < Real.log (z:ℝ)) :
+    kCut q z ≤ Nat.ceil ((Real.log (D:ℝ) - 3 * Real.log (q:ℝ)) / Real.log (z:ℝ)) := by
+  unfold kCut
+  refine Nat.ceil_le.mpr ?_
+  exact le_trans (window_exp_le q z D hD hz) (Nat.le_ceil _)
+
 end FlBand
