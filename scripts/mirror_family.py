@@ -537,10 +537,16 @@ def create_from_source(src_text, pname, module, log, extra_ok=None):
     mods = filtered_imports(new, module.split('Thm_', 1)[1], set(), extra_ok)
     new = replace_import_block(new, mods)
     if not ATTRIB_RE.search(new):
-        m = re.search(r'^theorem ', new, re.M)
-        new = (new[:m.start()]
-               + f'-- Mirrored from accepted submission for `{pname}`.\n'
-               + new[m.start():])
+        # Attribution is cosmetic: if no top-level `theorem` survives the
+        # rename (lemma-wrapped or namespace-indented source), skip it rather
+        # than crash the whole fetch run.
+        m = re.search(r'^(?:theorem|lemma) ', new, re.M)
+        if m is None:
+            log(f'    WARN  {pname}: no top-level theorem/lemma to annotate')
+        else:
+            new = (new[:m.start()]
+                   + f'-- Mirrored from accepted submission for `{pname}`.\n'
+                   + new[m.start():])
     return new
 
 

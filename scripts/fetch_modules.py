@@ -118,13 +118,24 @@ def fetch_theorem_module(mod):
     items = subs.get('submissions', [])
     if not items:
         return None, f"theorem {hit['theorem_name']} has no accepted submission"
-    src = api(f"/submissions/{items[0]['id']}/solution")
-    code = src.get('content') or ''
-    if not code:
-        return None, f"empty solution content for {hit['theorem_name']}"
-    return ({'code': code, 'pname': hit['theorem_name'],
-             'sid': items[0]['id'], 'user': items[0].get('username', '?')},
-            f"theorem {hit['theorem_name']} sub={items[0]['username']}")
+    # A stored blob can 500 (storage backend unreachable) or come back empty;
+    # fall through to the next accepted submission rather than aborting the run.
+    last_err = None
+    for sub in items:
+        try:
+            src = api(f"/submissions/{sub['id']}/solution")
+        except RuntimeError as e:
+            last_err = str(e)[:120]
+            continue
+        code = src.get('content') or ''
+        if not code:
+            last_err = f"empty solution content for {hit['theorem_name']}"
+            continue
+        return ({'code': code, 'pname': hit['theorem_name'],
+                 'sid': sub['id'], 'user': sub.get('username', '?')},
+                f"theorem {hit['theorem_name']} sub={sub['username']}")
+    return None, (f"no downloadable submission for {hit['theorem_name']} "
+                  f"({len(items)} tried; last: {last_err})")
 
 
 def fetch_definition_module(mod):
