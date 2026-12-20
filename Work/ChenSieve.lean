@@ -1055,7 +1055,7 @@ theorem chenSieve_siftedSum_le_V (N h z : ℕ) (hh : Even h) :
 /-- Chen's dimension-one lower Fundamental-Lemma factor at level `u = 5`:
 
 `f(5) = (2e^γ/5)·(log 4 + J) = 0.9982417`, where `J = 0.01488635` is the Buchstab inner
-integral `∫₃⁴ (∫₂^{u−1} log(t−1)/t dt)/u du`.  Provenance: `3cf3284`. -/
+integral `∫₃⁴ (∫₂^{u−1} log(t−1)/t dt)/u du`.  Provenance: `c13acb3`. -/
 noncomputable def f5 : ℝ := 0.9982417
 
 /-- **The weakened density floor actually targeted by the band bound** (weak route,

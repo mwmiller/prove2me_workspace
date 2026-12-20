@@ -39,7 +39,7 @@ form a genuine cycle that Lean cannot compile.
 Resolution: this is the smallest node in the cycle (7 lines), so the statement
 is kept and only the proof is replaced by `sorry`, dropping the cycle-closing
 import. The original proof is recorded below for restoration and also lives in
-git history (commit `033ddc6`). Note that `sorryAx` then propagates to every
+git history (commit `51d51df`). Note that `sorryAx` then propagates to every
 theorem depending on this one — the other five cycle members and their
 downstream modules — until the cycle is broken by a genuinely new proof of
 one of its edges.

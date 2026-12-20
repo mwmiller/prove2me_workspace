@@ -138,7 +138,7 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
         │   `Work/ChenMertensOne.lean` proves `sumInvPrimes_le : ∑_{p≤N} 1/p ≤ log log N + 1.103`
         │   (split-Abel at 16, `S15 ≤ 1.26874`, `c0 = 0.63`), and `Work/ChenMertensP.lean`
         │   proves **`mertensM_lower : M(z) ≥ 0.28715 / log z` for `z ≥ 16`** (0 sorry each;
-        │   `log P(z) ≥ −(log 4 + 0.09) − log log z`, `R1 ≤ 143/420`); pushed `5ae2321`
+        │   `log P(z) ≥ −(log 4 + 0.09) − log log z`, `R1 ≤ 143/420`); pushed `499c394`
 1.  Zero-free region for ζ(s)  (de la Vallée Poussin)   [complex analysis]
         ├──► 2. PNT                                    [contour integration]
         ├──► 3. Siegel–Walfisz  (PNT in APs, q ≤ log^A x)
@@ -156,7 +156,7 @@ below `(log N)^K` may have `log N / (K log log N)` prime factors — the parity 
         │   instance, the Λ² upper sieve, the lower sieve Mathlib lacks, and
         │   `|A|·V(z) − err ≤ sifted ≤ |A|·V(z) + err`
         ├── ✔ ground set DONE (Chebyshev): `|A| ≥ π N − ω(h) ≥ (log 2 − o(1))·N/log N`
-        ├── ✔ **Rosser certificate DONE (`1fc8cbf`)**: level-`D` weight
+        ├── ✔ **Rosser certificate DONE (`b0bb118`)**: level-`D` weight
         │   `λ(d) = (−1)^{ω(d)}` on `d < D ∧ Adm(D, primeFactors d)` with
         │   `lowerRosserWeight_certificate` (`IsLowerMoebiusOn`), and
         │   `lowerRosserWeight_hasLowerLevelSupport` — so

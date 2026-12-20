@@ -1016,7 +1016,7 @@ cascade bound are formalized.
 4. `rest/V` convergence (§12/§13 program, unchanged);
 5. cascade lemma (`a_{2j} < q^{3^j}`) + count-vector constraints (a)–(e).
 
-## §21. Cascade lemma formalized: `cascade_lt` GREEN (2026-12-12, `9a5e200`)
+## §21. Cascade lemma formalized: `cascade_lt` GREEN (2026-12-12, `42750fa`)
 
 The count-vector constraint (a) (`/tmp/fl2cas2.py` `count_vectors`) is now a
 Lean theorem in `Work/FlScratch.lean`:
@@ -1067,7 +1067,7 @@ theorem cascade_lt {D q : ℕ} {s : Finset ℕ} (hq : 1 ≤ q) (hk : Odd s.card)
 convergence, count-vector constraints (b)–(e), `e_n ≤ τ^n/n!`, `A_k`, E-form
 assembly.
 
-## §22. Count-vector constraints (b)–(e) formalized (2026-12-12, `eb3ae7a`, `3d39f3c`)
+## §22. Count-vector constraints (b)–(e) formalized (2026-12-12, `f838c14`, `beebb3e`)
 
 All five `count_vectors` constraints of `/tmp/fl2cas2.py` are now Lean
 theorems in `Work/FlScratch.lean` (§7 `namespace CountVec`), closing the
@@ -1133,12 +1133,12 @@ recursion's own `u < 1` guard).
 * `pow_add` already points the way you want (`p^(m+n) = p^m * p^n`).
 
 **Status:** count-vector constraints (a)–(e) all closed; peel recursion
-(density factor) closed as `winMu_le` (§7b, commit `ebcad1f`);
+(density factor) closed as `winMu_le` (§7b, commit `82a20c5`);
 Mertens-difference closed as `sumInvPrimes_Ico_le` (§24, `Work/FlMertens.lean`).
 Remaining §20 obligations: box-sum boundedness,
 `rest/V` convergence, `e_n ≤ τ^n/n!`, `A_k`, E-form assembly.
 
-## §23. Peel recursion formalized: `winMu_le` GREEN (2026-12-12, `ebcad1f`)
+## §23. Peel recursion formalized: `winMu_le` GREEN (2026-12-12, `82a20c5`)
 
 **Statement** (`Work/FlScratch.lean` §7b, namespace-free):
 
@@ -1268,7 +1268,7 @@ is *not* obtainable — the explicit theorem gives `2·log 4`).  Budget check:
 ## §25. Window Mertens bound GREEN: `sumInvPrimesSub_one_Ico_le` + `sumInvPrimes_window_le` (2026-12-13)
 
 **File:** `Work/FlMertens.lean` — zero errors, zero warnings.
-Commits: `114e9a0` (Step 3f), `2667e39` (Step 3g).
+Commits: `85390ce` (Step 3f), `b321eda` (Step 3g).
 
 **Step 3f** — `1/(p−1)` transfer (`sumInvPrimesSub_one_Ico_le`, RH-independent):
 
@@ -1331,7 +1331,7 @@ instantiation of `winMu_le`'s `hB` (from `sumInvPrimes_window_le` via
 `Finset.sum_image` + `Real.exp_log`), box-sum boundedness, `rest/V`
 convergence, `e_n ≤ τ^n/n!`, `A_k`, E-form assembly.
 
-## §26. Band model GREEN: `winMu_le` instantiated (2026-12-13, `b0d6465`)
+## §26. Band model GREEN: `winMu_le` instantiated (2026-12-13, `fec5584`)
 
 **File:** `Work/FlBand.lean` — zero errors, zero warnings.
 
@@ -1532,7 +1532,7 @@ of `z`.  Remaining obligations:
    option (a)'s ADM-restricted set remains an alternative, but (b) no longer
    needs the divergent band to fail on its own.
 
-## §28. `A_k` is inert; the assembly is `min(B_k, C_k)` (2026-12-13, `0fa0d8a`)
+## §28. `A_k` is inert; the assembly is `min(B_k, C_k)` (2026-12-13, `a363758`)
 
 **Question.** §17/§18 assemble `Ū(q) = Σ_k min(A_k, B_k, C_k)`.  Does the
 Lean proof have to carry the `A_k` count bound (hockey-stick + the
@@ -1578,7 +1578,7 @@ Linear-in-`ln z` extrapolation to z = 10¹⁶ (`ln z` 16.1 → 36.8) gives
 a 5–13× margin.  A formal asymptotic argument is still owed (see
 obligations), but nothing suggests `A_k` becomes load-bearing.
 
-### Lean landed this section (`df167fa`, `94b1828`, `0fa0d8a`)
+### Lean landed this section (`faddb87`, `45e3f26`, `a363758`)
 
 * `sum_range_choose_eq`, `sum_choose_card_filter_lt` — the sorting-free
   hockey-stick `∑_{m ∈ s} C(#{r < m}, k) = C(|s|, k+1)`.  Kept as the
@@ -1615,7 +1615,7 @@ already keeps `bound/V` under budget.
 
 ### Why a bound is needed at all
 
-`esymm_windowed_le` (§28, commit `0fa0d8a`) turns the windowed tail into
+`esymm_windowed_le` (§28, commit `a363758`) turns the windowed tail into
 `Y^(−α)·(Σ_i sz_i^α·w_i)^k/k!`, and in the band model that last sum is
 exactly `τ_α(q,z) = Σ_{q<p<z} p^α/(p−1)`.  The reference implementation
 computes it *exactly* by anchored log-prefix sums (`build_L` / `log_range` of
@@ -1892,7 +1892,7 @@ Supporting declarations (all green):
 
 ### Remaining §30 obligations
 
-2b. ✅ DONE `eda00f8` — `thetaAbel_comp` + `thetaAbel_JElem` (see §32).
+2b. ✅ DONE `60090d6` — `thetaAbel_comp` + `thetaAbel_JElem` (see §32).
 3. ✅ DONE — `primeTail_le` (see §32); note the §30(∗) correction: the honest
    tail is `∑ p^(γ−1)/(p−1)`, bounded by `(1 + 1/(q−1))·(q−1)^(γ−1)/(1−γ)`.
 4. `q < 16` charge + `γ = 0` / `γ < 0` cases.
@@ -1905,7 +1905,7 @@ Two of the three remaining §30 obligations are now closed in `Work/FlMertens.le
 (`section ThetaAbel`), zero errors/warnings, olean rebuilt, `Work/FlBand.lean`
 re-verified green.
 
-### Obligation 2b — change of variables (`eda00f8`)
+### Obligation 2b — change of variables (`60090d6`)
 
 * `thetaAbel_comp (q b) (16 ≤ q) (q < b) (γ) (0 < γ)`:
   `∫ t in ↑q..↑b, thetaAbelF γ t = ∫ u in (γ*log ↑q)..(γ*log ↑b), exp u / u`.
@@ -2007,7 +2007,7 @@ Proof skeleton:
 5. substitute into `esymm_windowed_le` and take the `min` over `γ ∈ (0,1)` with
    `γ* = n/((0.1n−5)·ln z)` as an explicit function of `z`.
 
-## §33. The provable τ package is COMPLETE (§30 obligations 4a + 4b) and costs ≤0.08% (2026-12-14, `d3b5820`+)
+## §33. The provable τ package is COMPLETE (§30 obligations 4a + 4b) and costs ≤0.08% (2026-12-14, `7a6d516`+)
 
 `Work/FlMertens.lean` `section ThetaAbel` now carries the whole weighted-Mertens
 bound that `esymm_windowed_le` needs.  Four theorems, zero errors/warnings, olean
@@ -2017,8 +2017,8 @@ rebuilt, `Work/FlBand.lean` re-verified green.
 
 | theorem | statement |
 |---|---|
-| `primeTail_le` | `∑_{16≤p<b} p^(γ−1)/(p−1) ≤ (1 + 1/(q−1))·(q−1)^(γ−1)/(1−γ)` (obligation 3, `d554f85`) |
-| `tau_le` | `τ_γ(q,z) ≤ log 4·(JElem(γ log q, γ log z) + q^γ/log q) + tail(q)` for `16 ≤ q`, `0<γ<1` (4a, `d3b5820`) |
+| `primeTail_le` | `∑_{16≤p<b} p^(γ−1)/(p−1) ≤ (1 + 1/(q−1))·(q−1)^(γ−1)/(1−γ)` (obligation 3, `bd302b0`) |
+| `tau_le` | `τ_γ(q,z) ≤ log 4·(JElem(γ log q, γ log z) + q^γ/log q) + tail(q)` for `16 ≤ q`, `0<γ<1` (4a, `7a6d516`) |
 | `sum_prime_Ico_split` | `∑_{q≤p<z} = ∑_{q≤p<m} + ∑_{m≤p<z}` for a prime filter (elementary) |
 | `tau_le_low` | the `q < 16` charge: split at `16`, pay the finitely many small primes **exactly** (no loss), then `tau_le` at `16` |
 | `tau_le_any` | **one entry point**: `c = max q 16`, `low_q = (if q < 16 then ∑_{q≤p<16} … else 0)`, everything else in `c` |
@@ -2059,11 +2059,11 @@ estimate.
 
 ### §30 obligations: status
 
-1. ✅ `JElem` / `integral_exp_div_le_JElem` (`8ad4c13`)
-2. ✅ `thetaAbel` (`d62adc9`)
-2b. ✅ `thetaAbel_comp`, `thetaAbel_JElem` (`eda00f8`)
-3. ✅ `primeTail_le` + the §30(∗) correction (`d554f85`)
-4. ✅ `tau_le`, `tau_le_low`, `tau_le_any` (`d3b5820` + this commit)
+1. ✅ `JElem` / `integral_exp_div_le_JElem` (`b8c8533`)
+2. ✅ `thetaAbel` (`cab0955`)
+2b. ✅ `thetaAbel_comp`, `thetaAbel_JElem` (`60090d6`)
+3. ✅ `primeTail_le` + the §30(∗) correction (`bd302b0`)
+4. ✅ `tau_le`, `tau_le_low`, `tau_le_any` (`7a6d516` + this commit)
 5. ⬜ **γ\* substitution** into `esymm_windowed_le` (`Work/FlBand.lean:511`),
    taking the `min` over `γ ∈ (0,1)` at `γ*(z) = n/((0.1n−5)·ln z)` — §27.1
    item 3.  This is where `tau_le_any` gets consumed.
@@ -2085,7 +2085,7 @@ estimate.
   side is grouped `(a + b) + c` the *first* argument must cover `a + b`, not `a`.
   State the theorem with the grouping you can prove (`a + (b + c)`).
 
-## §34. γ* substitution lands: `B_k` is now fully explicit in Lean (2026-12-14, `6855440`+)
+## §34. γ* substitution lands: `B_k` is now fully explicit in Lean (2026-12-14, `b5c4fb5`+)
 
 §27.1 item 3 / §28 obligation 2 is **closed**.  The chain from the tilt lemma
 to a closed-form `B_k` is now five theorems, zero errors/warnings, oleans
@@ -2114,13 +2114,13 @@ demanded ("Lean picks γ* explicitly as a function of z — no grid").
 
 ### Earlier in this session
 
-* **`levelTail_eq_Msum` / `V_eq_Msum_one`** (`FlScratch`, `d23dc18`): both
+* **`levelTail_eq_Msum` / `V_eq_Msum_one`** (`FlScratch`, `0adc801`): both
   halves of `deficit_split` are `Msum`s at different levels — `levelTail` at
   `D`, `V` at `1`.  `deficit_split` therefore becomes a comparison of two
   `Msum`s, so `Msum_insert`/`Msum_erase`/`Msum_le_one`/`esym` act on the real
   quantity.  New helpers: `chenNu_sifting` (at a sifted prime `ν q = 1/(q−1)`),
   `V_eq_prod_one_sub`.
-* **`tau_le_any`** (`6855440`): §30 obligations 1–4 all green; the exact
+* **`tau_le_any`** (`b5c4fb5`): §30 obligations 1–4 all green; the exact
   small-prime split keeps the provable package within 0.08% of the reference
   `τ` (§33).
 
@@ -2156,7 +2156,7 @@ demanded ("Lean picks γ* explicitly as a function of z — no grid").
 * A `noncomputable def` unfolds by `delta` under `exact`, so
   `theorem foo : … ≤ tauBound … := tau_le_any …` typechecks without `rw`.
 
-## §35. The `B_k` candidates are both closed-form now: `min(B_k(0), B_k(γ*))` (2026-12-14, `dd78312`+)
+## §35. The `B_k` candidates are both closed-form now: `min(B_k(0), B_k(γ*))` (2026-12-14, `e3ad265`+)
 
 Two more `FlBand` lemmas finish the *bound-form* side of §28 obligation 2.
 
@@ -2229,8 +2229,8 @@ one the probe is actually on, and the γ* arm is the one that matters for
 
 1. ~~`k`-sum~~ ✅ §36 (this section);
 2. **cascade `C_k`** for `q < z^{1/3}` — count vectors, `cascade_lt`,
-   constraints (b)–(e) (`eb3ae7a`, `3d39f3c`), density factor (§20), peel
-   recursion `winMu_le` (`ebcad1f`, instantiated `b0d6465`);
+   constraints (b)–(e) (`f838c14`, `beebb3e`), density factor (§20), peel
+   recursion `winMu_le` (`82a20c5`, instantiated `fec5584`);
 3. **staircase sum over `q`** — weights `ν(q)·P(q)` against `V`
    (§12 FL-5 items 2–3: `P(q)/V ≤ c₂·ln z/ln q`, dyadic `α`-cells, prime
    density `dq/(q ln q) → dα/α`);
@@ -2239,7 +2239,7 @@ one the probe is actually on, and the γ* arm is the one that matters for
    (flat/decreasing in `z`, budget `0.1681`, §33) into a proved `≤ 0.1681`
    for all large `z`;
 6. **E-form assembly** (§3b) — still optional; `levelTail_eq_Msum` +
-   `V_eq_Msum_one` (`d23dc18`) make the M-form sufficient.
+   `V_eq_Msum_one` (`0adc801`) make the M-form sufficient.
 
 ### Gotchas recorded (additions)
 
@@ -2503,7 +2503,7 @@ term is absorbed (`√n ≤ ε·n/log n` once `log n ≥ 1/ε`, i.e. `n ≥ e^{1
 
 ## §39. Obligations 3 and 5 are CLOSED — landed in `Work/FlMertens.lean` (2026-12-15)
 
-Commits `11d46f2` (`sumInvPrimes_Ico_low`) and `e150465`
+Commits `e8ac977` (`sumInvPrimes_Ico_low`) and `3c34433`
 (`sumInvPrimes_Ico_le_qz`).  File is 2182 lines, zero errors, zero warnings,
 and stays a **leaf** (imports Mathlib only), so the whole Mertens chain remains
 mathlib-PR-able.
@@ -2591,11 +2591,11 @@ statement holds for all `3 ≤ q < 16`.
 
 | # | obligation | status |
 |---|-----------|--------|
-| 1 | `∑ 1/(p(p−1)) ≤ 1/(q−1)`, `∑ r_p ≤ 1/(2(q−2))` | **proved** (`inv_diff_sum_le`, `inv_sq_sum_le`, `fcfccd2`) — superseded in use by route 2 |
-| 2 | `−ln(1−u) − u ≤ u²/(2(1−u))` | **proved** (`neg_log_one_sub_le`, `fcfccd2`) |
-| 3 | the Mertens-difference lemma (∗) | **CLOSED** `b830676` + `e4a11a2` + `11d46f2` |
-| 4 | `P(q)/V = mertensM(q)/mertensM(z)` Lean identity | **CLOSED** `49fe6b7` (§39.5) |
-| 5 | the `q < N₀` split | **CLOSED** `11d46f2` + `e150465` (§39.3); the `g`-monotonicity claim of §37 is withdrawn and replaced by the exact-cancel split at 16 |
+| 1 | `∑ 1/(p(p−1)) ≤ 1/(q−1)`, `∑ r_p ≤ 1/(2(q−2))` | **proved** (`inv_diff_sum_le`, `inv_sq_sum_le`, `52b63f3`) — superseded in use by route 2 |
+| 2 | `−ln(1−u) − u ≤ u²/(2(1−u))` | **proved** (`neg_log_one_sub_le`, `52b63f3`) |
+| 3 | the Mertens-difference lemma (∗) | **CLOSED** `7b56c20` + `f50d52f` + `e8ac977` |
+| 4 | `P(q)/V = mertensM(q)/mertensM(z)` Lean identity | **CLOSED** `38ea669` (§39.5) |
+| 5 | the `q < N₀` split | **CLOSED** `e8ac977` + `3c34433` (§39.3); the `g`-monotonicity claim of §37 is withdrawn and replaced by the exact-cancel split at 16 |
 | 6 | staircase `Σ_q ν(q)Ū(q)P(q)` + budget `≤ 0.1681` | **OPEN — next** |
 
 Route-2 (`−ln(1−1/(p−1)) ≤ 1/(p−2)`, already proved) with `E = log 4` passes the
@@ -2605,7 +2605,7 @@ extrapolates to `z ≈ 10²⁵`.  **Acceptable**: §27.1 already forces
 `γ*(z) < 1 ⟺ z > e^510 ≈ 10²²¹`, where any of these budgets passes with huge
 margin.  So no sharp Chebyshev is needed.
 
-### 39.5 Obligation 4 closed: the exact prefix ratio (commit `49fe6b7`)
+### 39.5 Obligation 4 closed: the exact prefix ratio (commit `38ea669`)
 
 Section 12 of `Work/FlScratch.lean` (which now imports the `FlMertens` leaf —
 no cycle, `FlMertens` imports only Mathlib) proves the whole chain.  It adds
@@ -2649,13 +2649,13 @@ product degenerate.  With `q ≥ 3` every tail factor satisfies
 Three links, all previously proved:
 
 1. pointwise `−log(1 − ν p) ≤ ν p/(1 − ν p) = 1/(p−2)` — `neg_log_one_sub_le`
-   (`fcfccd2`) plus the new `u_div`, which is `field_simp` over
+   (`52b63f3`) plus the new `u_div`, which is `field_simp` over
    `↑(p−1) − ↑(p−2) = 1`;
 2. `∑_{q≤p<z} 1/(p−2) ≤ ∑ 1/p + 1/(q−1) + 1/(q−2)` — this is exactly
-   `FlMertens.inv_diff_sum_le` (`fcfccd2`), which was written for this purpose
+   `FlMertens.inv_diff_sum_le` (`52b63f3`), which was written for this purpose
    (it is *not* a `∑1/(p−1)` statement as §37 originally guessed);
 3. `∑ 1/p ≤ (2·log 4+1)(loglog z − loglog q) + (2·log 4+1)/log z` —
-   `sumInvPrimes_Ico_le_qz` (`e150465`).
+   `sumInvPrimes_Ico_le_qz` (`3c34433`).
 
 The tail is transported from `{p ∈ siftingPrimes | q ≤ p}` into
 `(Ico q z).filter Nat.Prime` by `sifting_filter_subset`, and the sum is moved
@@ -2669,12 +2669,12 @@ appears **twice** in the per-`q` term `ν(q)·Ū(q)·P(q)/V`, and the two copies
 not the same lemma:
 
 * the **`B_k` base** (`Ū(q)`) is `τ₀ = Σ_{q≤p<z} 1/(p−1)`, bounded by
-  `FlMertens.sumInvPrimesSub_one_Ico_le_qz` (commit `af14536`) as
+  `FlMertens.sumInvPrimesSub_one_Ico_le_qz` (commit `25de311`) as
 
       T_B(q,z) = (2·log 4 + 1)·(log log z − log log q)
                  + (2·log 4 + 1)/log z + 1/(q−1),
 
-  and this is what `FlBand.esymm_windowed_prime_le_zero` (commit `2b401c6`)
+  and this is what `FlBand.esymm_windowed_prime_le_zero` (commit `0cad42b`)
   instantiates — now for **every `3 ≤ q`**, not just `16 ≤ q`, so the finitely
   many low sifted primes `3,5,7,11,13` are covered by the cheap `α = 0` arm
   instead of having to wait for `z > q⁹⁰ ≈ 10¹⁴`;
@@ -2827,7 +2827,7 @@ value of `E`.
 
 ## §40.6  B_k re-measured in log space: the divergence is structural
 
-### 40.6.0  Step 1 LANDED — `FlMertens.pi_le_log4_div` (`52a1b12`)
+### 40.6.0  Step 1 LANDED — `FlMertens.pi_le_log4_div` (`a80a555`)
 
     4 ≤ n  →  π n ≤ log 4 · ( n/log n + 4n/log²n + √n/log²2 )
 
@@ -2953,7 +2953,7 @@ four points.
 
 | # | item | status |
 |---|------|--------|
-| 1 | sharp Chebyshev `pi_le_log4_div` | **DONE** `52a1b12` |
+| 1 | sharp Chebyshev `pi_le_log4_div` | **DONE** `a80a555` |
 | 2 | prefix constant `C₀ → E(N)` via a split at `N ≥ 127` | **CORRECTED** (§40.6.1); needed, but bounded gain ≤ 11× |
 | 3 | `C_k` cascade count-vector + §19 pivot `1/ln z` | **THE WORK** |
 | 4 | large-`z` behaviour of the full assembly (measure or prove convergence) | **OPEN** §40.6.4 |
@@ -3078,7 +3078,7 @@ rising, so `N = 10³⁰` — `head ≈ 4.5`, `E = 1.467` — would give ≈ `1e7
                     + E(N)/log z                       (for q < N ≤ z)
 
 with the head closed by `decide`/`Finset.sum` on a fixed range, and
-`E(N)` from `pi_le_log4_div` (`52a1b12`) at the fixed `N`.  Then re-run the
+`E(N)` from `pi_le_log4_div` (`a80a555`) at the fixed `N`.  Then re-run the
 budget probe at the new constant.
 
 ## §40.9 — the provable `E(N) = chebE(N)` on the split route (probe `/tmp/fl2preE.py`)
@@ -3141,7 +3141,7 @@ olean rebuilt, `FlScratch` + `FlBand` re-verified:
 - `chebE_key (n) (4 ≤ n) : √n·√(√n)·log n ≤ 2n` — analytic content
   `log a ≤ √a` at `a = √n`.
 - `noncomputable def chebE`, `chebE_bound`, `pi_le_chebE` (from
-  `pi_le_log4_div`, `52a1b12`) — **no recursion, no
+  `pi_le_log4_div`, `a80a555`) — **no recursion, no
   `eventually_primeCounting_le`**.
 - `chebE_anti {m n} (4 ≤ m) (m ≤ n) : chebE n ≤ chebE m`.
 - `chebE_le_six {n} (32 ≤ n) : chebE n ≤ 6` — the `C ≤ 6` side condition.
@@ -3156,7 +3156,7 @@ budget asymptotics vs `0.1681`.
 ## 41. FL-2 staircase bridge — the combinatorial half (§3b, §9) LANDED
 
 **Why now.**  §40–§40.9 closed the *analytic* half of obligation 6 (prefix
-constant `C₀ → chebE N`, `d26dadc` + `e7d9734` + `d89b1ed`), but the node-7
+constant `C₀ → chebE N`, `b0c95d9` + `9bba780` + `02b23df`), but the node-7
 target statement is `levelTail z h D + inadTail z h D ≤ staircase` and **no
 Lean theorem connected the two**.  `deficit_split` (`Work/FlScratch.lean:107`)
 writes the deficit as a signed sum over *dead* subsets of `(Ps z h).divisors`;
@@ -3164,7 +3164,7 @@ the assembly `Σ_i ν(q_i)·Ū(q_i)·P(q_i)` of §9 is the unrolled *pairing
 recursion* over the powerset of `siftingPrimes z h`.  Section 13–14 of
 `FlScratch.lean` now builds that bridge's combinatorial half.
 
-### 41.1 What was proved (`f65276e` §13, this commit §14)
+### 41.1 What was proved (`2934647` §13, this commit §14)
 
 All of it is **finite Finset algebra** — no Mertens, no Chebyshev, no
 asymptotics — i.e. node FL-1 in E-form, exactly as §3b/§5 say.
