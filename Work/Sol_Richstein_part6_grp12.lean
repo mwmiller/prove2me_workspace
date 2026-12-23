@@ -1,0 +1,900 @@
+import Definitions.Def_GoldbachSieve
+import Mathlib.Algebra.Ring.Parity
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0951
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0952
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0953
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0954
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0955
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0956
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0957
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0958
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0959
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0960
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0961
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0962
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0963
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0964
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0965
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0966
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0967
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0968
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0969
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0970
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0971
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0972
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0973
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0974
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0975
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1051
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1052
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1053
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1054
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1055
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1056
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1057
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1058
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1059
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1060
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1061
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1062
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1063
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1064
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1065
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1066
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1067
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1068
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1069
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1070
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1071
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1072
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1073
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1074
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1075
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1176
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1177
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1178
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1179
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1180
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1181
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1182
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1183
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1184
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1185
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1186
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1187
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1188
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1189
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1190
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1191
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1192
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1193
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1194
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1195
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1196
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1197
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1198
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1199
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1200
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1501
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1502
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1503
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1504
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1505
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1506
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1507
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1508
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1509
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1510
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1511
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1512
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1513
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1514
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1515
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1516
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1517
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1518
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1519
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1520
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1521
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1522
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1523
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1524
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1525
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1701
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1702
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1703
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1704
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1705
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1706
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1707
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1708
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1709
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1710
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1711
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1712
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1713
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1714
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1715
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1716
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1717
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1718
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1719
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1720
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1721
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1722
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1723
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1724
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1725
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1801
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1802
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1803
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1804
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1805
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1806
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1807
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1808
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1809
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1810
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1811
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1812
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1813
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1814
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1815
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1816
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1817
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1818
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1819
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1820
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1821
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1822
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1823
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1824
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1825
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1876
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1877
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1878
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1879
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1880
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1881
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1882
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1883
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1884
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1885
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1886
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1887
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1888
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1889
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1890
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1891
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1892
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1893
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1894
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1895
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1896
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1897
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1898
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1899
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1900
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1901
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1902
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1903
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1904
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1905
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1906
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1907
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1908
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1909
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1910
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1911
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1912
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1913
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1914
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1915
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1916
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1917
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1918
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1919
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1920
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1921
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1922
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1923
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1924
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1925
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1926
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1927
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1928
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1929
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1930
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1931
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1932
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1933
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1934
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1935
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1936
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1937
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1938
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1939
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1940
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1941
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1942
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1943
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1944
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1945
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1946
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1947
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1948
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1949
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1950
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s01
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s02
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s03
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s04
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s05
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s06
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s07
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s08
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s09
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s10
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s11
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s12
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s13
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s14
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s15
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s16
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s17
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s18
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s19
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s20
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s21
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s22
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s23
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s24
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s25
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s26
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s27
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s28
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s29
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s30
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s31
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s32
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s33
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s34
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s35
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s36
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s37
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s38
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s40
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s41
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s42
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s44
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s45
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s46
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s47
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s49
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s50
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s51
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s52
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s53
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s54
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s55
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s56
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s57
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s58
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s59
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s60
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s62
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s63
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s64
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s65
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s66
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s67
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s68
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s70
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s71
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s72
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s74
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s75
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s79
+import Theorems.Thm_Richstein2001_segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s80
+
+/-! Reduction of `Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12` (blocks [55440000, 55480000)) to 71 contiguous s-children (slot s39, s43, s48, s61, s69, s73, s76, s77, s78 discharged by 225 k-subchildren); a balanced case split on b selects the child, whose statement is the parent's with only the hlo / hhi bounds changed. -/
+
+theorem solution (b : Nat) (hb : b < 400000001)
+    (hlo : 55440000 <= b) (hhi : b < 55480000) :
+    forall (n : Nat), Membership.mem ((Finset.Icc (max 4 (b * 1000000))
+      (min (4 * 10 ^ 14) ((b + 1) * 1000000 - 1))).filter (fun n => Even n)) n ->
+      exists (p : Nat), Membership.mem ((Finset.Icc 2 5569).filter Nat.Prime) p /\
+        exists (q : Nat), Membership.mem (GoldbachSieve.survivors (b * 1000000 - 5569)
+          (min (4 * 10 ^ 14) ((b + 1) * 1000000 - 1)) 20000000) q /\
+          n = p + q := by
+  rcases Nat.lt_or_ge b 55460000 with h39 | h39
+  · rcases Nat.lt_or_ge b 55450000 with h19 | h19
+    · rcases Nat.lt_or_ge b 55445000 with h9 | h9
+      · rcases Nat.lt_or_ge b 55442500 with h4 | h4
+        · rcases Nat.lt_or_ge b 55441500 with h2 | h2
+          · rcases Nat.lt_or_ge b 55441000 with h1 | h1
+            · rcases Nat.lt_or_ge b 55440500 with h0 | h0
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s01 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s02 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s03 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55442000 with h3 | h3
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s04 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s05 b hb (by omega) (by omega)
+        · rcases Nat.lt_or_ge b 55444000 with h7 | h7
+          · rcases Nat.lt_or_ge b 55443500 with h6 | h6
+            · rcases Nat.lt_or_ge b 55443000 with h5 | h5
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s06 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s07 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s08 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55444500 with h8 | h8
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s09 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s10 b hb (by omega) (by omega)
+      · rcases Nat.lt_or_ge b 55447500 with h14 | h14
+        · rcases Nat.lt_or_ge b 55446500 with h12 | h12
+          · rcases Nat.lt_or_ge b 55446000 with h11 | h11
+            · rcases Nat.lt_or_ge b 55445500 with h10 | h10
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s11 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s12 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s13 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55447000 with h13 | h13
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s14 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s15 b hb (by omega) (by omega)
+        · rcases Nat.lt_or_ge b 55449000 with h17 | h17
+          · rcases Nat.lt_or_ge b 55448500 with h16 | h16
+            · rcases Nat.lt_or_ge b 55448000 with h15 | h15
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s16 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s17 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s18 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55449500 with h18 | h18
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s19 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s20 b hb (by omega) (by omega)
+    · rcases Nat.lt_or_ge b 55455000 with h29 | h29
+      · rcases Nat.lt_or_ge b 55452500 with h24 | h24
+        · rcases Nat.lt_or_ge b 55451500 with h22 | h22
+          · rcases Nat.lt_or_ge b 55451000 with h21 | h21
+            · rcases Nat.lt_or_ge b 55450500 with h20 | h20
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s21 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s22 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s23 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55452000 with h23 | h23
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s24 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s25 b hb (by omega) (by omega)
+        · rcases Nat.lt_or_ge b 55454000 with h27 | h27
+          · rcases Nat.lt_or_ge b 55453500 with h26 | h26
+            · rcases Nat.lt_or_ge b 55453000 with h25 | h25
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s26 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s27 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s28 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55454500 with h28 | h28
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s29 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s30 b hb (by omega) (by omega)
+      · rcases Nat.lt_or_ge b 55457500 with h34 | h34
+        · rcases Nat.lt_or_ge b 55456500 with h32 | h32
+          · rcases Nat.lt_or_ge b 55456000 with h31 | h31
+            · rcases Nat.lt_or_ge b 55455500 with h30 | h30
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s31 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s32 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s33 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55457000 with h33 | h33
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s34 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s35 b hb (by omega) (by omega)
+        · rcases Nat.lt_or_ge b 55459000 with h37 | h37
+          · rcases Nat.lt_or_ge b 55458500 with h36 | h36
+            · rcases Nat.lt_or_ge b 55458000 with h35 | h35
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s36 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s37 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s38 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55459500 with h38 | h38
+            · rcases Nat.lt_or_ge b 55459240 with hk1000 | hk1000
+              · rcases Nat.lt_or_ge b 55459120 with hk1001 | hk1001
+                · rcases Nat.lt_or_ge b 55459060 with hk1002 | hk1002
+                  · rcases Nat.lt_or_ge b 55459020 with hk1003 | hk1003
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0951 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55459040 with hk1004 | hk1004
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0952 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0953 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55459080 with hk1005 | hk1005
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0954 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55459100 with hk1006 | hk1006
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0955 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0956 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55459180 with hk1007 | hk1007
+                  · rcases Nat.lt_or_ge b 55459140 with hk1008 | hk1008
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0957 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55459160 with hk1009 | hk1009
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0958 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0959 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55459200 with hk1010 | hk1010
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0960 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55459220 with hk1011 | hk1011
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0961 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0962 b hb (by omega) (by omega)
+              · rcases Nat.lt_or_ge b 55459360 with hk1012 | hk1012
+                · rcases Nat.lt_or_ge b 55459300 with hk1013 | hk1013
+                  · rcases Nat.lt_or_ge b 55459260 with hk1014 | hk1014
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0963 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55459280 with hk1015 | hk1015
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0964 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0965 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55459320 with hk1016 | hk1016
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0966 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55459340 with hk1017 | hk1017
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0967 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0968 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55459420 with hk1018 | hk1018
+                  · rcases Nat.lt_or_ge b 55459380 with hk1019 | hk1019
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0969 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55459400 with hk1020 | hk1020
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0970 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0971 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55459460 with hk1021 | hk1021
+                    · rcases Nat.lt_or_ge b 55459440 with hk1022 | hk1022
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0972 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0973 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55459480 with hk1023 | hk1023
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0974 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k0975 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s40 b hb (by omega) (by omega)
+  · rcases Nat.lt_or_ge b 55470000 with h59 | h59
+    · rcases Nat.lt_or_ge b 55465000 with h49 | h49
+      · rcases Nat.lt_or_ge b 55462500 with h44 | h44
+        · rcases Nat.lt_or_ge b 55461500 with h42 | h42
+          · rcases Nat.lt_or_ge b 55461000 with h41 | h41
+            · rcases Nat.lt_or_ge b 55460500 with h40 | h40
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s41 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s42 b hb (by omega) (by omega)
+            · rcases Nat.lt_or_ge b 55461240 with hk1000 | hk1000
+              · rcases Nat.lt_or_ge b 55461120 with hk1001 | hk1001
+                · rcases Nat.lt_or_ge b 55461060 with hk1002 | hk1002
+                  · rcases Nat.lt_or_ge b 55461020 with hk1003 | hk1003
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1051 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55461040 with hk1004 | hk1004
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1052 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1053 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55461080 with hk1005 | hk1005
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1054 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55461100 with hk1006 | hk1006
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1055 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1056 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55461180 with hk1007 | hk1007
+                  · rcases Nat.lt_or_ge b 55461140 with hk1008 | hk1008
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1057 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55461160 with hk1009 | hk1009
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1058 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1059 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55461200 with hk1010 | hk1010
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1060 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55461220 with hk1011 | hk1011
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1061 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1062 b hb (by omega) (by omega)
+              · rcases Nat.lt_or_ge b 55461360 with hk1012 | hk1012
+                · rcases Nat.lt_or_ge b 55461300 with hk1013 | hk1013
+                  · rcases Nat.lt_or_ge b 55461260 with hk1014 | hk1014
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1063 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55461280 with hk1015 | hk1015
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1064 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1065 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55461320 with hk1016 | hk1016
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1066 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55461340 with hk1017 | hk1017
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1067 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1068 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55461420 with hk1018 | hk1018
+                  · rcases Nat.lt_or_ge b 55461380 with hk1019 | hk1019
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1069 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55461400 with hk1020 | hk1020
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1070 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1071 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55461460 with hk1021 | hk1021
+                    · rcases Nat.lt_or_ge b 55461440 with hk1022 | hk1022
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1072 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1073 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55461480 with hk1023 | hk1023
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1074 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1075 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55462000 with h43 | h43
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s44 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s45 b hb (by omega) (by omega)
+        · rcases Nat.lt_or_ge b 55464000 with h47 | h47
+          · rcases Nat.lt_or_ge b 55463500 with h46 | h46
+            · rcases Nat.lt_or_ge b 55463000 with h45 | h45
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s46 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s47 b hb (by omega) (by omega)
+            · rcases Nat.lt_or_ge b 55463740 with hk1000 | hk1000
+              · rcases Nat.lt_or_ge b 55463620 with hk1001 | hk1001
+                · rcases Nat.lt_or_ge b 55463560 with hk1002 | hk1002
+                  · rcases Nat.lt_or_ge b 55463520 with hk1003 | hk1003
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1176 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55463540 with hk1004 | hk1004
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1177 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1178 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55463580 with hk1005 | hk1005
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1179 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55463600 with hk1006 | hk1006
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1180 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1181 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55463680 with hk1007 | hk1007
+                  · rcases Nat.lt_or_ge b 55463640 with hk1008 | hk1008
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1182 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55463660 with hk1009 | hk1009
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1183 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1184 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55463700 with hk1010 | hk1010
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1185 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55463720 with hk1011 | hk1011
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1186 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1187 b hb (by omega) (by omega)
+              · rcases Nat.lt_or_ge b 55463860 with hk1012 | hk1012
+                · rcases Nat.lt_or_ge b 55463800 with hk1013 | hk1013
+                  · rcases Nat.lt_or_ge b 55463760 with hk1014 | hk1014
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1188 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55463780 with hk1015 | hk1015
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1189 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1190 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55463820 with hk1016 | hk1016
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1191 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55463840 with hk1017 | hk1017
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1192 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1193 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55463920 with hk1018 | hk1018
+                  · rcases Nat.lt_or_ge b 55463880 with hk1019 | hk1019
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1194 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55463900 with hk1020 | hk1020
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1195 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1196 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55463960 with hk1021 | hk1021
+                    · rcases Nat.lt_or_ge b 55463940 with hk1022 | hk1022
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1197 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1198 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55463980 with hk1023 | hk1023
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1199 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1200 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55464500 with h48 | h48
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s49 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s50 b hb (by omega) (by omega)
+      · rcases Nat.lt_or_ge b 55467500 with h54 | h54
+        · rcases Nat.lt_or_ge b 55466500 with h52 | h52
+          · rcases Nat.lt_or_ge b 55466000 with h51 | h51
+            · rcases Nat.lt_or_ge b 55465500 with h50 | h50
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s51 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s52 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s53 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55467000 with h53 | h53
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s54 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s55 b hb (by omega) (by omega)
+        · rcases Nat.lt_or_ge b 55469000 with h57 | h57
+          · rcases Nat.lt_or_ge b 55468500 with h56 | h56
+            · rcases Nat.lt_or_ge b 55468000 with h55 | h55
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s56 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s57 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s58 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55469500 with h58 | h58
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s59 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s60 b hb (by omega) (by omega)
+    · rcases Nat.lt_or_ge b 55475000 with h69 | h69
+      · rcases Nat.lt_or_ge b 55472500 with h64 | h64
+        · rcases Nat.lt_or_ge b 55471500 with h62 | h62
+          · rcases Nat.lt_or_ge b 55471000 with h61 | h61
+            · rcases Nat.lt_or_ge b 55470500 with h60 | h60
+              · rcases Nat.lt_or_ge b 55470240 with hk1000 | hk1000
+                · rcases Nat.lt_or_ge b 55470120 with hk1001 | hk1001
+                  · rcases Nat.lt_or_ge b 55470060 with hk1002 | hk1002
+                    · rcases Nat.lt_or_ge b 55470020 with hk1003 | hk1003
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1501 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55470040 with hk1004 | hk1004
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1502 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1503 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55470080 with hk1005 | hk1005
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1504 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55470100 with hk1006 | hk1006
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1505 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1506 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55470180 with hk1007 | hk1007
+                    · rcases Nat.lt_or_ge b 55470140 with hk1008 | hk1008
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1507 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55470160 with hk1009 | hk1009
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1508 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1509 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55470200 with hk1010 | hk1010
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1510 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55470220 with hk1011 | hk1011
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1511 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1512 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55470360 with hk1012 | hk1012
+                  · rcases Nat.lt_or_ge b 55470300 with hk1013 | hk1013
+                    · rcases Nat.lt_or_ge b 55470260 with hk1014 | hk1014
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1513 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55470280 with hk1015 | hk1015
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1514 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1515 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55470320 with hk1016 | hk1016
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1516 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55470340 with hk1017 | hk1017
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1517 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1518 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55470420 with hk1018 | hk1018
+                    · rcases Nat.lt_or_ge b 55470380 with hk1019 | hk1019
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1519 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55470400 with hk1020 | hk1020
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1520 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1521 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55470460 with hk1021 | hk1021
+                      · rcases Nat.lt_or_ge b 55470440 with hk1022 | hk1022
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1522 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1523 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55470480 with hk1023 | hk1023
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1524 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1525 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s62 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s63 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55472000 with h63 | h63
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s64 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s65 b hb (by omega) (by omega)
+        · rcases Nat.lt_or_ge b 55474000 with h67 | h67
+          · rcases Nat.lt_or_ge b 55473500 with h66 | h66
+            · rcases Nat.lt_or_ge b 55473000 with h65 | h65
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s66 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s67 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s68 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55474500 with h68 | h68
+            · rcases Nat.lt_or_ge b 55474240 with hk1000 | hk1000
+              · rcases Nat.lt_or_ge b 55474120 with hk1001 | hk1001
+                · rcases Nat.lt_or_ge b 55474060 with hk1002 | hk1002
+                  · rcases Nat.lt_or_ge b 55474020 with hk1003 | hk1003
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1701 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55474040 with hk1004 | hk1004
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1702 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1703 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55474080 with hk1005 | hk1005
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1704 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55474100 with hk1006 | hk1006
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1705 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1706 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55474180 with hk1007 | hk1007
+                  · rcases Nat.lt_or_ge b 55474140 with hk1008 | hk1008
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1707 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55474160 with hk1009 | hk1009
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1708 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1709 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55474200 with hk1010 | hk1010
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1710 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55474220 with hk1011 | hk1011
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1711 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1712 b hb (by omega) (by omega)
+              · rcases Nat.lt_or_ge b 55474360 with hk1012 | hk1012
+                · rcases Nat.lt_or_ge b 55474300 with hk1013 | hk1013
+                  · rcases Nat.lt_or_ge b 55474260 with hk1014 | hk1014
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1713 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55474280 with hk1015 | hk1015
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1714 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1715 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55474320 with hk1016 | hk1016
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1716 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55474340 with hk1017 | hk1017
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1717 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1718 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55474420 with hk1018 | hk1018
+                  · rcases Nat.lt_or_ge b 55474380 with hk1019 | hk1019
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1719 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55474400 with hk1020 | hk1020
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1720 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1721 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55474460 with hk1021 | hk1021
+                    · rcases Nat.lt_or_ge b 55474440 with hk1022 | hk1022
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1722 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1723 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55474480 with hk1023 | hk1023
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1724 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1725 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s70 b hb (by omega) (by omega)
+      · rcases Nat.lt_or_ge b 55477500 with h74 | h74
+        · rcases Nat.lt_or_ge b 55476500 with h72 | h72
+          · rcases Nat.lt_or_ge b 55476000 with h71 | h71
+            · rcases Nat.lt_or_ge b 55475500 with h70 | h70
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s71 b hb (by omega) (by omega)
+              · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s72 b hb (by omega) (by omega)
+            · rcases Nat.lt_or_ge b 55476240 with hk1000 | hk1000
+              · rcases Nat.lt_or_ge b 55476120 with hk1001 | hk1001
+                · rcases Nat.lt_or_ge b 55476060 with hk1002 | hk1002
+                  · rcases Nat.lt_or_ge b 55476020 with hk1003 | hk1003
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1801 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55476040 with hk1004 | hk1004
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1802 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1803 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55476080 with hk1005 | hk1005
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1804 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55476100 with hk1006 | hk1006
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1805 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1806 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55476180 with hk1007 | hk1007
+                  · rcases Nat.lt_or_ge b 55476140 with hk1008 | hk1008
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1807 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55476160 with hk1009 | hk1009
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1808 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1809 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55476200 with hk1010 | hk1010
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1810 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55476220 with hk1011 | hk1011
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1811 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1812 b hb (by omega) (by omega)
+              · rcases Nat.lt_or_ge b 55476360 with hk1012 | hk1012
+                · rcases Nat.lt_or_ge b 55476300 with hk1013 | hk1013
+                  · rcases Nat.lt_or_ge b 55476260 with hk1014 | hk1014
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1813 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55476280 with hk1015 | hk1015
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1814 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1815 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55476320 with hk1016 | hk1016
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1816 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55476340 with hk1017 | hk1017
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1817 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1818 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55476420 with hk1018 | hk1018
+                  · rcases Nat.lt_or_ge b 55476380 with hk1019 | hk1019
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1819 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55476400 with hk1020 | hk1020
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1820 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1821 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55476460 with hk1021 | hk1021
+                    · rcases Nat.lt_or_ge b 55476440 with hk1022 | hk1022
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1822 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1823 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55476480 with hk1023 | hk1023
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1824 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1825 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55477000 with h73 | h73
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s74 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s75 b hb (by omega) (by omega)
+        · rcases Nat.lt_or_ge b 55479000 with h77 | h77
+          · rcases Nat.lt_or_ge b 55478500 with h76 | h76
+            · rcases Nat.lt_or_ge b 55478000 with h75 | h75
+              · rcases Nat.lt_or_ge b 55477740 with hk1000 | hk1000
+                · rcases Nat.lt_or_ge b 55477620 with hk1001 | hk1001
+                  · rcases Nat.lt_or_ge b 55477560 with hk1002 | hk1002
+                    · rcases Nat.lt_or_ge b 55477520 with hk1003 | hk1003
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1876 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55477540 with hk1004 | hk1004
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1877 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1878 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55477580 with hk1005 | hk1005
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1879 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55477600 with hk1006 | hk1006
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1880 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1881 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55477680 with hk1007 | hk1007
+                    · rcases Nat.lt_or_ge b 55477640 with hk1008 | hk1008
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1882 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55477660 with hk1009 | hk1009
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1883 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1884 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55477700 with hk1010 | hk1010
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1885 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55477720 with hk1011 | hk1011
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1886 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1887 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55477860 with hk1012 | hk1012
+                  · rcases Nat.lt_or_ge b 55477800 with hk1013 | hk1013
+                    · rcases Nat.lt_or_ge b 55477760 with hk1014 | hk1014
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1888 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55477780 with hk1015 | hk1015
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1889 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1890 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55477820 with hk1016 | hk1016
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1891 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55477840 with hk1017 | hk1017
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1892 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1893 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55477920 with hk1018 | hk1018
+                    · rcases Nat.lt_or_ge b 55477880 with hk1019 | hk1019
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1894 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55477900 with hk1020 | hk1020
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1895 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1896 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55477960 with hk1021 | hk1021
+                      · rcases Nat.lt_or_ge b 55477940 with hk1022 | hk1022
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1897 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1898 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55477980 with hk1023 | hk1023
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1899 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1900 b hb (by omega) (by omega)
+              · rcases Nat.lt_or_ge b 55478240 with hk1000 | hk1000
+                · rcases Nat.lt_or_ge b 55478120 with hk1001 | hk1001
+                  · rcases Nat.lt_or_ge b 55478060 with hk1002 | hk1002
+                    · rcases Nat.lt_or_ge b 55478020 with hk1003 | hk1003
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1901 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55478040 with hk1004 | hk1004
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1902 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1903 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55478080 with hk1005 | hk1005
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1904 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55478100 with hk1006 | hk1006
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1905 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1906 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55478180 with hk1007 | hk1007
+                    · rcases Nat.lt_or_ge b 55478140 with hk1008 | hk1008
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1907 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55478160 with hk1009 | hk1009
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1908 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1909 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55478200 with hk1010 | hk1010
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1910 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55478220 with hk1011 | hk1011
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1911 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1912 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55478360 with hk1012 | hk1012
+                  · rcases Nat.lt_or_ge b 55478300 with hk1013 | hk1013
+                    · rcases Nat.lt_or_ge b 55478260 with hk1014 | hk1014
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1913 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55478280 with hk1015 | hk1015
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1914 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1915 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55478320 with hk1016 | hk1016
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1916 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55478340 with hk1017 | hk1017
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1917 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1918 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55478420 with hk1018 | hk1018
+                    · rcases Nat.lt_or_ge b 55478380 with hk1019 | hk1019
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1919 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55478400 with hk1020 | hk1020
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1920 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1921 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55478460 with hk1021 | hk1021
+                      · rcases Nat.lt_or_ge b 55478440 with hk1022 | hk1022
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1922 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1923 b hb (by omega) (by omega)
+                      · rcases Nat.lt_or_ge b 55478480 with hk1023 | hk1023
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1924 b hb (by omega) (by omega)
+                        · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1925 b hb (by omega) (by omega)
+            · rcases Nat.lt_or_ge b 55478740 with hk1000 | hk1000
+              · rcases Nat.lt_or_ge b 55478620 with hk1001 | hk1001
+                · rcases Nat.lt_or_ge b 55478560 with hk1002 | hk1002
+                  · rcases Nat.lt_or_ge b 55478520 with hk1003 | hk1003
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1926 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55478540 with hk1004 | hk1004
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1927 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1928 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55478580 with hk1005 | hk1005
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1929 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55478600 with hk1006 | hk1006
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1930 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1931 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55478680 with hk1007 | hk1007
+                  · rcases Nat.lt_or_ge b 55478640 with hk1008 | hk1008
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1932 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55478660 with hk1009 | hk1009
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1933 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1934 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55478700 with hk1010 | hk1010
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1935 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55478720 with hk1011 | hk1011
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1936 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1937 b hb (by omega) (by omega)
+              · rcases Nat.lt_or_ge b 55478860 with hk1012 | hk1012
+                · rcases Nat.lt_or_ge b 55478800 with hk1013 | hk1013
+                  · rcases Nat.lt_or_ge b 55478760 with hk1014 | hk1014
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1938 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55478780 with hk1015 | hk1015
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1939 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1940 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55478820 with hk1016 | hk1016
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1941 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55478840 with hk1017 | hk1017
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1942 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1943 b hb (by omega) (by omega)
+                · rcases Nat.lt_or_ge b 55478920 with hk1018 | hk1018
+                  · rcases Nat.lt_or_ge b 55478880 with hk1019 | hk1019
+                    · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1944 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55478900 with hk1020 | hk1020
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1945 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1946 b hb (by omega) (by omega)
+                  · rcases Nat.lt_or_ge b 55478960 with hk1021 | hk1021
+                    · rcases Nat.lt_or_ge b 55478940 with hk1022 | hk1022
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1947 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1948 b hb (by omega) (by omega)
+                    · rcases Nat.lt_or_ge b 55478980 with hk1023 | hk1023
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1949 b hb (by omega) (by omega)
+                      · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_k1950 b hb (by omega) (by omega)
+          · rcases Nat.lt_or_ge b 55479500 with h78 | h78
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s79 b hb (by omega) (by omega)
+            · exact Richstein2001.segmented_sieve_block_witnesses_chunk_1_range_1_part_6_grp12_s80 b hb (by omega) (by omega)
