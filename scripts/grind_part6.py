@@ -68,7 +68,7 @@ def main():
             continue
         consec_fail = 0
         m_id = re.search(r"TARGET_ID=(\S+)", out)
-        m_rng = re.search(r"RANGE=\[(\d+),(\d+)\]", out)
+        m_rng = re.search(r"RANGE=\[(\d+),(\d+)\)", out)
         m_miss = re.search(r"missing/open: \[([^\]]*)\]", out)
         if not (m_id and m_rng):
             results.append((g, "PARSE_FAIL"))
