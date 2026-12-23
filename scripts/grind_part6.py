@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Grind part_6 grp reductions: generate -> explain -> submit, per grp.
+"""Grind Richstein grp reductions: generate -> explain -> submit, per grp.
 
-Skips grps that raced (already Proved).  Continues past individual failures,
-stopping after 3 consecutive ones.
-Usage: grind_part6.py [START_GRP] [END_GRP]
+Skips grps that raced (already Proved) or have no Proved children.
+Continues past individual failures, stopping after 3 consecutive ones.
+Usage: grind_part6.py START_GRP END_GRP [PART]
+  PART defaults to 6.  Output files use the given part number.
 """
 import re
 import subprocess
@@ -11,7 +12,6 @@ import sys
 import time
 
 ROOT = "/Users/matt/git/prove2me_workspace"
-PART = 6
 GEN_TIMEOUT = 2400
 
 
@@ -42,10 +42,11 @@ def run(args, timeout=900):
 def main():
     g0 = int(sys.argv[1]) if len(sys.argv) > 1 else 2
     g1 = int(sys.argv[2]) if len(sys.argv) > 2 else 25
+    PART = int(sys.argv[3]) if len(sys.argv) > 3 else 6
     results = []
     consec_fail = 0
     for g in range(g0, g1 + 1):
-        print(f"\n=== part_6_grp{g:02d} ===", flush=True)
+        print(f"\n=== part_{PART}_grp{g:02d} ===", flush=True)
         refresh_token()
         rc, out = run(["python3", "-u", "scripts/gen_richstein_grp.py",
                        "--part", str(PART), "--grp", str(g),
@@ -113,7 +114,7 @@ def main():
 
     print("\n=== SUMMARY ===", flush=True)
     for g, s in results:
-        print(f"  part_6_grp{g:02d}: {s}", flush=True)
+        print(f"  part_{PART}_grp{g:02d}: {s}", flush=True)
 
 
 if __name__ == "__main__":
