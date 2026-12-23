@@ -58,6 +58,12 @@ def main():
                 consec_fail = 0
                 print(f"--> grp{g:02d} raced, skipping", flush=True)
                 continue
+            if "not Proved" in out or "usable: 0" in out:
+                results.append((g, "BLOCKED"))
+                consec_fail = 0
+                print(f"--> grp{g:02d} has no Proved children -- skipping",
+                      flush=True)
+                continue
             results.append((g, "GEN_FAIL"))
             consec_fail += 1
             print(f"--> grp{g:02d} generator failed "
