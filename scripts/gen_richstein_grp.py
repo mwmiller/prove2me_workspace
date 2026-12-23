@@ -249,8 +249,13 @@ def main():
     assert old_pfx not in out, "template group name remains"
     for i in missing:
         assert not re.search(rf"_s{i:02d}\b", out), f"s{i:02d} still referenced"
+    # thresholds must lie in the target window; the statement also carries
+    # fixed 8-digit constants (e.g. the survivors step 20000000) which are
+    # not case-split points and are exempt.
+    EXEMPT = {20000000}
     ths = sorted({int(x) for x in re.findall(r"\b\d{8}\b", out)})
-    assert ths and min(ths) >= LO and max(ths) <= HI, f"thresholds out of range: {ths}"
+    bad = [t for t in ths if not (LO <= t <= HI) and t not in EXEMPT]
+    assert not bad, f"thresholds out of range: {bad}"
     n_s = len(re.findall(rf"_{new_pfx}_s\d{{2}} b hb", out))
     n_k = len(re.findall(rf"_{new_pfx}_k\d{{4}} b hb", out))
     assert n_s == len(usable), f"leaf count {n_s} != usable {len(usable)}"
