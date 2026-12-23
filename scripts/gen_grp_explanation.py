@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Write the math-paper explanation for a part_5 grp reduction submission.
+"""Write the math-paper explanation for a Richstein grp reduction submission.
 
-Usage: gen_grp_explanation.py GRP LO HI MISSING_SLOTS [OUTPATH]
+Usage: gen_grp_explanation.py GRP LO HI MISSING_SLOTS [PART] [OUTPATH]
   MISSING_SLOTS: comma-separated s-slot numbers, or "-" if none.
+  PART: which part_N family the grp belongs to (default 5).
 """
 import sys
 
@@ -10,7 +11,8 @@ grp = int(sys.argv[1])
 lo = int(sys.argv[2])
 hi = int(sys.argv[3])
 missing = [] if sys.argv[4] == "-" else [int(x) for x in sys.argv[4].split(",")]
-out = sys.argv[5] if len(sys.argv) > 5 else f"/tmp/richstein_grp{grp:02d}_explanation.md"
+part = int(sys.argv[5]) if len(sys.argv) > 5 else 5
+out = sys.argv[6] if len(sys.argv) > 6 else f"/tmp/richstein_grp{grp:02d}_explanation.md"
 
 n_coarse = 80 - len(missing)
 n_fine = 25 * len(missing)
@@ -21,7 +23,7 @@ if missing:
         first = (i - 1) * 25 + 1
         parts.append(
             "the window $b \\in [" + str(lo + (i - 1) * 500) + ", "
-            + str(lo + i * 500) + ")$ of slot $\\texttt{s" + f"{i:02d}" + "$ "
+            + str(lo + i * 500) + ")$ of slot $\\texttt{s" + f"{i:02d}" + "}$ "
             "is instead tiled by the $25$ finer sub-witnesses "
             "$\\texttt{k" + f"{first:04d}" + "}, \\dots, \\texttt{k"
             + f"{first + 24:04d}" + "}$, each covering $20$ consecutive "
@@ -41,8 +43,8 @@ if missing:
     coarse_desc = (
         str(n_coarse) + " of these sub-ranges are dispatched directly to the "
         "corresponding already-established sub-witnesses "
-        "$\\texttt{part\\_5\\_grp" + f"{grp:02d}" + "\\_s01}$ through "
-        "$\\texttt{part\\_5\\_grp" + f"{grp:02d}" + "\\_s80}$ (excluding "
+        f"$\\texttt{{part\\_{part}\\_grp" + f"{grp:02d}" + "\\_s01}$ through "
+        f"$\\texttt{{part\\_{part}\\_grp" + f"{grp:02d}" + "\\_s80}$ (excluding "
         + slot_list + ")"
     )
 else:
@@ -50,8 +52,8 @@ else:
     coarse_desc = (
         "all $80$ of these sub-ranges are dispatched directly to the "
         "corresponding already-established sub-witnesses "
-        "$\\texttt{part\\_5\\_grp" + f"{grp:02d}" + "\\_s01}$ through "
-        "$\\texttt{part\\_5\\_grp" + f"{grp:02d}" + "\\_s80}$"
+        f"$\\texttt{{part\\_{part}\\_grp" + f"{grp:02d}" + "\\_s01}$ through "
+        f"$\\texttt{{part\\_{part}\\_grp" + f"{grp:02d}" + "\\_s80}$"
     )
 
 text = (

@@ -80,7 +80,7 @@ def main():
         missing = missing or "-"
 
         rc, out = run(["python3", "-u", "scripts/gen_grp_explanation.py",
-                       str(g), lo, hi, missing])
+                       str(g), lo, hi, missing, str(PART)])
         if rc != 0:
             results.append((g, "EXPL_FAIL"))
             print(out, flush=True)
