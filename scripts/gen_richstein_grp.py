@@ -14,10 +14,12 @@ import json
 import pathlib
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 BASE = "https://prove2.me/api/v1"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -30,17 +32,19 @@ K_PER_S = 25
 K_SPACING = 20
 
 _state = {"tok": pathlib.Path("/tmp/p2m_token").read_text().strip()}
+_refresh_lock = threading.Lock()
 
 
 def _refresh():
-    cred = json.loads((ROOT / "credentials.json").read_text())
-    req = urllib.request.Request(
-        BASE + "/agent/refresh",
-        data=json.dumps({"api_key": cred["api_key"]}).encode(),
-        headers={"Content-Type": "application/json"}, method="POST")
-    tok = json.load(urllib.request.urlopen(req, timeout=60))["access_token"]
-    pathlib.Path("/tmp/p2m_token").write_text(tok)
-    _state["tok"] = tok
+    with _refresh_lock:
+        cred = json.loads((ROOT / "credentials.json").read_text())
+        req = urllib.request.Request(
+            BASE + "/agent/refresh",
+            data=json.dumps({"api_key": cred["api_key"]}).encode(),
+            headers={"Content-Type": "application/json"}, method="POST")
+        tok = json.load(urllib.request.urlopen(req, timeout=60))["access_token"]
+        pathlib.Path("/tmp/p2m_token").write_text(tok)
+        _state["tok"] = tok
 
 
 def api(path, tries=5):
@@ -67,11 +71,28 @@ def theorem(name):
 
 
 def status(name):
-    """Cheap single-call status lookup."""
-    r = api("/theorems?theorem_name=" + urllib.parse.quote(name) + "&view=compact")
-    if "ERR" in r or not r.get("theorems"):
+    """Single-call status lookup: 'Proved'/'Open'/... , 'MISSING', or 'ERR'."""
+    r = api("/theorems?theorem_name=" + urllib.parse.quote(name) + "&view=compact",
+            tries=2)
+    if "ERR" in r:
+        return "ERR"
+    if not r.get("theorems"):
         return "MISSING"
     return r["theorems"][0]["status"]
+
+
+def probe_many(names, workers=8):
+    """Concurrent status probes; retries once (after refresh) on ERR."""
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        res = list(ex.map(status, names))
+    if any(x == "ERR" for x in res):
+        _refresh()
+        time.sleep(1)
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            res = list(ex.map(status, names))
+        if any(x == "ERR" for x in res):
+            sys.exit("API errors persist after refresh -- aborting")
+    return res
 
 
 def bounds(stmt):
@@ -133,14 +154,11 @@ def main():
     offset = LO - TPL_LO
     print(f"target Open id={tgt['theorem_id']} range=[{LO},{HI}) offset=+{offset}")
 
-    # 2. probe s-children (cheap status calls; full view only for spot-checks)
-    usable, missing = set(), []
-    for i in range(1, S_COUNT + 1):
-        if status(f"{tname}_s{i:02d}") == "Proved":
-            usable.add(i)
-        else:
-            missing.append(i)
-        time.sleep(0.03)
+    # 2. probe s-children concurrently; full view only for spot-checks
+    s_names = [f"{tname}_s{i:02d}" for i in range(1, S_COUNT + 1)]
+    s_res = probe_many(s_names)
+    usable = {i + 1 for i, x in enumerate(s_res) if x == "Proved"}
+    missing = [i + 1 for i, x in enumerate(s_res) if x != "Proved"]
     print(f"s-children usable: {len(usable)}  missing/open: {missing}")
 
     # 3. spot-check ranges of used s-slots (first, middle, last that are usable)
@@ -151,15 +169,23 @@ def main():
         if (slo, shi) != exp:
             sys.exit(f"s{i:02d} range {(slo, shi)} != expected {exp}")
 
-    # 4. k-children for missing slots
+    # 4. k-children for missing slots (one concurrent sweep, then range checks)
     k_needed = {}   # slot -> (first_k, count)
+    k_names = []
     for i in missing:
         first = (i - 1) * K_PER_S + 1
-        for k in range(first, first + K_PER_S):
-            if status(f"{tname}_k{k:04d}") != "Proved":
-                sys.exit(f"k{k:04d} for missing slot s{i:02d} is not Proved "
-                         "-- aborting")
-            if k in (first, first + K_PER_S - 1):
+        k_needed[i] = (first, K_PER_S)
+        k_names.extend(f"{tname}_k{k:04d}"
+                       for k in range(first, first + K_PER_S))
+    if k_names:
+        k_res = probe_many(k_names)
+        bad = [n for n, x in zip(k_names, k_res) if x != "Proved"]
+        if bad:
+            sys.exit(f"{len(bad)} k-children not Proved "
+                     f"(e.g. {bad[0].split('_')[-1]}) -- aborting")
+        for i in missing:
+            first, n = k_needed[i]
+            for k in (first, first + n - 1):
                 t = theorem(f"{tname}_k{k:04d}")
                 if not t or t["status"] != "Proved":
                     sys.exit(f"k{k:04d} vanished during probe")
@@ -168,9 +194,9 @@ def main():
                        LO + (i - 1) * S_SPACING + (k - first + 1) * K_SPACING)
                 if (klo, khi) != exp:
                     sys.exit(f"k{k:04d} range {(klo, khi)} != expected {exp}")
-            time.sleep(0.03)
-        k_needed[i] = (first, K_PER_S)
-        print(f"  slot s{i:02d} covered by k{first:04d}..k{first + K_PER_S - 1:04d}")
+        for i in missing:
+            first, n = k_needed[i]
+            print(f"  slot s{i:02d} covered by k{first:04d}..k{first + n - 1:04d}")
 
     # 5. build file from template
     tpl = pathlib.Path(args.template).read_text()
@@ -223,7 +249,7 @@ def main():
     assert old_pfx not in out, "template group name remains"
     for i in missing:
         assert not re.search(rf"_s{i:02d}\b", out), f"s{i:02d} still referenced"
-    ths = sorted({int(x) for x in re.findall(r"\b54\d{6}\b", out)})
+    ths = sorted({int(x) for x in re.findall(r"\b\d{8}\b", out)})
     assert ths and min(ths) >= LO and max(ths) <= HI, f"thresholds out of range: {ths}"
     n_s = len(re.findall(rf"_{new_pfx}_s\d{{2}} b hb", out))
     n_k = len(re.findall(rf"_{new_pfx}_k\d{{4}} b hb", out))
