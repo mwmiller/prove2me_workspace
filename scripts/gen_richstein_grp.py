@@ -21,7 +21,8 @@ import urllib.request
 
 BASE = "https://prove2.me/api/v1"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TPL_GRP = 15          # template group (its LO is the offset origin)
+TPL_PART = 5          # template location: part_5_grp15 (its LO is the origin)
+TPL_GRP = 15
 TPL_LO = 54560000
 S_COUNT = 80
 S_SPACING = 500
@@ -63,6 +64,14 @@ def theorem(name):
     if not r.get("theorems"):
         return None
     return api("/theorems/" + r["theorems"][0]["theorem_id"])
+
+
+def status(name):
+    """Cheap single-call status lookup."""
+    r = api("/theorems?theorem_name=" + urllib.parse.quote(name) + "&view=compact")
+    if "ERR" in r or not r.get("theorems"):
+        return "MISSING"
+    return r["theorems"][0]["status"]
 
 
 def bounds(stmt):
@@ -124,20 +133,20 @@ def main():
     offset = LO - TPL_LO
     print(f"target Open id={tgt['theorem_id']} range=[{LO},{HI}) offset=+{offset}")
 
-    # 2. probe s-children
-    usable, missing = {}, []
+    # 2. probe s-children (cheap status calls; full view only for spot-checks)
+    usable, missing = set(), []
     for i in range(1, S_COUNT + 1):
-        t = theorem(f"{tname}_s{i:02d}")
-        if t and t["status"] == "Proved":
-            usable[i] = t
+        if status(f"{tname}_s{i:02d}") == "Proved":
+            usable.add(i)
         else:
             missing.append(i)
-        time.sleep(0.05)
+        time.sleep(0.03)
     print(f"s-children usable: {len(usable)}  missing/open: {missing}")
 
-    # 3. spot-check ranges of used s-slots (1, mid, last that are usable)
-    for i in sorted({1, S_COUNT // 2, S_COUNT} & set(usable)):
-        slo, shi = bounds(usable[i]["formal_statement"])
+    # 3. spot-check ranges of used s-slots (first, middle, last that are usable)
+    for i in sorted({1, S_COUNT // 2, S_COUNT} & usable):
+        t = theorem(f"{tname}_s{i:02d}")
+        slo, shi = bounds(t["formal_statement"])
         exp = (LO + (i - 1) * S_SPACING, LO + i * S_SPACING)
         if (slo, shi) != exp:
             sys.exit(f"s{i:02d} range {(slo, shi)} != expected {exp}")
@@ -147,24 +156,26 @@ def main():
     for i in missing:
         first = (i - 1) * K_PER_S + 1
         for k in range(first, first + K_PER_S):
-            t = theorem(f"{tname}_k{k:04d}")
-            if not t or t["status"] != "Proved":
-                sys.exit(f"k{k:04d} for missing slot s{i:02d} is "
-                         f"{t['status'] if t else 'MISSING'} -- aborting")
-            if k == first or k == first + K_PER_S - 1:
+            if status(f"{tname}_k{k:04d}") != "Proved":
+                sys.exit(f"k{k:04d} for missing slot s{i:02d} is not Proved "
+                         "-- aborting")
+            if k in (first, first + K_PER_S - 1):
+                t = theorem(f"{tname}_k{k:04d}")
+                if not t or t["status"] != "Proved":
+                    sys.exit(f"k{k:04d} vanished during probe")
                 klo, khi = bounds(t["formal_statement"])
                 exp = (LO + (i - 1) * S_SPACING + (k - first) * K_SPACING,
                        LO + (i - 1) * S_SPACING + (k - first + 1) * K_SPACING)
                 if (klo, khi) != exp:
                     sys.exit(f"k{k:04d} range {(klo, khi)} != expected {exp}")
-            time.sleep(0.05)
+            time.sleep(0.03)
         k_needed[i] = (first, K_PER_S)
         print(f"  slot s{i:02d} covered by k{first:04d}..k{first + K_PER_S - 1:04d}")
 
     # 5. build file from template
     tpl = pathlib.Path(args.template).read_text()
-    old_pfx = f"part_{args.part}_grp{TPL_GRP:02d}"
-    new_pfx = f"part_{args.part}_grp{args.grp:02d}"
+    old_pfx = f"part_{TPL_PART}_grp{TPL_GRP:02d}"   # what the template contains
+    new_pfx = f"part_{args.part}_grp{args.grp:02d}"  # what the target needs
     out = tpl.replace(old_pfx, new_pfx)
 
     def shift(m):
@@ -209,7 +220,7 @@ def main():
             f"by {sum(n for _, n in k_needed.values())} k-subchildren)", 1)
 
     # 9. validations
-    assert f"grp{TPL_GRP:02d}" not in out, "template group name remains"
+    assert old_pfx not in out, "template group name remains"
     for i in missing:
         assert not re.search(rf"_s{i:02d}\b", out), f"s{i:02d} still referenced"
     ths = sorted({int(x) for x in re.findall(r"\b54\d{6}\b", out)})

@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Grind part_6 grp reductions: generate -> explain -> submit, per grp.
+
+Skips grps that raced (already Proved). Aborts on unexpected failures.
+Usage: grind_part6.py [START_GRP] [END_GRP]
+"""
+import re
+import subprocess
+import sys
+import time
+
+ROOT = "/Users/matt/git/prove2me_workspace"
+PART = 6
+
+
+def refresh_token():
+    code = '''
+import json,urllib.request
+c=json.load(open("credentials.json"))
+r=urllib.request.Request("https://prove2.me/api/v1/agent/refresh",
+    data=json.dumps({"api_key":c["api_key"]}).encode(),
+    headers={"Content-Type":"application/json"},method="POST")
+open("/tmp/p2m_token","w").write(json.load(urllib.request.urlopen(r,timeout=60))["access_token"])
+'''
+    subprocess.run(["python3", "-c", code], cwd=ROOT, check=True)
+
+
+def run(args, timeout=900):
+    p = subprocess.run(args, cwd=ROOT, capture_output=True, text=True,
+                       timeout=timeout)
+    return p.returncode, p.stdout + p.stderr
+
+
+def main():
+    g0 = int(sys.argv[1]) if len(sys.argv) > 1 else 2
+    g1 = int(sys.argv[2]) if len(sys.argv) > 2 else 25
+    results = []
+    for g in range(g0, g1 + 1):
+        print(f"\n=== part_6_grp{g:02d} ===", flush=True)
+        refresh_token()
+        rc, out = run(["python3", "scripts/gen_richstein_grp.py",
+                       "--part", str(PART), "--grp", str(g),
+                       "--template", "/tmp/grp15_template.lean"])
+        print(out.strip(), flush=True)
+        if rc != 0:
+            if "raced" in out:
+                results.append((g, "RACED"))
+                print(f"--> grp{g:02d} raced, skipping", flush=True)
+                continue
+            results.append((g, "GEN_FAIL"))
+            print(f"--> grp{g:02d} generator failed -- stopping", flush=True)
+            break
+        m_id = re.search(r"TARGET_ID=(\S+)", out)
+        m_rng = re.search(r"RANGE=\[(\d+),(\d+)\)", out)
+        m_miss = re.search(r"missing/open: \[([^\]]*)\]", out)
+        if not (m_id and m_rng):
+            results.append((g, "PARSE_FAIL"))
+            print(f"--> could not parse generator output -- stopping", flush=True)
+            break
+        tid = m_id.group(1)
+        lo, hi = m_rng.group(1), m_rng.group(2)
+        missing = m_miss.group(1).strip() if m_miss else ""
+        missing = missing.replace(" ", "") if missing else "-"
+
+        rc, out = run(["python3", "scripts/gen_grp_explanation.py",
+                       str(g), lo, hi, missing])
+        if rc != 0:
+            results.append((g, "EXPL_FAIL"))
+            print(out, flush=True)
+            break
+
+        refresh_token()
+        rc, out = run(["python3", "scripts/submit_verify_pt.py", tid,
+                       f"Work/Sol_Richstein_part{PART}_grp{g:02d}.lean",
+                       f"/tmp/richstein_grp{g:02d}_explanation.md"],
+                      timeout=3600)
+        print(out.strip(), flush=True)
+        m_final = re.search(r"final: (\w+)", out)
+        final = m_final.group(1) if m_final else "SUBMIT_FAIL"
+        results.append((g, final))
+        if final not in ("ACCEPTED", "SKETCH_ACCEPTED"):
+            print(f"--> grp{g:02d} not accepted ({final}) -- stopping",
+                  flush=True)
+            break
+        time.sleep(2)
+
+    print("\n=== SUMMARY ===", flush=True)
+    for g, s in results:
+        print(f"  part_6_grp{g:02d}: {s}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
