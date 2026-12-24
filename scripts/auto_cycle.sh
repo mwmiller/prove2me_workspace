@@ -1,6 +1,8 @@
 #!/bin/zsh
-# Auto cycle: probe every Open chunk_1_range_1_part_N grp for Proved
-# children, grind the viable ones, then commit + push accepted solutions.
+# Auto cycle: race-first pipeline (scripts/race_cycle.py) -- sweeps every
+# Open Richstein grp, generates candidates in parallel *during* the sweep,
+# submits each ready file immediately (smallest first, with retries), then
+# commits + pushes accepted solutions.
 set -u
 cd /Users/matt/git/prove2me_workspace || exit 1
 
@@ -22,33 +24,6 @@ LOG=/tmp/auto_cycle_last.log
 
 {
   echo "=== auto cycle $(date '+%Y-%m-%d %H:%M:%S') ==="
-
-  # 1. probe all Open grps platform-wide (prints CANDIDATE lines)
-  python3 -u scripts/sweep_open_grps.py
-
-  # 2. grind each candidate of a chunk_1_range_1_part_N family
-  grep -E '^CANDIDATE chunk_1_range_1_part_[0-9]+_grp[0-9]+' "$LOG" \
-    | sed -E 's/.*part_([0-9]+)_grp([0-9]+).*/\1 \2/' \
-    | sort -u \
-    | while read -r p g; do
-        echo "--- grinding part_$p grp$g ---"
-        python3 -u scripts/grind_part6.py "$g" "$g" "$p"
-      done
-
-  # 3. commit + push files whose grps were ACCEPTED this cycle
-  FILES=$(grep -E '^  part_[0-9]+_grp[0-9]+: ACCEPTED$' "$LOG" \
-    | sed -E 's/^  part_([0-9]+)_grp([0-9]+): ACCEPTED$/Work\/Sol_Richstein_part\1_grp\2.lean/' \
-    | while read -r f; do [ -f "$f" ] && echo "$f"; done)
-  if [ -n "$FILES" ]; then
-    echo "committing:"; echo "$FILES"
-    git add $FILES
-    if ! git diff --cached --quiet; then
-      NAMES=$(echo "$FILES" | sed 's|Work/Sol_Richstein_||; s|\.lean||' | tr '\n' ' ')
-      git commit -m "Richstein reductions auto-cycle: $NAMES" \
-        && (git push origin main || (git pull --rebase origin main && git push origin main))
-    fi
-  else
-    echo "no ACCEPTED this cycle"
-  fi
+  python3 -u scripts/race_cycle.py
   echo "=== cycle done $(date '+%H:%M:%S') ==="
 } 2>&1 | tee "$LOG"
