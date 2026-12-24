@@ -148,11 +148,10 @@ def generate(part, grp):
 
 def submitter():
     while True:
-        item = ready_q.get()
-        if item is None:
+        _, _, j = ready_q.get()
+        if j is None:  # sentinel (sorts last via +inf size)
             ready_q.task_done()
             return
-        _, _, j = item
         part, grp = j["part"], j["grp"]
         final = "SUBMIT_FAIL"
         for attempt in range(1, SUBMIT_TRIES + 1):
@@ -188,8 +187,11 @@ def scan_open_grps():
     open_grps = []
 
     def page(off):
-        return api(f"/theorems?status=Open&view=compact&limit=200"
-                   f"&offset={off}")
+        try:
+            return api(f"/theorems?status=Open&view=compact&limit=200"
+                       f"&offset={off}")
+        except Exception:
+            return {"ERR": "fail"}
 
     off = 0
     while off < 200000:
@@ -198,10 +200,17 @@ def scan_open_grps():
             pages = list(ex.map(page, wave))
         got_short = False
         for o, r in zip(wave, pages):
-            if "ERR" in r:
+            outer = 0
+            while "ERR" in r and outer < 3:
+                outer += 1
+                time.sleep(2 * outer)
                 r = page(o)
-                if "ERR" in r:
-                    raise RuntimeError(f"page offset {o} failed twice")
+            if "ERR" in r:
+                # transient outage or past the end of the list: keep what
+                # we have rather than losing the whole cycle
+                print(f"  WARNING: page offset {o} failed -- stopping scan "
+                      f"({len(open_grps)} grps so far)", flush=True)
+                return open_grps
             ts = r.get("theorems", [])
             for t in ts:
                 nm = t["theorem_name"]
@@ -274,7 +283,9 @@ def main():
         print("waiting for generators...", flush=True)
         gen_pool.shutdown(wait=True)
         for _ in range(SUBMIT_WORKERS):
-            ready_q.put(None)
+            # +inf size sorts after every real job; unique seq avoids
+            # ever comparing the None payload
+            ready_q.put((float("inf"), next(seq), None))
         for t in submitters:
             t.join()
 
