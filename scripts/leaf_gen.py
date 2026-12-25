@@ -1,0 +1,633 @@
+#!/usr/bin/env python3
+"""Generate a Richstein k-leaf (20-block) solution file.
+
+Walk strategy per block (exactly mirrors RSFrame.seg):
+  pos = C b - 8190, M = 0; at each state compute
+    h0 = first uncovered even offset >= lo (lo = start - pos, Nat.sub)
+  and stop when pos <= fin, fin - pos <= 32768 and [lo, fin-pos) covered.
+  Otherwise choose the largest even d <= min(h0, fin-pos, 8190) with
+    q = pos + d - 3 prime and a valid certOK certificate (a, R, ps);
+  on dead ends, backtrack (resume scanning below the previously chosen d).
+
+Cert construction for prime q (certOK q a R ps in RSFrame_lib):
+  R | q-1, 1 <= R <= 8388607 (23-bit G field), F = (q-1)/R = prodP * fr,
+  q < (F+1)^2, fr and all pair bases prime (<= 15425888400 / 32767),
+  a^((q-1)/f) != 1 mod q for f = fr and every pair base (zOK), a in {2,3}.
+  Choose fr = a prime factor of q-1 (largest first); primes > 32767 other
+  than fr are forced into R; prodP grown from small primes until
+  F >= isqrt(q) and R <= 8388607.
+
+Emission substitutes generated data into scripts/leaf_template.lean (the
+byte-exact structure of accepted leaf_k0001.lean).
+
+Usage:
+  leaf_gen.py --base 60160260 --out /tmp/leaf_k0014.lean
+  leaf_gen.py --test-cert /tmp/leaf_k0001.lean [--test-base 60000000]
+"""
+import argparse
+import functools
+import itertools
+import math
+import os
+import pathlib
+import pickle
+import random
+import sys
+import time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import leaf_sim                                    # noqa: E402
+from leaf_sim import SPM3, EV, simulate, parse_lean_data  # noqa: E402
+
+# exact primality for our ranges (n < 3.3e24): same results as trial division,
+# ~100x faster -- patches leaf_sim.fOK/certOK used by the self-check.
+_MASK = (1 << 32768) - 1
+SMALL_LIMIT = 15425888400     # fOK upper bound for fr / pair bases
+R_LIMIT = 8388608             # R field is 23 bits in the G header
+BASE_LIMIT = 32767            # pair base field is 15 bits
+EXP_LIMIT = 15                # pair exp field is 4 bits
+D_LIMIT = 8190                # d field is 13 bits, d must be even
+CHUNK_STEPS = 80
+FUEL_SLACK = 5
+
+_MR_BASES = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37)
+_SMALL_PRIMES = []
+
+
+def _sieve(limit=200000):
+    flags = bytearray([1]) * (limit + 1)
+    flags[0] = flags[1] = 0
+    for i in range(2, int(limit ** 0.5) + 1):
+        if flags[i]:
+            flags[i * i::i] = bytearray(len(flags[i * i::i]))
+    _SMALL_PRIMES.extend(i for i in range(limit + 1) if flags[i])
+
+
+_sieve()
+
+
+def is_prime(n):
+    if n < 2:
+        return False
+    if n % 2 == 0:
+        return n == 2
+    # trial division only to 1000; Miller-Rabin (deterministic below
+    # 3.3e24) handles the rest -- identical results, ~100x faster
+    for p in (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59,
+              61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127,
+              131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191,
+              193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257,
+              263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331,
+              337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401,
+              409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467,
+              479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563,
+              569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631,
+              641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709,
+              719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797,
+              809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877,
+              881, 883, 887, 907, 911, 919, 929, 937, 941, 947, 953, 967,
+              971, 977, 983, 991, 997):
+        if n % p == 0:
+            return n == p
+    d, s = n - 1, 0
+    while d % 2 == 0:
+        d //= 2
+        s += 1
+    for a in _MR_BASES:
+        x = pow(a, d, n)
+        if x == 1 or x == n - 1:
+            continue
+        for _ in range(s - 1):
+            x = x * x % n
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+
+leaf_sim.is_prime = is_prime  # speed up fOK/certOK in the exact self-check
+
+
+def _rho(n):
+    if n % 2 == 0:
+        return 2
+    if n % 3 == 0:
+        return 3
+    while True:
+        c = random.randrange(1, n)
+        f = lambda x: (x * x + c) % n
+        x = y = random.randrange(0, n)
+        d = 1
+        while d == 1:
+            x = f(x)
+            y = f(f(y))
+            d = math.gcd(abs(x - y), n)
+        if d != n:
+            return d
+
+
+def factor(n):
+    """Complete prime factorization of n >= 1 as {p: exp}."""
+    small = tuple(p for p in _SMALL_PRIMES if p <= 997)
+    fac = {}
+    stack = [n]
+    while stack:
+        m = stack.pop()
+        if m == 1:
+            continue
+        for p in small:
+            if p * p > m:
+                break
+            while m % p == 0:
+                fac[p] = fac.get(p, 0) + 1
+                m //= p
+        if m == 1:
+            continue
+        if is_prime(m):
+            fac[m] = fac.get(m, 0) + 1
+            continue
+        d = _rho(m)
+        stack.append(d)
+        stack.append(m // d)
+    return fac
+
+
+# ---------------------------------------------------------------- certOK
+
+def _zok(q, a, fr, bases):
+    """True iff a^((q-1)/f) != 1 mod q for f = fr and each pair base."""
+    if pow(a, (q - 1) // fr, q) == 1:
+        return False
+    for b in bases:
+        if pow(a, (q - 1) // b, q) == 1:
+            return False
+    return True
+
+
+def _all_prods(fac, lb):
+    """All (val, ps): val | avail, lb <= val, <=3 distinct primes,
+    exp <= 15 per pair; single-prime powers up to exp 30 are expressed
+    as two pairs. Sorted fewest-bases-first, then by value."""
+    items = sorted(fac, reverse=True)
+    out = []
+    for r in (1, 2, 3):
+        for combo in itertools.combinations(items, r):
+            mx = 1
+            for p in combo:
+                mx *= p ** min(fac[p], 30 if r == 1 else 15)
+            if mx < lb:
+                continue
+            if r == 1 and fac[combo[0]] > 15:
+                # one prime with high multiplicity: allow exp up to 30
+                # via a second pair of the same base
+                p = combo[0]
+                for k in range(1, min(fac[p], 30) + 1):
+                    v = p ** k
+                    if v >= lb:
+                        ps = ([(p, 15), (p, k - 15)] if k > 15
+                              else [(p, k)])
+                        out.append((v, ps))
+                continue
+            ranges = [range(1, min(fac[p], 15) + 1) for p in combo]
+            for exps in itertools.product(*ranges):
+                v = 1
+                for p, e in zip(combo, exps):
+                    v *= p ** e
+                if v >= lb:
+                    out.append((v, list(zip(combo, exps))))
+    out.sort(key=lambda t: (len(t[1]), t[0]))
+    return out[:3000]
+
+
+def build_cert(q):
+    """Return (a, R, ps) with certOK q a R ps, or None."""
+    fac = factor(q - 1)
+    if any(p > SMALL_LIMIT for p in fac):
+        return None                      # cannot be fr, too big for R
+    isq = math.isqrt(q)
+    for fr in sorted(fac, reverse=True):
+        if fr > SMALL_LIMIT:
+            continue
+        rem = dict(fac)
+        rem[fr] -= 1
+        if rem[fr] == 0:
+            del rem[fr]
+        forced = 1
+        avail_fac = {}
+        for p, e in rem.items():
+            if p > BASE_LIMIT:
+                forced *= p ** e         # cannot be a pair base -> R
+            else:
+                avail_fac[p] = e
+        if forced >= R_LIMIT:
+            continue
+        avail = 1
+        for p, e in avail_fac.items():
+            avail *= p ** e
+        lb = max(1, (isq + fr - 1) // fr,
+                 (forced * avail + R_LIMIT - 1 - 1) // (R_LIMIT - 1))
+        if lb > avail:
+            continue
+        # fr-zOK is independent of prodP: determine viable a's first
+        viable = [a for a in (2, 3) if pow(a, (q - 1) // fr, q) != 1]
+        if not viable:
+            continue
+        opts = _all_prods(avail_fac, lb) if lb <= avail else []
+        if lb <= 1:
+            opts = [(1, [])] + opts
+        for val, ps in opts:
+            if avail % val:
+                continue
+            R = forced * (avail // val)
+            if not (1 <= R < R_LIMIT):
+                continue
+            F = fr * val
+            if not q < (F + 1) * (F + 1):
+                continue
+            bases = [b for b, _ in ps]
+            for a in viable:
+                if _zok(q, a, fr, bases) and leaf_sim.certOK(q, a, R, ps):
+                    return (a, R, ps)
+    return None
+
+
+# ---------------------------------------------------------------- walk
+
+class WalkFail(Exception):
+    pass
+
+
+def _state_h0(pos, M, start):
+    lo = start - pos if start >= pos else 0
+    Z = (~M) & EV & _MASK & (~((1 << lo) - 1) & _MASK)
+    return (Z & -Z).bit_length() - 1 if Z else 32768
+
+
+def _has_prime(cpos, ch, ct):
+    """Does the child state have at least one prime step (or is it stoppable)?"""
+    cap = min(ch, ct, D_LIMIT)
+    d = cap - (cap & 1)
+    while d >= 2:
+        if is_prime(cpos + d - 3):
+            return True
+        d -= 2
+    return False
+
+
+def _candidates(pos, M, h0, t, start, fin, order, floor=0, seed=0):
+    """Viable step lengths at (pos, M), in trial order.
+
+    Returns a list of d values.  Every returned d has prime q = pos+d-3 and a
+    child state that can stop or take at least one further step.
+    order = 'd_desc' : largest d first (greedy progress)
+    order = 'h0_desc': largest child headroom h0' first (keeps the walk alive)
+    floor: drop candidates whose child headroom h0' < floor (unless that
+    would leave nothing).
+    seed: nonzero -> break equal-h0 ties pseudo-randomly (deterministic in
+    pos, so a restart explores a different route through tight corridors).
+    """
+    if pos > fin:
+        return []
+    cap = min(h0, t, D_LIMIT)
+    cap -= cap & 1
+    out = []
+    d = 2
+    while d <= cap:
+        q = pos + d - 3
+        if is_prime(q):
+            cM = (M >> d) | SPM3
+            cpos = pos + d
+            ch = _state_h0(cpos, cM, start)
+            ct = fin - cpos
+            stop = ct <= 32768 and ch >= ct
+            if (stop or _has_prime(cpos, ch, ct)):
+                out.append((ch, d))
+        d += 2
+    if floor > 0:
+        kept = [x for x in out if x[0] >= floor]
+        if kept:
+            out = kept
+    if order == "h0_desc":
+        if seed:
+            rng = random.Random((seed * 1000003) ^ (pos & 0xFFFFFFFF))
+            out.sort(key=lambda x: (-x[0], rng.random()))
+        else:
+            out.sort(key=lambda x: (-x[0], -x[1]))
+    else:
+        out.sort(key=lambda x: -x[1])
+    return [d for _, d in out]
+
+
+def walk_block(b, max_steps=15000, max_backtracks=500000, progress=None,
+               order="h0_desc", floor=0, seed=0, stall_bt=0):
+    start = b * 1000000
+    fin = start + 1000000
+    pos = start - 8190
+    M = 0
+    steps = []
+    stack = []          # (pos, M, next_candidate_index, len(steps))
+    cand = None         # candidate list for the current state
+    idx = 0
+    backtracks = 0
+    ncand = ncert = npush = 0
+    max_path = 0
+    bt_at_best = 0      # backtracks since the path last grew
+    while True:
+        h0 = _state_h0(pos, M, start)
+        t = fin - pos
+        if pos <= fin and t <= 32768 and h0 >= t:
+            if progress:
+                progress(len(steps), backtracks, pos - start, done=True)
+            return steps, pos - start, M
+        if cand is None:
+            cand = _candidates(pos, M, h0, t, start, fin, order, floor, seed)
+        found = None
+        cert = None
+        while idx < len(cand):
+            d = cand[idx]
+            idx += 1
+            ncand += 1
+            cert = build_cert(pos + d - 3)
+            ncert += 1
+            if cert:
+                found = d
+                break
+        if found is not None:
+            a, R, ps = cert
+            npush += 1
+            stack.append((pos, M, idx, len(steps)))
+            steps.append((found, a, R, ps))
+            if len(steps) > max_path:
+                max_path = len(steps)
+                bt_at_best = backtracks
+            M = (M >> found) | SPM3
+            pos += found
+            cand = None
+            idx = 0
+            if progress and len(steps) % 1000 == 0:
+                progress(len(steps), backtracks, pos - start, done=False)
+            if len(steps) > max_steps:
+                raise WalkFail(f"b={b}: step cap exceeded")
+            continue
+        if not stack:
+            raise WalkFail(f"b={b}: exhausted at off {pos - start} "
+                           f"path={len(steps)} maxpath={max_path}")
+        pos, M, idx, slen = stack.pop()
+        steps = steps[:slen]
+        cand = None
+        backtracks += 1
+        if backtracks % 5000 == 0:
+            print(f"    ...bt={backtracks} path={len(steps)} "
+                  f"off={pos - start} ncand={ncand} ncert={ncert} "
+                  f"push={npush} maxpath={max_path}", flush=True)
+        if stall_bt and backtracks - bt_at_best > stall_bt:
+            raise WalkFail(f"b={b}: stalled off={pos - start} path={len(steps)} "
+                           f"maxpath={max_path} bt={backtracks}")
+        if backtracks > max_backtracks:
+            raise WalkFail(f"b={b}: backtrack cap exceeded path={len(steps)} "
+                           f"maxpath={max_path}")
+
+
+# ---------------------------------------------------------------- encoding
+
+def encode_chunk(chunk):
+    """chunk: list of (d, a, R, ps) -> single G value (trailing rem 0)."""
+    G = 0
+    for d, a, R, ps in reversed(chunk):
+        hdr = d | ((a - 2) << 13) | (len(ps) << 14) | (R << 16)
+        payload = hdr
+        for j, (base, e) in enumerate(ps):
+            payload |= (base | (e << 15)) << (39 + 19 * j)
+        G = payload | (G << (39 + 19 * len(ps)))
+    return G
+
+
+def decode_chunk(G, n):
+    """Decode the first n steps out of G (round-trip verification)."""
+    out = []
+    g = G
+    for _ in range(n):
+        d = g & 8191
+        a = 2 + ((g >> 13) & 1)
+        npairs = (g >> 14) & 3
+        R = (g >> 16) & 8388607
+        payload = g >> 39
+        ps = []
+        for j in range(npairs):
+            ch = (payload >> (19 * j)) & 0x7FFFF
+            ps.append((ch & 32767, (ch >> 15) & 15))
+        out.append((d, a, R, ps))
+        g = payload >> (19 * npairs)
+    return out, g
+
+
+def encode_me(M):
+    h = format(M, "x")
+    k = len(h) - len(h.rstrip("5"))
+    hexpart = h[: len(h) - k] or "0"
+    return f"(0x{hexpart} * 16 ^ {k} + run5 {k})"
+
+
+def gen_block(b, progress=None, order="h0_desc", floor=0, max_steps=40000,
+              seed=0, stall_bt=0, max_backtracks=500000):
+    steps, peoff, Me = walk_block(b, max_steps=max_steps, progress=progress,
+                                  order=order, floor=floor, seed=seed,
+                                  stall_bt=stall_bt,
+                                  max_backtracks=max_backtracks)
+    chunks = [steps[i:i + CHUNK_STEPS] for i in range(0, len(steps), CHUNK_STEPS)]
+    ds = []
+    for c in chunks:
+        G = encode_chunk(c)
+        got, rem = decode_chunk(G, len(c))
+        want = [(d, a, R, ps) for d, a, R, ps in c]
+        if got != want or rem != 0:
+            raise WalkFail(f"b={b}: encode round-trip failed")
+        ds.append(G)
+    fuel = len(steps) + len(chunks) + FUEL_SLACK
+    return ds, peoff, Me, fuel, len(steps), len(chunks)
+
+
+CACHE_DIR = pathlib.Path("/tmp/leafgen_cache")
+
+
+def gen_block_cached(b, order="h0_desc", floor=0, attempts=4,
+                     stall_bt=20000, max_backtracks=150000, max_steps=40000):
+    """gen_block with per-block pickle cache and seeded restarts.
+
+    Each retry reseeds the candidate tie-break, so a walk stuck in a
+    backtrack pocket explores a different route on the next attempt.
+    """
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cpath = CACHE_DIR / f"b{b}_{order}_f{floor}.pkl"
+    if cpath.exists():
+        try:
+            with open(cpath, "rb") as f:
+                res = pickle.load(f)
+            print(f"  b={b}: cache hit ({res[4]} steps, {res[5]} chunks)",
+                  flush=True)
+            return res
+        except Exception as e:            # corrupt cache -> regenerate
+            print(f"  b={b}: cache unreadable ({e}), regenerating", flush=True)
+    last_err = None
+    for attempt in range(attempts):
+        t0 = time.time()
+
+        def prog(nsteps, bt, off, done, _b=b, _a=attempt):
+            tag = "DONE" if done else "step"
+            print(f"  b={_b} a={_a} {tag} steps={nsteps} bt={bt} off={off} "
+                  f"({time.time() - t0:.0f}s)", flush=True)
+
+        try:
+            res = gen_block(b, progress=prog, order=order, floor=floor,
+                            max_steps=max_steps, seed=attempt,
+                            stall_bt=stall_bt,
+                            max_backtracks=max_backtracks)
+            with open(cpath, "wb") as f:
+                pickle.dump(res, f, protocol=pickle.HIGHEST_PROTOCOL)
+            print(f"  b={b}: OK on attempt {attempt} "
+                  f"({res[4]} steps, {res[5]} chunks, {time.time() - t0:.0f}s)",
+                  flush=True)
+            return res
+        except WalkFail as e:
+            last_err = e
+            print(f"  b={b}: attempt {attempt} failed after "
+                  f"{time.time() - t0:.0f}s: {e}", flush=True)
+    raise WalkFail(f"b={b}: all {attempts} attempts failed: {last_err}")
+
+
+# ---------------------------------------------------------------- emission
+
+TEMPLATE = pathlib.Path(__file__).resolve().parent / "leaf_template.lean"
+
+
+def emit(base, rows_ds, peoffs, mes, fuels, out):
+    tpl = TEMPLATE.read_text()
+    ds_line = "[" + ",".join(
+        "[" + ",".join(f"0x{v:x}" for v in row) + "]" for row in rows_ds
+    ) + "]"
+    pe_line = "[" + ", ".join(map(str, peoffs)) + "]"
+    me_line = "[" + ", ".join(mes) + "]"
+    fu_line = "[" + ", ".join(map(str, fuels)) + "]"
+    head, sep, tail = tpl.partition("def DS : List (List Nat) := @@DS@@\n")
+    if not sep:
+        raise SystemExit("template marker not found")
+    # rebase bounds FIRST, while the tail still has markers and no data
+    # (MES/PEOFFS values must never be touched by the numeric replacement)
+    tail = tail.replace("60000000", str(base))
+    tail = tail.replace("60000020", str(base + 20))
+    tail = tail.replace("@@PEOFFS@@", pe_line, 1)
+    tail = tail.replace("@@MES@@", me_line, 1)
+    tail = tail.replace("@@FUELS@@", fu_line, 1)
+    if "@@" in tail:
+        raise SystemExit("unreplaced template marker")
+    src = head + "def DS : List (List Nat) := " + ds_line + "\n" + tail
+    pathlib.Path(out).write_text(src)
+    return out
+
+
+# ---------------------------------------------------------------- main
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--base", type=int, help="first block index (e.g. 60160260)")
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--test-cert", default=None,
+                    help="regression: rebuild certs for a leaf's step q's")
+    ap.add_argument("--test-base", type=int, default=60000000)
+    ap.add_argument("--test-blocks", type=int, default=2)
+    ap.add_argument("--blocks", type=int, default=20)
+    ap.add_argument("--order", default="h0_desc",
+                    choices=["h0_desc", "d_desc"])
+    ap.add_argument("--floor", type=int, default=0)
+    ap.add_argument("--workers", type=int,
+                    default=min(8, os.cpu_count() or 4))
+    ap.add_argument("--attempts", type=int, default=4,
+                    help="seeded restarts per block before giving up")
+    ap.add_argument("--stall-bt", type=int, default=20000,
+                    help="abort an attempt after this many backtracks "
+                         "without path growth (0 = off)")
+    args = ap.parse_args()
+
+    if args.test_cert:
+        rows, peoffs, mes, fuels = parse_lean_data(args.test_cert)
+        from leaf_sim import decode_G
+        base = args.test_base
+        ok = fail = 0
+        for blk in range(min(len(rows), args.test_blocks)):
+            pos = (base + blk) * 1000000 - 8190
+            lst = list(rows[blk])
+            while lst:
+                dec = decode_G(lst[0])
+                if dec[0] == "skip":
+                    lst.pop(0)
+                    continue
+                _, d, a, R, ps, rem = dec
+                q = pos + d - 3
+                cert = build_cert(q)
+                if cert is None:
+                    fail += 1
+                    print(f"  blk{blk} NO CERT d={d} q={q}")
+                else:
+                    ok += 1
+                pos += d
+                lst[0] = rem
+        print(f"cert regression: {ok} ok, {fail} failed")
+        return
+
+    if not args.base:
+        ap.error("--base required (or --test-cert)")
+    base = args.base
+    out = args.out or f"/tmp/leaf_{base}.lean"
+
+    all_ds, peoffs, mes, fuels = [], [], [], []
+    t_start = time.time()
+    blocks = [base + k for k in range(args.blocks)]
+
+    job = functools.partial(gen_block_cached, order=args.order,
+                            floor=args.floor, attempts=args.attempts,
+                            stall_bt=args.stall_bt)
+    if args.workers > 1:
+        from concurrent.futures import ProcessPoolExecutor
+        print(f"generating {len(blocks)} blocks with {args.workers} workers "
+              f"(attempts={args.attempts}, stall_bt={args.stall_bt})",
+              flush=True)
+        with ProcessPoolExecutor(max_workers=args.workers) as ex:
+            results = list(ex.map(job, blocks))
+    else:
+        results = [job(b) for b in blocks]
+
+    for k, (b, r) in enumerate(zip(blocks, results)):
+        ds, peoff, Me, fuel, nsteps, nchunks = r
+        all_ds.append(ds)
+        peoffs.append(peoff)
+        mes.append(encode_me(Me))
+        fuels.append(fuel)
+        print(f"  block {k} (b={b}): {nsteps} steps, {nchunks} chunks, "
+              f"peOff={peoff}, fuel={fuel}", flush=True)
+        ok, info = simulate(b, ds, peoff, Me, fuel)
+        if not ok:
+            print(f"SIM FAIL block {k}: {info}")
+            sys.exit(1)
+    print(f"all {len(blocks)} blocks generated in "
+          f"{time.time() - t_start:.0f}s", flush=True)
+
+    path = emit(base, all_ds, peoffs, mes, fuels, out)
+    # final round-trip: reparse the emitted file and simulate again
+    rows, pe2, me2, fu2 = parse_lean_data(path)
+    if pe2 != peoffs or fu2 != fuels:
+        print("REPARSE MISMATCH peoffs/fuels")
+        sys.exit(1)
+    if len(me2) != len(mes):
+        print("REPARSE MISMATCH mes count")
+        sys.exit(1)
+    for k in range(args.blocks):
+        ok, info = simulate(base + k, rows[k], peoffs[k], me2[k], fuels[k])
+        if not ok:
+            print(f"REPARSE SIM FAIL block {k}: {info}")
+            sys.exit(1)
+    print(f"wrote {path} (reparse+sim OK)")
+
+
+if __name__ == "__main__":
+    main()
