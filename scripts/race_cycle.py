@@ -80,22 +80,36 @@ def status(name):
     return r["theorems"][0]["status"]
 
 
-def record(part, grp, st):
+DEFAULT_SEG = "chunk_1_range_1"
+
+
+def stem(seg, part, grp):
+    """File-name stem; non-default segments carry their segment name."""
+    base = f"part{part}_grp{grp:02d}"
+    return base if seg == DEFAULT_SEG else f"{seg}_{base}"
+
+
+def record(part, grp, st, seg=DEFAULT_SEG):
     with res_lock:
-        results[(part, grp)] = st
-    print(f"  part_{part}_grp{grp:02d}: {st}", flush=True)
+        results[(seg, part, grp)] = st
+    print(f"  {stem(seg, part, grp)}: {st}", flush=True)
 
 
-def generate(part, grp):
+def generate(part, grp, seg=DEFAULT_SEG, nm=None):
     """Run the generator; enqueue a ready job if a file was written."""
-    print(f"GEN start part_{part}_grp{grp:02d}", flush=True)
+    print(f"GEN start {stem(seg, part, grp)}", flush=True)
     t0 = time.time()
     try:
         try:
+            cmd = ["python3", "-u", "scripts/gen_richstein_grp.py",
+                   "--part", str(part), "--grp", str(grp),
+                   "--template", TEMPLATE]
+            if nm:
+                cmd += ["--name", nm]
+            if seg != DEFAULT_SEG:
+                cmd += ["--segment", seg]
             p = subprocess.run(
-                ["python3", "-u", "scripts/gen_richstein_grp.py",
-                 "--part", str(part), "--grp", str(grp),
-                 "--template", TEMPLATE],
+                cmd,
                 cwd=ROOT, capture_output=True, text=True,
                 timeout=GEN_TIMEOUT)
             out, rc = p.stdout + p.stderr, p.returncode
@@ -107,43 +121,46 @@ def generate(part, grp):
             rc = 124
         if rc != 0:
             if "raced" in out:
-                record(part, grp, "RACED")
+                record(part, grp, "RACED", seg)
             elif "not Proved" in out or "usable: 0" in out:
-                record(part, grp, "BLOCKED")
+                record(part, grp, "BLOCKED", seg)
             else:
-                record(part, grp, "GEN_FAIL")
+                record(part, grp, "GEN_FAIL", seg)
                 print(out.strip(), flush=True)
             return
         m_id = re.search(r"TARGET_ID=(\S+)", out)
         m_rng = re.search(r"RANGE=\[(\d+),(\d+)\)", out)
         m_miss = re.search(r"missing/open: \[([^\]]*)\]", out)
+        m_slots = re.search(r"SLOTS=(\d+) SLOTW=(\d+) KINFO=(\S+)", out)
         if not (m_id and m_rng):
-            record(part, grp, "PARSE_FAIL")
+            record(part, grp, "PARSE_FAIL", seg)
             print(out.strip(), flush=True)
             return
         tid = m_id.group(1)
         lo, hi = m_rng.group(1), m_rng.group(2)
         missing = m_miss.group(1).strip().replace(" ", "") if m_miss else ""
         missing = missing or "-"
-        lean = f"Work/Sol_Richstein_part{part}_grp{grp:02d}.lean"
-        expl = f"/tmp/richstein_part{part}_grp{grp:02d}_explanation.md"
+        lean = f"Work/Sol_Richstein_{stem(seg, part, grp)}.lean"
+        expl = f"/tmp/richstein_{stem(seg, part, grp)}_explanation.md"
+        extra = ([m_slots.group(1), m_slots.group(2), m_slots.group(3)]
+                 if m_slots else [])
         ep = subprocess.run(
             ["python3", "-u", "scripts/gen_grp_explanation.py",
-             str(grp), lo, hi, missing, str(part), expl],
+             str(grp), lo, hi, missing, str(part), expl] + extra,
             cwd=ROOT, capture_output=True, text=True, timeout=120)
         if ep.returncode != 0:
-            record(part, grp, "EXPL_FAIL")
+            record(part, grp, "EXPL_FAIL", seg)
             print((ep.stdout + ep.stderr).strip(), flush=True)
             return
         size = os.path.getsize(os.path.join(ROOT, lean))
-        print(f"GEN done part_{part}_grp{grp:02d}: viable, {size} bytes "
+        print(f"GEN done {stem(seg, part, grp)}: viable, {size} bytes "
               f"({time.time() - t0:.0f}s)", flush=True)
         ready_q.put((size, next(seq),
-                     {"part": part, "grp": grp, "tid": tid,
+                     {"part": part, "grp": grp, "seg": seg, "tid": tid,
                       "lean": lean, "expl": expl}))
     except Exception as e:  # never die silently in the pool
-        record(part, grp, "GEN_FAIL")
-        print(f"generate part_{part}_grp{grp:02d} raised: {e!r}", flush=True)
+        record(part, grp, "GEN_FAIL", seg)
+        print(f"generate {stem(seg, part, grp)} raised: {e!r}", flush=True)
 
 
 def submitter():
@@ -152,7 +169,7 @@ def submitter():
         if j is None:  # sentinel (sorts last via +inf size)
             ready_q.task_done()
             return
-        part, grp = j["part"], j["grp"]
+        part, grp, seg = j["part"], j["grp"], j.get("seg", DEFAULT_SEG)
         final = "SUBMIT_FAIL"
         for attempt in range(1, SUBMIT_TRIES + 1):
             try:
@@ -172,13 +189,13 @@ def submitter():
                 out = "[SUBMIT TIMEOUT]"
             m = re.search(r"final: (\w+)", out)
             final = m.group(1) if m else "SUBMIT_FAIL"
-            print(f"SUBMIT part_{part}_grp{grp:02d} "
+            print(f"SUBMIT {stem(seg, part, grp)} "
                   f"attempt {attempt}: {final}", flush=True)
             if final in ("ACCEPTED", "SKETCH_ACCEPTED", "CE", "WA", "FAILED"):
                 break
             if attempt < SUBMIT_TRIES:  # ERROR / SUBMIT_FAIL: transient
                 time.sleep(RETRY_PAUSE)
-        record(part, grp, final)
+        record(part, grp, final, seg)
         ready_q.task_done()
 
 
@@ -264,10 +281,12 @@ def main():
                     n_cand += 1
                     print(f"CANDIDATE {nm.split('witnesses_')[-1]}: "
                           f"s01={s01} k0001={k01}", flush=True)
-                    m = re.search(r"part_(\d+)_grp(\d+)$", nm)
+                    m = re.search(r"^(.+)_part_(\d+)_grp(\d+)$",
+                                  nm.split("witnesses_")[-1])
                     if m:
                         gen_pool.submit(generate,
-                                        int(m.group(1)), int(m.group(2)))
+                                        int(m.group(2)), int(m.group(3)),
+                                        m.group(1), nm)
                     else:
                         print(f"  (unparsed candidate {nm} -- skipped)",
                               flush=True)
@@ -292,14 +311,14 @@ def main():
     print("\n=== SUMMARY ===", flush=True)
     accepted = []
     with res_lock:
-        for (p, g) in sorted(results):
-            st = results[(p, g)]
-            print(f"  part_{p}_grp{g:02d}: {st}", flush=True)
+        for (s, p, g) in sorted(results):
+            st = results[(s, p, g)]
+            print(f"  {stem(s, p, g)}: {st}", flush=True)
             if st == "ACCEPTED":
-                accepted.append((p, g))
+                accepted.append((s, p, g))
 
-    files = [f"Work/Sol_Richstein_part{p}_grp{g:02d}.lean"
-             for p, g in accepted]
+    files = [f"Work/Sol_Richstein_{stem(s, p, g)}.lean"
+             for s, p, g in accepted]
     files = [f for f in files if os.path.exists(os.path.join(ROOT, f))]
     if files:
         print("committing:", " ".join(files), flush=True)

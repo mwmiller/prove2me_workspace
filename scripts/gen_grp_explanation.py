@@ -2,8 +2,13 @@
 """Write the math-paper explanation for a Richstein grp reduction submission.
 
 Usage: gen_grp_explanation.py GRP LO HI MISSING_SLOTS [PART] [OUTPATH]
+        [SLOTS] [SLOTW] [KINFO]
   MISSING_SLOTS: comma-separated s-slot numbers, or "-" if none.
   PART: which part_N family the grp belongs to (default 5).
+  SLOTS: number of s-slots in the target (default 80).
+  SLOTW: b-values per slot (default 500).
+  KINFO: "slot:firstK:lastK;..." ranges for missing slots, or "-".
+         Falls back to the (i-1)*K_PER_S+1 formula when absent.
 """
 import sys
 
@@ -13,20 +18,36 @@ hi = int(sys.argv[3])
 missing = [] if sys.argv[4] == "-" else [int(x) for x in sys.argv[4].split(",")]
 part = int(sys.argv[5]) if len(sys.argv) > 5 else 5
 out = sys.argv[6] if len(sys.argv) > 6 else f"/tmp/richstein_grp{grp:02d}_explanation.md"
+n_slots = int(sys.argv[7]) if len(sys.argv) > 7 else 80
+slot_w = int(sys.argv[8]) if len(sys.argv) > 8 else 500
+kinfo_raw = sys.argv[9] if len(sys.argv) > 9 else "-"
 
-n_coarse = 80 - len(missing)
-n_fine = 25 * len(missing)
+k_per_s = slot_w // 20 if slot_w % 20 == 0 else 25
+kranges = {}
+if kinfo_raw != "-":
+    for ent in kinfo_raw.split(";"):
+        i, a, b = (int(x) for x in ent.split(":"))
+        kranges[i] = (a, b)
+
+n_coarse = n_slots - len(missing)
+n_fine = k_per_s * len(missing)
+span = hi - lo
 
 if missing:
     parts = []
     for i in missing:
-        first = (i - 1) * 25 + 1
+        if i in kranges:
+            first, last = kranges[i]
+        else:
+            first = (i - 1) * k_per_s + 1
+            last = first + k_per_s - 1
         parts.append(
-            "the window $b \\in [" + str(lo + (i - 1) * 500) + ", "
-            + str(lo + i * 500) + ")$ of slot $\\texttt{s" + f"{i:02d}" + "}$ "
-            "is instead tiled by the $25$ finer sub-witnesses "
+            "the window $b \\in [" + str(lo + (i - 1) * slot_w) + ", "
+            + str(lo + i * slot_w) + ")$ of slot $\\texttt{s" + f"{i:02d}" + "}$ "
+            "is instead tiled by the $" + str(last - first + 1) + "$ finer "
+            "sub-witnesses "
             "$\\texttt{k" + f"{first:04d}" + "}, \\dots, \\texttt{k"
-            + f"{first + 24:04d}" + "}$, each covering $20$ consecutive "
+            + f"{last:04d}" + "}$, each covering $20$ consecutive "
             "values of $b$")
     plural = "es" if len(missing) > 1 else ""
     verb = "are" if len(missing) > 1 else "is"
@@ -44,16 +65,18 @@ if missing:
         str(n_coarse) + " of these sub-ranges are dispatched directly to the "
         "corresponding already-established sub-witnesses "
         f"$\\texttt{{part\\_{part}\\_grp" + f"{grp:02d}" + "\\_s01}$ through "
-        f"$\\texttt{{part\\_{part}\\_grp" + f"{grp:02d}" + "\\_s80}$ (excluding "
+        f"$\\texttt{{part\\_{part}\\_grp" + f"{grp:02d}" + "\\_s"
+        + f"{n_slots:02d}" + "$ (excluding "
         + slot_list + ")"
     )
 else:
     kdesc = ""
     coarse_desc = (
-        "all $80$ of these sub-ranges are dispatched directly to the "
-        "corresponding already-established sub-witnesses "
+        "all $" + str(n_slots) + "$ of these sub-ranges are dispatched "
+        "directly to the corresponding already-established sub-witnesses "
         f"$\\texttt{{part\\_{part}\\_grp" + f"{grp:02d}" + "\\_s01}$ through "
-        f"$\\texttt{{part\\_{part}\\_grp" + f"{grp:02d}" + "\\_s80}$"
+        f"$\\texttt{{part\\_{part}\\_grp" + f"{grp:02d}" + "\\_s"
+        + f"{n_slots:02d}" + "}$"
     )
 
 text = (
@@ -66,8 +89,9 @@ text = (
     "survivor set $\\texttt{GoldbachSieve.survivors}\\,(b\\cdot 10^6 - 5569)\\,"
     "(\\min\\,(4\\cdot 10^{14})\\,((b+1)\\cdot 10^6-1))\\,20000000$.\n\n"
     "The proof is a finite reduction over the block index. The parent range "
-    "spans $40000$ consecutive values of $b$, which is partitioned into $80$ "
-    "contiguous sub-ranges of $500$ values each. " + coarse_desc +
+    "spans $" + str(span) + "$ consecutive values of $b$, which is partitioned "
+    "into $" + str(n_slots) + "$ contiguous sub-ranges of $" + str(slot_w)
+    + "$ values each. " + coarse_desc +
     ", each of which carries exactly the parent's statement with only the "
     "bounds $\\texttt{hlo}/\\texttt{hhi}$ narrowed to its own window; the "
     "required bounds are discharged by $\\texttt{omega}$ from the case "
