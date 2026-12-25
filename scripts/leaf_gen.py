@@ -320,12 +320,17 @@ def _candidates(pos, M, h0, t, start, fin, order, floor=0, seed=0):
 
 
 def walk_block(b, max_steps=15000, max_backtracks=500000, progress=None,
-               order="h0_desc", floor=0, seed=0, stall_bt=0):
+               order="h0_desc", floor=0, seed=0, stall_bt=0, eps=0.0,
+               init=None, snaps=None):
     start = b * 1000000
     fin = start + 1000000
-    pos = start - 8190
-    M = 0
-    steps = []
+    if init is not None:
+        pos, M = init["pos"], init["M"]
+        steps = list(init["steps"])
+    else:
+        pos = start - 8190
+        M = 0
+        steps = []
     stack = []          # (pos, M, next_candidate_index, len(steps))
     cand = None         # candidate list for the current state
     idx = 0
@@ -342,6 +347,14 @@ def walk_block(b, max_steps=15000, max_backtracks=500000, progress=None,
             return steps, pos - start, M
         if cand is None:
             cand = _candidates(pos, M, h0, t, start, fin, order, floor, seed)
+            if eps > 0 and len(cand) > 1:
+                # deterministic per (seed, pos) policy: with probability eps
+                # shuffle the whole candidate order -> genuinely different
+                # route (and mask history) than pure h0_desc
+                rng = random.Random((seed * 2654435761) ^
+                                    (pos & 0xFFFFFFFF))
+                if rng.random() < eps:
+                    rng.shuffle(cand)
         found = None
         cert = None
         while idx < len(cand):
@@ -363,6 +376,10 @@ def walk_block(b, max_steps=15000, max_backtracks=500000, progress=None,
                 bt_at_best = backtracks
             M = (M >> found) | SPM3
             pos += found
+            if snaps:
+                for _off, _d in snaps:
+                    if "pos" not in _d and pos - start >= _off:
+                        _d["pos"], _d["M"], _d["steps"] = pos, M, list(steps)
             cand = None
             idx = 0
             if progress and len(steps) % 1000 == 0:
@@ -382,6 +399,27 @@ def walk_block(b, max_steps=15000, max_backtracks=500000, progress=None,
                   f"off={pos - start} ncand={ncand} ncert={ncert} "
                   f"push={npush} maxpath={max_path}", flush=True)
         if stall_bt and backtracks - bt_at_best > stall_bt:
+            # diagnostics: where are the untried alternatives, and what does
+            # the current (popped) state's candidate set look like?
+            h0s = _state_h0(pos, M, start)
+            ts = fin - pos
+            dc = _candidates(pos, M, h0s, ts, start, fin, order, floor, seed)
+            print(f"    STALL off={pos - start} depth={len(steps)} "
+                  f"maxpath={max_path} h0={h0s} idx={idx}/{len(dc)} "
+                  f"bt={backtracks}", flush=True)
+            for d in dc[:25]:
+                cM = (M >> d) | SPM3
+                cpos = pos + d
+                ch = _state_h0(cpos, cM, start)
+                ct = fin - cpos
+                print(f"      d={d} q={cpos - 3} child_h0={ch} "
+                      f"child_prime={_has_prime(cpos, ch, ct)} "
+                      f"stop={cpos <= fin and ct <= 32768 and ch >= ct}",
+                      flush=True)
+            for j in range(max(0, len(stack) - 10), len(stack)):
+                sp, sM, sidx, slen = stack[j]
+                print(f"      spine off={sp - start} depth={slen} idx={sidx} "
+                      f"h0={_state_h0(sp, sM, start)}", flush=True)
             raise WalkFail(f"b={b}: stalled off={pos - start} path={len(steps)} "
                            f"maxpath={max_path} bt={backtracks}")
         if backtracks > max_backtracks:
@@ -430,10 +468,12 @@ def encode_me(M):
 
 
 def gen_block(b, progress=None, order="h0_desc", floor=0, max_steps=40000,
-              seed=0, stall_bt=0, max_backtracks=500000):
+              seed=0, stall_bt=0, max_backtracks=500000, eps=0.0,
+              init=None, snaps=None):
     steps, peoff, Me = walk_block(b, max_steps=max_steps, progress=progress,
                                   order=order, floor=floor, seed=seed,
-                                  stall_bt=stall_bt,
+                                  stall_bt=stall_bt, eps=eps, init=init,
+                                  snaps=snaps,
                                   max_backtracks=max_backtracks)
     chunks = [steps[i:i + CHUNK_STEPS] for i in range(0, len(steps), CHUNK_STEPS)]
     ds = []
@@ -449,14 +489,19 @@ def gen_block(b, progress=None, order="h0_desc", floor=0, max_steps=40000,
 
 
 CACHE_DIR = pathlib.Path("/tmp/leafgen_cache")
+SNAP_OFFS = (200000, 440000)      # prefix snapshot points (attempt 0)
 
 
-def gen_block_cached(b, order="h0_desc", floor=0, attempts=4,
-                     stall_bt=20000, max_backtracks=150000, max_steps=40000):
-    """gen_block with per-block pickle cache and seeded restarts.
+def gen_block_cached(b, order="h0_desc", floor=0, attempts=8,
+                     stall_bt=20000, max_backtracks=150000, max_steps=40000,
+                     eps=0.15):
+    """gen_block with per-block pickle cache and a diversified retry ladder.
 
-    Each retry reseeds the candidate tie-break, so a walk stuck in a
-    backtrack pocket explores a different route on the next attempt.
+    Attempt 0 is pure h0_desc from the block start; it also snapshots the
+    walk state (pos, M, steps) at SNAP_OFFS.  Later attempts restore a
+    snapshot and diverge from there (candidate shuffle / d_desc / floor),
+    so the proven early game is kept while the route into a backtrack
+    corridor -- and hence the mask history -- genuinely changes.
     """
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cpath = CACHE_DIR / f"b{b}_{order}_f{floor}.pkl"
@@ -469,8 +514,38 @@ def gen_block_cached(b, order="h0_desc", floor=0, attempts=4,
             return res
         except Exception as e:            # corrupt cache -> regenerate
             print(f"  b={b}: cache unreadable ({e}), regenerating", flush=True)
+
+    def _prefix_path(off):
+        return CACHE_DIR / f"b{b}_{order}_f{floor}.prefix{off}.pkl"
+
+    # (mode, order, eps, floor): mode "fresh" or "prefix:<off>"
+    plan = [
+        ("fresh", order, 0.0, floor),
+        (f"prefix:{SNAP_OFFS[1]}", order, 0.4, floor),
+        (f"prefix:{SNAP_OFFS[1]}", order, 1.0, floor),
+        (f"prefix:{SNAP_OFFS[1]}", "d_desc", 0.0, floor),
+        (f"prefix:{SNAP_OFFS[0]}", order, 0.4, floor),
+        (f"prefix:{SNAP_OFFS[0]}", order, 1.0, floor),
+        ("fresh", order, 0.0, max(floor, 800)),
+        ("fresh", order, eps, floor),
+    ]
     last_err = None
     for attempt in range(attempts):
+        mode, aord, aeps, afl = (plan[attempt] if attempt < len(plan)
+                                 else ("fresh", order, eps, floor))
+        init = None
+        snaps = None
+        if mode.startswith("prefix:"):
+            pp = _prefix_path(mode.split(":")[1])
+            if pp.exists():
+                with open(pp, "rb") as f:
+                    init = pickle.load(f)
+                print(f"  b={b} a={attempt}: prefix off={init['pos'] - b * 1000000} "
+                      f"depth={len(init['steps'])}", flush=True)
+            else:
+                mode = "fresh"            # attempt 0 never reached the snaps
+        if attempt == 0:
+            snaps = [(off, {}) for off in SNAP_OFFS]
         t0 = time.time()
 
         def prog(nsteps, bt, off, done, _b=b, _a=attempt):
@@ -479,20 +554,28 @@ def gen_block_cached(b, order="h0_desc", floor=0, attempts=4,
                   f"({time.time() - t0:.0f}s)", flush=True)
 
         try:
-            res = gen_block(b, progress=prog, order=order, floor=floor,
+            res = gen_block(b, progress=prog, order=aord, floor=afl,
                             max_steps=max_steps, seed=attempt,
-                            stall_bt=stall_bt,
-                            max_backtracks=max_backtracks)
+                            stall_bt=stall_bt, eps=aeps,
+                            max_backtracks=max_backtracks,
+                            init=init, snaps=snaps)
             with open(cpath, "wb") as f:
                 pickle.dump(res, f, protocol=pickle.HIGHEST_PROTOCOL)
-            print(f"  b={b}: OK on attempt {attempt} "
+            print(f"  b={b}: OK on attempt {attempt} ({mode}) "
                   f"({res[4]} steps, {res[5]} chunks, {time.time() - t0:.0f}s)",
                   flush=True)
             return res
         except WalkFail as e:
             last_err = e
-            print(f"  b={b}: attempt {attempt} failed after "
+            print(f"  b={b}: attempt {attempt} ({mode}) failed after "
                   f"{time.time() - t0:.0f}s: {e}", flush=True)
+            if snaps:
+                for off, d in snaps:
+                    if "pos" in d:
+                        with open(_prefix_path(off), "wb") as f:
+                            pickle.dump(d, f, protocol=pickle.HIGHEST_PROTOCOL)
+                        print(f"  b={b}: prefix snapshot @{off} saved "
+                              f"(depth={len(d['steps'])})", flush=True)
     raise WalkFail(f"b={b}: all {attempts} attempts failed: {last_err}")
 
 
@@ -542,11 +625,14 @@ def main():
     ap.add_argument("--floor", type=int, default=0)
     ap.add_argument("--workers", type=int,
                     default=min(8, os.cpu_count() or 4))
-    ap.add_argument("--attempts", type=int, default=4,
+    ap.add_argument("--attempts", type=int, default=8,
                     help="seeded restarts per block before giving up")
     ap.add_argument("--stall-bt", type=int, default=20000,
                     help="abort an attempt after this many backtracks "
                          "without path growth (0 = off)")
+    ap.add_argument("--eps", type=float, default=0.15,
+                    help="probability of shuffling the candidate order on "
+                         "restart attempts (route divergence)")
     args = ap.parse_args()
 
     if args.test_cert:
@@ -586,7 +672,7 @@ def main():
 
     job = functools.partial(gen_block_cached, order=args.order,
                             floor=args.floor, attempts=args.attempts,
-                            stall_bt=args.stall_bt)
+                            stall_bt=args.stall_bt, eps=args.eps)
     if args.workers > 1:
         from concurrent.futures import ProcessPoolExecutor
         print(f"generating {len(blocks)} blocks with {args.workers} workers "
