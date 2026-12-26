@@ -26,6 +26,7 @@ Usage:
 """
 import argparse
 import functools
+import heapq
 import itertools
 import math
 import os
@@ -374,8 +375,18 @@ def walk_block(b, max_steps=15000, max_backtracks=500000, progress=None,
             if len(steps) > max_path:
                 max_path = len(steps)
                 bt_at_best = backtracks
-            M = (M >> found) | SPM3
-            pos += found
+            # refill visibility: does this landing push the coverage front
+            # past the old front (the only escape from a corridor line)?
+            pf = (pos - start) + h0
+            cM = (M >> found) | SPM3
+            cpos = pos + found
+            cf = (cpos - start) + _state_h0(cpos, cM, start)
+            if cf > pf + 2:
+                print(f"    REFILL off={pos - start} h0={h0} d={found} "
+                      f"front {pf} -> {cf} (+{cf - pf}) depth={len(steps)}",
+                      flush=True)
+            M = cM
+            pos = cpos
             if snaps:
                 for _off, _d in snaps:
                     if "pos" not in _d and pos - start >= _off:
@@ -396,7 +407,8 @@ def walk_block(b, max_steps=15000, max_backtracks=500000, progress=None,
         backtracks += 1
         if backtracks % 5000 == 0:
             print(f"    ...bt={backtracks} path={len(steps)} "
-                  f"off={pos - start} ncand={ncand} ncert={ncert} "
+                  f"off={pos - start} front={pos - start + h0} "
+                  f"ncand={ncand} ncert={ncert} "
                   f"push={npush} maxpath={max_path}", flush=True)
         if stall_bt and backtracks - bt_at_best > stall_bt:
             # diagnostics: where are the untried alternatives, and what does
@@ -425,6 +437,89 @@ def walk_block(b, max_steps=15000, max_backtracks=500000, progress=None,
         if backtracks > max_backtracks:
             raise WalkFail(f"b={b}: backtrack cap exceeded path={len(steps)} "
                            f"maxpath={max_path}")
+
+
+def walk_bestfirst(b, init=None, order="h0_desc", floor=0, lam=1.0,
+                   max_states=400000, max_certs=1500000,
+                   frontier_cap=30000, progress=None, seed=0):
+    """Greedy best-first search over (pos, M) states.
+
+    Score = pos + lam * h0 (higher pops first): at equal progress a
+    healthy (high-headroom) mask outranks a sick one, dead pockets are
+    expanded exactly once (visited-dedup) instead of re-thrashed, and
+    alternative mask histories stay on the frontier simultaneously --
+    exactly what DFS cannot do once it commits to a dead corridor.
+
+    frontier_cap bounds memory: lowest-scored entries are evicted (beam
+    semantics).  max_certs bounds runtime (build_cert ~2ms each).
+    """
+    start = b * 1000000
+    fin = start + 1000000
+    if init is not None:
+        pos0, M0 = init["pos"], init["M"]
+        steps0 = list(init["steps"])
+    else:
+        pos0, M0 = start - 8190, 0
+        steps0 = []
+    # records: (pos, M, parent_idx, d, cert); parent -1 = root
+    states = [(pos0, M0, -1, 0, None)]
+    heap = [(-(pos0 + lam * _state_h0(pos0, M0, start)), 0)]
+    visited = {(pos0, M0)}
+    best_front = (pos0 - start) + _state_h0(pos0, M0, start)
+    ncert = nexp = 0
+    t0 = time.time()
+    while heap:
+        _, idx = heapq.heappop(heap)
+        pos, M, _par, _d, _c = states[idx]
+        h0 = _state_h0(pos, M, start)
+        t = fin - pos
+        if pos <= fin and t <= 32768 and h0 >= t:
+            path = []
+            cur = idx
+            while cur > 0:
+                _p, _m, pr, dd, cc = states[cur]
+                path.append((dd, cc[0], cc[1], cc[2]))
+                cur = pr
+            path.reverse()
+            steps = steps0 + path
+            if progress:
+                progress(len(steps), ncert, pos - start + h0, done=True)
+            return steps, pos - start, M
+        if pos > fin or t <= 0:
+            continue
+        nexp += 1
+        for d in _candidates(pos, M, h0, t, start, fin, order, floor, seed):
+            ncert += 1
+            c = build_cert(pos + d - 3)
+            if not c:
+                continue
+            nM = (M >> d) | SPM3
+            npos = pos + d
+            key = (npos, nM)
+            if key in visited:
+                continue
+            visited.add(key)
+            nh = _state_h0(npos, nM, start)
+            if npos - start + nh > best_front:
+                best_front = npos - start + nh
+            states.append((npos, nM, idx, d, c))
+            heapq.heappush(heap, (-(npos + lam * nh), len(states) - 1))
+        if len(heap) > frontier_cap:
+            heap.sort()
+            del heap[frontier_cap:]
+            heapq.heapify(heap)
+        if progress and nexp % 1000 == 0:
+            progress(len(states), ncert, best_front, done=False)
+        if ncert > max_certs:
+            raise WalkFail(f"b={b}: bf cert budget exceeded ncert={ncert} "
+                           f"exp={nexp} states={len(states)} "
+                           f"({time.time() - t0:.0f}s)")
+        if len(states) > max_states:
+            raise WalkFail(f"b={b}: bf state cap exceeded states="
+                           f"{len(states)} exp={nexp} ncert={ncert} "
+                           f"({time.time() - t0:.0f}s)")
+    raise WalkFail(f"b={b}: bf frontier exhausted states={len(states)} "
+                   f"exp={nexp} ncert={ncert} ({time.time() - t0:.0f}s)")
 
 
 # ---------------------------------------------------------------- encoding
@@ -469,12 +564,21 @@ def encode_me(M):
 
 def gen_block(b, progress=None, order="h0_desc", floor=0, max_steps=40000,
               seed=0, stall_bt=0, max_backtracks=500000, eps=0.0,
-              init=None, snaps=None):
-    steps, peoff, Me = walk_block(b, max_steps=max_steps, progress=progress,
-                                  order=order, floor=floor, seed=seed,
-                                  stall_bt=stall_bt, eps=eps, init=init,
-                                  snaps=snaps,
-                                  max_backtracks=max_backtracks)
+              init=None, snaps=None, search="dfs", lam=1.0,
+              max_certs=1500000, frontier_cap=30000, max_states=400000):
+    if search == "bf":
+        steps, peoff, Me = walk_bestfirst(
+            b, init=init, order=order, floor=floor, lam=lam,
+            max_states=max_states, max_certs=max_certs,
+            frontier_cap=frontier_cap,
+            progress=progress, seed=seed)
+    else:
+        steps, peoff, Me = walk_block(b, max_steps=max_steps,
+                                      progress=progress,
+                                      order=order, floor=floor, seed=seed,
+                                      stall_bt=stall_bt, eps=eps, init=init,
+                                      snaps=snaps,
+                                      max_backtracks=max_backtracks)
     chunks = [steps[i:i + CHUNK_STEPS] for i in range(0, len(steps), CHUNK_STEPS)]
     ds = []
     for c in chunks:
@@ -518,21 +622,25 @@ def gen_block_cached(b, order="h0_desc", floor=0, attempts=8,
     def _prefix_path(off):
         return CACHE_DIR / f"b{b}_{order}_f{floor}.prefix{off}.pkl"
 
-    # (mode, order, eps, floor): mode "fresh" or "prefix:<off>"
+    # (mode, order, eps, floor, search): mode "fresh" or "prefix:<off>"
     plan = [
-        ("fresh", order, 0.0, floor),
-        (f"prefix:{SNAP_OFFS[1]}", order, 0.4, floor),
-        (f"prefix:{SNAP_OFFS[1]}", order, 1.0, floor),
-        (f"prefix:{SNAP_OFFS[1]}", "d_desc", 0.0, floor),
-        (f"prefix:{SNAP_OFFS[0]}", order, 0.4, floor),
-        (f"prefix:{SNAP_OFFS[0]}", order, 1.0, floor),
-        ("fresh", order, 0.0, max(floor, 800)),
-        ("fresh", order, eps, floor),
+        ("fresh", order, 0.0, floor, "dfs"),
+        (f"prefix:{SNAP_OFFS[1]}", order, 0.4, floor, "dfs"),
+        (f"prefix:{SNAP_OFFS[1]}", order, 1.0, floor, "dfs"),
+        (f"prefix:{SNAP_OFFS[1]}", "d_desc", 0.0, floor, "dfs"),
+        (f"prefix:{SNAP_OFFS[0]}", order, 0.4, floor, "dfs"),
+        (f"prefix:{SNAP_OFFS[0]}", order, 1.0, floor, "dfs"),
+        ("fresh", order, 0.0, max(floor, 800), "dfs"),
+        ("fresh", order, eps, floor, "dfs"),
+        ("fresh", order, 0.0, floor, "bf"),
+        (f"prefix:{SNAP_OFFS[1]}", order, 0.0, floor, "bf"),
     ]
     last_err = None
     for attempt in range(attempts):
-        mode, aord, aeps, afl = (plan[attempt] if attempt < len(plan)
-                                 else ("fresh", order, eps, floor))
+        mode, aord, aeps, afl, asearch = (plan[attempt]
+                                          if attempt < len(plan)
+                                          else ("fresh", order, eps, floor,
+                                                "bf"))
         init = None
         snaps = None
         if mode.startswith("prefix:"):
@@ -558,7 +666,7 @@ def gen_block_cached(b, order="h0_desc", floor=0, attempts=8,
                             max_steps=max_steps, seed=attempt,
                             stall_bt=stall_bt, eps=aeps,
                             max_backtracks=max_backtracks,
-                            init=init, snaps=snaps)
+                            init=init, snaps=snaps, search=asearch)
             with open(cpath, "wb") as f:
                 pickle.dump(res, f, protocol=pickle.HIGHEST_PROTOCOL)
             print(f"  b={b}: OK on attempt {attempt} ({mode}) "
@@ -625,7 +733,7 @@ def main():
     ap.add_argument("--floor", type=int, default=0)
     ap.add_argument("--workers", type=int,
                     default=min(8, os.cpu_count() or 4))
-    ap.add_argument("--attempts", type=int, default=8,
+    ap.add_argument("--attempts", type=int, default=10,
                     help="seeded restarts per block before giving up")
     ap.add_argument("--stall-bt", type=int, default=20000,
                     help="abort an attempt after this many backtracks "
