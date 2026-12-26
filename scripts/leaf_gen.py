@@ -315,6 +315,16 @@ def _candidates(pos, M, h0, t, start, fin, order, floor=0, seed=0):
             out.sort(key=lambda x: (-x[0], rng.random()))
         else:
             out.sort(key=lambda x: (-x[0], -x[1]))
+    elif order == "front_desc":
+        # maximize the child coverage front (= pos + d + h0'), i.e. the
+        # actual advance this step buys.  h0_desc maximises the child
+        # window alone, which rewards crawling (d -> tiny) inside a large
+        # window: same distance, ~3x the steps -> oversized DS data.
+        if seed:
+            rng = random.Random((seed * 1000003) ^ (pos & 0xFFFFFFFF))
+            out.sort(key=lambda x: (-(x[1] + x[0]), rng.random()))
+        else:
+            out.sort(key=lambda x: (-(x[1] + x[0]), -x[1]))
     else:
         out.sort(key=lambda x: -x[1])
     return [d for _, d in out]
@@ -639,6 +649,11 @@ def gen_block_cached(b, order="h0_desc", floor=0, attempts=8,
         poff, woff = wall
         pp = _prefix_path(poff)
         if not pp.exists():
+            # snapshots are order-tagged; the recorded (pos, M, steps)
+            # state replays under any candidate order, so fall back to
+            # the h0_desc-era snapshot of the same prefix
+            pp = CACHE_DIR / f"b{b}_h0_desc_f{floor}.prefix{poff}.pkl"
+        if not pp.exists():
             raise WalkFail(f"b={b}: wall prefix @{poff} missing ({pp})")
         with open(pp, "rb") as f:
             init = pickle.load(f)
@@ -823,13 +838,17 @@ def main():
     ap.add_argument("--test-base", type=int, default=60000000)
     ap.add_argument("--test-blocks", type=int, default=2)
     ap.add_argument("--blocks", type=int, default=20)
-    ap.add_argument("--order", default="h0_desc",
-                    choices=["h0_desc", "d_desc"])
+    ap.add_argument("--order", default="front_desc",
+                    choices=["front_desc", "h0_desc", "d_desc"])
     ap.add_argument("--floor", type=int, default=0)
     ap.add_argument("--workers", type=int,
                     default=min(8, os.cpu_count() or 4))
     ap.add_argument("--attempts", type=int, default=10,
                     help="seeded restarts per block before giving up")
+    ap.add_argument("--max-bt", type=int, default=150000,
+                    help="total backtrack budget per attempt (front-"
+                         "greedy walks need a deep pop to escape a dead "
+                         "corridor; 150k aborts them mid-rescue)")
     ap.add_argument("--stall-bt", type=int, default=20000,
                     help="abort an attempt after this many backtracks "
                          "without path growth (0 = off)")
@@ -875,7 +894,8 @@ def main():
 
     job = functools.partial(gen_block_cached, order=args.order,
                             floor=args.floor, attempts=args.attempts,
-                            stall_bt=args.stall_bt, eps=args.eps)
+                            stall_bt=args.stall_bt, eps=args.eps,
+                            max_backtracks=args.max_bt)
     if args.workers > 1:
         from concurrent.futures import ProcessPoolExecutor
         print(f"generating {len(blocks)} blocks with {args.workers} workers "
