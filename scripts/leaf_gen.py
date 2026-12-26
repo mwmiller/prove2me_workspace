@@ -595,6 +595,16 @@ def gen_block(b, progress=None, order="h0_desc", floor=0, max_steps=40000,
 CACHE_DIR = pathlib.Path("/tmp/leafgen_cache")
 SNAP_OFFS = (200000, 440000)      # prefix snapshot points (attempt 0)
 
+# ---- wall escape (Plan A): pre-loaded initial mask ----------------------
+# A "wall" is an even block offset that no walk landing can cover (see
+# wallscan): the block's initial mask M0 must carry its bit, with Cov for
+# that offset proved directly (pock) in the leaf's @@WALL@@ lemmas.
+# block -> (resume prefix offset, wall offset).  The M0 bit exponent is
+# wall_off + 8190 because the initial pos is start - 8190.
+WALL_INIT = {
+    60167809: (449574, 449778),
+}
+
 
 def gen_block_cached(b, order="h0_desc", floor=0, attempts=8,
                      stall_bt=20000, max_backtracks=150000, max_steps=40000,
@@ -621,6 +631,39 @@ def gen_block_cached(b, order="h0_desc", floor=0, attempts=8,
 
     def _prefix_path(off):
         return CACHE_DIR / f"b{b}_{order}_f{floor}.prefix{off}.pkl"
+
+    # wall blocks: resume from the certified prefix with the wall bit
+    # pre-loaded into the mask (the fresh/prefix ladder cannot pass a wall)
+    wall = WALL_INIT.get(b)
+    if wall is not None:
+        poff, woff = wall
+        pp = _prefix_path(poff)
+        if not pp.exists():
+            raise WalkFail(f"b={b}: wall prefix @{poff} missing ({pp})")
+        with open(pp, "rb") as f:
+            init = pickle.load(f)
+        init = dict(init)
+        init["M"] |= 1 << (woff - poff)     # pre-load the wall bit
+        print(f"  b={b}: WALL resume @{poff} + bit {woff} "
+              f"(steps={len(init['steps'])})", flush=True)
+        t0 = time.time()
+
+        def prog(nsteps, bt, off, done, _b=b):
+            tag = "DONE" if done else "step"
+            print(f"  b={_b} {tag} steps={nsteps} bt={bt} off={off} "
+                  f"({time.time() - t0:.0f}s)", flush=True)
+
+        try:
+            res = gen_block(b, progress=prog, order=order, floor=floor,
+                            max_steps=max_steps, seed=0, stall_bt=stall_bt,
+                            eps=0.0, init=init, snaps=None, search="dfs")
+        except WalkFail as e:
+            raise WalkFail(f"b={b}: wall walk failed: {e}") from e
+        with open(cpath, "wb") as f:
+            pickle.dump(res, f, protocol=pickle.HIGHEST_PROTOCOL)
+        print(f"  b={b}: WALL OK ({res[4]} steps, {res[5]} chunks, "
+              f"{time.time() - t0:.0f}s)", flush=True)
+        return res
 
     # (mode, order, eps, floor, search): mode "fresh" or "prefix:<off>"
     plan = [
@@ -691,8 +734,54 @@ def gen_block_cached(b, order="h0_desc", floor=0, attempts=8,
 
 TEMPLATE = pathlib.Path(__file__).resolve().parent / "leaf_template.lean"
 
+# ---- wall lemmas (Plan A) for block 60167809 ----------------------------
+# n = 60167809449778 = 60167809000000 + 449778 is covered with p = 4337:
+# q = n - 4337 = 60167809445441 is prime by Pocklington since
+# q - 1 = 2^6 * 5 * 188024404517 (F = 188024404517 prime, F < q < (F+1)^2).
+# inv_wall lifts Cov to the pre-loaded initial mask 2^457968
+# (bit 449778 + 8190: initial pos is start - 8190).
+WALL_LEMMAS = """theorem hpF : Nat.Prime 188024404517 := by norm_num
 
-def emit(base, rows_ds, peoffs, mes, fuels, out):
+theorem q_wall : Nat.Prime 60167809445441 := by
+  apply RSFrame.pock 60167809445441 188024404517 320 2
+  · omega
+  · norm_num
+  · norm_num
+  · have hmod : RSFrame.pw6 60167809445441 (2 ^ 320) 188024404517 = 1 := by decide
+    have hpw := RSFrame.pw6_pow 60167809445441 (2 ^ 320) 188024404517 (by norm_num)
+    rw [hmod] at hpw
+    exact hpw.symm
+  · intro f hf hfd
+    have heq : f = 188024404517 := (Nat.prime_dvd_prime_iff_eq hf hpF).1 hfd
+    subst heq
+    refine ⟨2 ^ 320, ?_, ?_⟩
+    · rw [Nat.div_self (by norm_num : (0 : ℕ) < 188024404517), pow_one]
+    · decide
+
+theorem cov_wall : RSFrame.Cov 60167809449778 := by
+  refine ⟨4337, by norm_num, by norm_num, by norm_num, ?_⟩
+  rw [show (60167809449778 - 4337) = 60167809445441 from by norm_num]
+  exact q_wall
+
+theorem inv_wall : RSFrame.Inv (C 60167809) ((C 60167809) - 8190) (2 ^ 457968) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro n h1 h2 h3
+    have hf : False := by omega
+    exact hf.elim
+  · intro i hi
+    rw [Nat.testBit_two_pow] at hi
+    have hi2 : 457968 = i := by simpa using hi
+    subst hi2
+    exact cov_wall
+  · simp only [C]
+
+"""
+INVDISP_WALL = ("first | exact inv_wall "
+                "| exact RSFrame.inv_init _ _ (by omega) (by omega)")
+INVDISP_PLAIN = "exact RSFrame.inv_init _ _ (by omega) (by omega)"
+
+
+def emit(base, rows_ds, peoffs, mes, fuels, out, mes0=None, wall=False):
     tpl = TEMPLATE.read_text()
     ds_line = "[" + ",".join(
         "[" + ",".join(f"0x{v:x}" for v in row) + "]" for row in rows_ds
@@ -700,6 +789,7 @@ def emit(base, rows_ds, peoffs, mes, fuels, out):
     pe_line = "[" + ", ".join(map(str, peoffs)) + "]"
     me_line = "[" + ", ".join(mes) + "]"
     fu_line = "[" + ", ".join(map(str, fuels)) + "]"
+    me0_line = "[" + ", ".join(mes0 or ["0"] * len(mes)) + "]"
     head, sep, tail = tpl.partition("def DS : List (List Nat) := @@DS@@\n")
     if not sep:
         raise SystemExit("template marker not found")
@@ -710,6 +800,11 @@ def emit(base, rows_ds, peoffs, mes, fuels, out):
     tail = tail.replace("@@PEOFFS@@", pe_line, 1)
     tail = tail.replace("@@MES@@", me_line, 1)
     tail = tail.replace("@@FUELS@@", fu_line, 1)
+    tail = tail.replace("@@MES0@@", me0_line, 1)
+    # wall text goes in after the rebase: its numerals are absolute
+    tail = tail.replace("@@WALL@@", WALL_LEMMAS if wall else "", 1)
+    tail = tail.replace("@@INVDISP@@",
+                        INVDISP_WALL if wall else INVDISP_PLAIN, 1)
     if "@@" in tail:
         raise SystemExit("unreplaced template marker")
     src = head + "def DS : List (List Nat) := " + ds_line + "\n" + tail
@@ -744,7 +839,7 @@ def main():
     args = ap.parse_args()
 
     if args.test_cert:
-        rows, peoffs, mes, fuels = parse_lean_data(args.test_cert)
+        rows, peoffs, mes, fuels, mes0 = parse_lean_data(args.test_cert)
         from leaf_sim import decode_G
         base = args.test_base
         ok = fail = 0
@@ -799,24 +894,47 @@ def main():
         fuels.append(fuel)
         print(f"  block {k} (b={b}): {nsteps} steps, {nchunks} chunks, "
               f"peOff={peoff}, fuel={fuel}", flush=True)
-        ok, info = simulate(b, ds, peoff, Me, fuel)
+        w = WALL_INIT.get(b)
+        m0 = (1 << (w[1] + 8190)) if w else 0
+        ok, info = simulate(b, ds, peoff, Me, fuel, M0=m0)
         if not ok:
             print(f"SIM FAIL block {k}: {info}")
             sys.exit(1)
     print(f"all {len(blocks)} blocks generated in "
           f"{time.time() - t_start:.0f}s", flush=True)
 
-    path = emit(base, all_ds, peoffs, mes, fuels, out)
+    mes0_syms, wall = [], False
+    for b in blocks:
+        w = WALL_INIT.get(b)
+        if w:
+            if b != 60167809:
+                raise SystemExit(
+                    f"WALL_LEMMAS are hardcoded for block 60167809, got {b}")
+            wall = True
+            mes0_syms.append(f"2^{w[1] + 8190}")
+        else:
+            mes0_syms.append("0")
+    path = emit(base, all_ds, peoffs, mes, fuels, out,
+                mes0=mes0_syms, wall=wall)
     # final round-trip: reparse the emitted file and simulate again
-    rows, pe2, me2, fu2 = parse_lean_data(path)
+    rows, pe2, me2, fu2, mes0 = parse_lean_data(path)
     if pe2 != peoffs or fu2 != fuels:
         print("REPARSE MISMATCH peoffs/fuels")
         sys.exit(1)
     if len(me2) != len(mes):
         print("REPARSE MISMATCH mes count")
         sys.exit(1)
+    if len(mes0) != len(blocks):
+        print("REPARSE MISMATCH mes0 count")
+        sys.exit(1)
     for k in range(args.blocks):
-        ok, info = simulate(base + k, rows[k], peoffs[k], me2[k], fuels[k])
+        w = WALL_INIT.get(base + k)
+        m0 = (1 << (w[1] + 8190)) if w else 0
+        if mes0[k] != m0:
+            print(f"REPARSE MISMATCH mes0 block {k}")
+            sys.exit(1)
+        ok, info = simulate(base + k, rows[k], peoffs[k], me2[k], fuels[k],
+                            M0=m0)
         if not ok:
             print(f"REPARSE SIM FAIL block {k}: {info}")
             sys.exit(1)

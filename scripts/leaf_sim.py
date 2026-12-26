@@ -117,15 +117,15 @@ def decode_G(G):
     return ("step", d, a, R, ps, rem)
 
 
-def simulate(b, ds, peOff, Me, fuel, verbose=False):
-    """Port of RSFrame.seg + finOK for blockOK b peOff Me fuel ds.
+def simulate(b, ds, peOff, Me, fuel, M0=0, verbose=False):
+    """Port of RSFrame.seg + finOK for blockOK b peOff Me fuel M0 ds.
     Returns (ok, info-dict)."""
     C = lambda n: n * 1000000
     start = C(b)
     pe = start + peOff
     fin = C(b + 1)
     pos = start - 8190
-    M = 0
+    M = M0
     steps = skips = 0
     lst = list(ds)
     gi = 0
@@ -173,7 +173,7 @@ def simulate(b, ds, peOff, Me, fuel, verbose=False):
 # ---- Barry data extraction ------------------------------------------------
 
 def parse_lean_data(path):
-    """Extract DS/PEOFFS/MES/FUELS from a leaf file."""
+    """Extract DS/PEOFFS/MES/FUELS/MES0 from a leaf file."""
     src = open(path).read()
     def grab(name):
         m = re.search(rf"def {name} : List[^=]*:= (.*?)(?=\ndef |\ntheorem )",
@@ -196,19 +196,35 @@ def parse_lean_data(path):
         val = int(hm, 16) << (4 * k)
         val += int("5" * k, 16)
         mes.append(val)
-    return rows, peoffs, mes, fuels
+    # MES0: flat list of "0" or "2^N" entries (N <= 457968 stays symbolic);
+    # absent in pre-wall leaf files -> empty (= all zeros)
+    mes0 = []
+    m0 = re.search(r"def MES0 : List[^=]*:= (.*?)(?=\ndef |\ntheorem )",
+                   src, re.S)
+    if m0:
+        for tok in m0.group(1).split(","):
+            tok = tok.strip().strip("[]")
+            if not tok:
+                continue
+            if tok.startswith("2^"):
+                mes0.append(1 << int(tok[2:]))
+            else:
+                mes0.append(int(tok))
+    return rows, peoffs, mes, fuels, mes0
 
 
 if __name__ == "__main__":
     import sys
     path = sys.argv[1] if len(sys.argv) > 1 else "/tmp/leaf_k0001.lean"
     base = int(sys.argv[2]) if len(sys.argv) > 2 else 60000000
-    rows, peoffs, mes, fuels = parse_lean_data(path)
+    rows, peoffs, mes, fuels, mes0 = parse_lean_data(path)
     print(f"parsed: {len(rows)} DS rows, {len(peoffs)} peoffs, "
-          f"{len(mes)} mes, {len(fuels)} fuels")
+          f"{len(mes)} mes, {len(fuels)} fuels, {len(mes0)} mes0")
     allok = True
     for i in range(min(20, len(rows))):
-        ok, info = simulate(base + i, rows[i], peoffs[i], mes[i], fuels[i])
+        m0 = mes0[i] if i < len(mes0) else 0
+        ok, info = simulate(base + i, rows[i], peoffs[i], mes[i], fuels[i],
+                            M0=m0)
         allok &= ok
         print(f"  block {i}: {'OK ' if ok else 'FAIL'} {info}")
     print("ALL OK" if allok else "FAILURES")
