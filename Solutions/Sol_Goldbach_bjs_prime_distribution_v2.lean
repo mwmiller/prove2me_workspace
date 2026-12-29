@@ -1,0 +1,9 @@
+import Mathlib
+import Definitions.Def_BJSStatementsV2
+import Theorems.Thm_Goldbach_bjs_prime_gap_999
+import Theorems.Thm_Goldbach_bjs_prime_reciprocal_interval
+import Theorems.Thm_Goldbach_bjs_reciprocal_product_from_interval
+
+theorem solution : Goldbach.BJSPrimeProductBoundV2 := by
+  exact Goldbach.bjs_reciprocal_product_from_interval
+    Goldbach.bjs_prime_gap_999 Goldbach.bjs_prime_reciprocal_interval
