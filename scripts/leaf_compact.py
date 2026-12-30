@@ -31,9 +31,15 @@ from leaf_gen import (CACHE_DIR, CHUNK_STEPS, D_LIMIT, FUEL_SLACK,
 from leaf_sim import SPM3, simulate
 
 
-def load_steps(b):
+def load_steps(b, order="h0_desc", floor=0):
     """Recover the original (d, a, R, ps) steps of a cached block walk."""
-    path = CACHE_DIR / f"b{b}_h0_desc_f0.pkl"
+    path = CACHE_DIR / f"b{b}_{order}_f{floor}.pkl"
+    if not path.exists():
+        matches = sorted(CACHE_DIR.glob(f"b{b}_*_f{floor}.pkl"))
+        hint = ", ".join(p.name for p in matches) or "none"
+        raise SystemExit(
+            f"cache for b={b} order={order} floor={floor} not found "
+            f"({path}); available matching caches: {hint}")
     with open(path, "rb") as f:
         ds, peoff, Me, fuel, nsteps, nchunks = pickle.load(f)
     steps = []
@@ -136,6 +142,11 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--max-win", type=int, default=400)
     ap.add_argument("--max-tries", type=int, default=20)
+    ap.add_argument("--order", default="h0_desc",
+                    choices=["front_desc", "h0_desc", "d_desc"],
+                    help="walk order tag of the cached block pkl files")
+    ap.add_argument("--floor", type=int, default=0,
+                    help="floor tag of the cached block pkl files")
     args = ap.parse_args()
 
     all_ds, peoffs, mes, fuels = [], [], [], []
@@ -144,7 +155,7 @@ def main():
     for k in range(args.blocks):
         b = args.base + k
         start = b * 1000000
-        steps, peoff, Me = load_steps(b)
+        steps, peoff, Me = load_steps(b, order=args.order, floor=args.floor)
         w = WALL_INIT.get(b)
         if w:
             init_pos, init_M = start - 8190, 1 << (w[1] + 8190)
